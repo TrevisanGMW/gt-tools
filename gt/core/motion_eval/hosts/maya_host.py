@@ -307,6 +307,11 @@ class MayaHost(SceneHost):
         is_batch = cmds.about(batch=True)
         if not is_batch:
             cmds.refresh(suspend=True)
+        # Stepping through time is not an edit: keep it out of the undo queue so one Undo still
+        # reverts the last real change (a repair, for example) after an evaluation.
+        undo_enabled = cmds.undoInfo(query=True, state=True)
+        if undo_enabled:
+            cmds.undoInfo(stateWithoutFlush=False)
         try:
             for frame in range(int(start_frame), int(end_frame) + 1):
                 cmds.currentTime(frame, update=True)
@@ -315,6 +320,8 @@ class MayaHost(SceneHost):
                     matrices[node_path].append([matrix[index] for index in range(16)])
         finally:
             cmds.currentTime(original_time, update=True)
+            if undo_enabled:
+                cmds.undoInfo(stateWithoutFlush=True)
             if not is_batch:
                 cmds.refresh(suspend=False)
         return matrices

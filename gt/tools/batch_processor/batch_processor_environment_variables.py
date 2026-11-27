@@ -4,7 +4,7 @@ import copy
 import json
 import os
 
-import gt.core.environment_references as core_env_refs
+import gt.core.env_vars as core_env_refs
 from gt.tools.batch_processor import batch_processor_model
 
 REFERENCE_CODE_NAMES = ("env", "environment_variables")
@@ -247,7 +247,7 @@ def build_reference_sources(project_data):
         project_data (dict): Data returned by ``BatchProcessorModel.to_dict``.
 
     Returns:
-        list: Reference sources for ``gt.core.environment_references.find_references``.
+        list: Reference sources for ``gt.core.env_vars.find_references``.
     """
     project_data = project_data or {}
     sources = build_project_folder_sources(project_data.get("environment_variables"))

@@ -201,7 +201,7 @@ def settle_leg(scene, leg, frames, states, offsets, params):
         frames (tuple): (start, end) span.
         states (list): True (down) per span frame.
         offsets (list): Up-axis offsets per span frame.
-        params (dict): blend, hold.
+        params (dict): blend, hold, transition.
 
     Returns:
         dict: Fix result for this leg.
@@ -209,6 +209,13 @@ def settle_leg(scene, leg, frames, states, offsets, params):
     blend = max(0, int(params.get("blend", 6)))
     up_index = solvers.get_axis_index(scene.get_up_axis())
     hold = bool(params.get("hold", True))
+    # Up frames next to a down run ease off its pin and height instead of jumping in one frame.
+    hold_weights = solvers.build_hold_weights(states, int(params.get("transition", 6)))
+    # A held edge eases in (or out) inside the held frames, where the foot is already nearly still.
+    # Blending before the span would drag a foot that is still landing (or already lifting) onto the pin.
+    edge_weights = solvers.build_edge_weights(len(states), blend, hold and states[0], hold and states[-1])
+    blend_in = 0 if hold and states[0] else blend
+    blend_out = 0 if hold and states[-1] else blend
 
     def build_targets(foot_positions, span_start, span_end):
         """Builds the settled ankle targets for the window.
@@ -225,16 +232,21 @@ def settle_leg(scene, leg, frames, states, offsets, params):
         targets = []
         for index, position in enumerate(foot_positions):
             span_index = min(span_end, max(span_start, index)) - span_start
+            weight, anchor = hold_weights[span_index]
+            weight *= edge_weights[span_index]
             target = list(position)
-            if span_index in pins:
+            if anchor is not None and anchor in pins:
                 for axis in range(3):
                     if axis != up_index:
-                        target[axis] = pins[span_index][axis]
-            target[up_index] += offsets[span_index]
+                        target[axis] += (pins[anchor][axis] - target[axis]) * weight
+            offset = offsets[span_index]
+            if anchor is not None and not states[span_index]:
+                offset += (offsets[anchor] - offset) * weight
+            target[up_index] += offset * edge_weights[span_index]
             targets.append(tuple(target))
         return targets
 
-    return solve_leg_window(scene, leg, frames, blend, build_targets)
+    return solve_leg_window(scene, leg, frames, blend_in, build_targets, blend_out)
 
 
 def contact_settle(scene, frames, nodes, params):

@@ -4,6 +4,8 @@ Animation Evaluator Controller - Connects the view, model, and Maya service.
 
 from gt.tools.anim_evaluator import anim_evaluator_model as model_module
 from gt.tools.anim_evaluator import anim_evaluator_service as service
+from gt.tools.anim_evaluator import anim_evaluator_dialogs as dialogs
+from gt.core.motion_eval.repairs import planner
 from gt.core.motion_eval import evaluation
 from gt.core.motion_eval import templates
 import gt.ui.qt_import as ui_qt
@@ -30,6 +32,8 @@ class AnimEvaluatorController:
         """
         self.model = model
         self.view = view
+        self.summary_window = None
+        self.result_menu = None
         self.view.controller = self
         self.view.preset_editor.last_directory_getter = self.model.get_last_directory
         self.populate_view()
@@ -76,7 +80,9 @@ class AnimEvaluatorController:
         buttons["detect_template"].clicked.connect(self.detect_template)
         buttons["evaluate"].clicked.connect(self.evaluate)
         buttons["write_score"].clicked.connect(self.write_score)
-        buttons["copy_summary"].clicked.connect(self.copy_summary)
+        buttons["show_summary"].clicked.connect(self.show_summary)
+        buttons["repair_all"].clicked.connect(self.repair_all)
+        self.view.results_tree.customContextMenuRequested.connect(self.on_results_context_menu)
         buttons["export_report"].clicked.connect(self.export_report)
         buttons["export_graphs"].clicked.connect(self.export_graphs)
         buttons["assign_selected"].clicked.connect(self.assign_selected)
@@ -308,7 +314,11 @@ class AnimEvaluatorController:
 
     # ------------------------------------------------ Evaluation ------------------------------------------------
     def evaluate(self):
-        """Evaluates the open scene."""
+        """Evaluates the open scene.
+
+        Returns:
+            dict or None: Report, or None when the evaluation could not run.
+        """
         self.on_template_edited()
         settings = self.model.settings
         try:
@@ -323,10 +333,10 @@ class AnimEvaluatorController:
             )
         except ValueError as exception:
             self.view.set_status(str(exception), "warning")
-            return
+            return None
         except Exception as exception:
             self.report_exception("Evaluation failed", exception)
-            return
+            return None
         self.model.last_report = report
         self.view.set_report(report)
         self.view.tabs.setCurrentIndex(0)
@@ -338,6 +348,7 @@ class AnimEvaluatorController:
             f"{report['frame_range'][0]}-{report['frame_range'][1]}.",
             level,
         )
+        return report
 
     def write_score(self):
         """Writes the last score to the configured attribute."""
@@ -354,13 +365,141 @@ class AnimEvaluatorController:
             return
         self.view.set_status(outcome["message"], "success" if outcome["written"] else "info")
 
-    def copy_summary(self):
-        """Copies the report summary to the clipboard."""
+    def show_summary(self):
+        """Opens (or refreshes) the summary window."""
         if not self.model.last_report:
             self.view.set_status("Evaluate the scene first.", "warning")
             return
-        ui_qt.QtWidgets.QApplication.clipboard().setText("\n".join(evaluation.summarize_report(self.model.last_report)))
-        self.view.set_status("Summary copied to the clipboard.")
+        if self.summary_window is None:
+            self.summary_window = dialogs.SummaryWindow(parent=self.view)
+        self.summary_window.set_text("\n".join(evaluation.summarize_report(self.model.last_report)))
+        self.summary_window.show()
+        self.summary_window.raise_()
+        self.summary_window.activateWindow()
+
+    # ------------------------------------------------ Repairs ------------------------------------------------
+    def get_check_entry(self, check_key):
+        """Finds a check entry of the last report.
+
+        Args:
+            check_key (str): Check key.
+
+        Returns:
+            dict or None: Check entry.
+        """
+        for entry in (self.model.last_report or {}).get("checks") or []:
+            if entry.get("key") == check_key:
+                return entry
+        return None
+
+    def on_results_context_menu(self, position):
+        """Shows the repair menu for the check under the cursor.
+
+        Args:
+            position (QPoint): Click position in the results tree viewport.
+        """
+        report = self.model.last_report
+        if not report:
+            return
+        entry = self.get_check_entry(self.view.get_result_check_key(position))
+        options = planner.get_repair_options(entry, report) if entry else []
+        reason = planner.get_no_repair_reason(entry, report) if entry and not options else ""
+        plans = planner.plan_all(report)
+        plan_labels = [f"{plan['label']}: {plan['option']['label']}" for plan in plans]
+        menu, actions = self.view.build_result_menu(options[0]["label"] if options else "", reason, plan_labels)
+        self.result_menu = menu
+        run_menu = getattr(menu, "exec", None) or getattr(menu, "exec_")
+        chosen = run_menu(self.view.results_tree.viewport().mapToGlobal(position))
+        if chosen is None:
+            return
+        if chosen is actions["repair"]:
+            option = options[0]
+            self.run_repair_steps(planner.build_steps(entry, option["fix"], option["preset"], report=report),
+                                  f"{entry['label']}: {option['label']}")
+        elif chosen is actions["repair_options"]:
+            self.repair_with_options(entry, options)
+        elif chosen is actions["repair_all"]:
+            self.repair_all()
+
+    def repair_with_options(self, entry, options):
+        """Lets the user pick and tweak a repair for a check, then runs it.
+
+        Args:
+            entry (dict): Check entry.
+            options (list): Repair options from the planner.
+        """
+        dialog = dialogs.RepairOptionsDialog(entry, options, report=self.model.last_report, parent=self.view)
+        run_dialog = getattr(dialog, "exec", None) or getattr(dialog, "exec_")
+        if not run_dialog():  # 0 = rejected (an int in every Qt binding)
+            return
+        choice = dialog.get_result()
+        if choice["nodes"] is not None and not choice["nodes"]:
+            self.view.set_status("The repair needs at least one joint.", "warning")
+            return
+        steps = planner.build_steps(entry, choice["fix"], choice["preset"], params=choice["params"],
+                                    report=self.model.last_report, nodes=choice["nodes"])
+        label = planner.get_option_label(choice["fix"], choice["preset"])
+        self.run_repair_steps(steps, f"{entry['label']}: {label} (custom)")
+
+    def repair_all(self):
+        """Runs the first suggested repair of every failed or warning check, after a confirmation."""
+        report = self.model.last_report
+        if not report:
+            self.view.set_status("Evaluate the scene first.", "warning")
+            return
+        plans = planner.plan_all(report)
+        if not plans:
+            self.view.set_status("No failed or warning check has an available repair.", "warning")
+            return
+        lines = [f"{plan['label']}: {plan['option']['label']} on {len(plan['steps'])} span(s)" for plan in plans]
+        answer = ui_qt.QtWidgets.QMessageBox.question(
+            self.view, "Repair All",
+            "These repairs run on the open scene, in this order:\n\n" + "\n".join(lines) +
+            "\n\nRepairs can affect each other, so the scene is evaluated again afterwards.\n"
+            "One Undo reverts all of them.",
+        )
+        if answer != ui_qt.QtWidgets.QMessageBox.StandardButton.Yes:
+            return
+        steps = [step for plan in plans for step in plan["steps"]]
+        self.run_repair_steps(steps, f"Repair All ({len(plans)} checks)")
+
+    def run_repair_steps(self, steps, description):
+        """Runs repair steps on the scene, evaluates again, and reports the score change.
+
+        Args:
+            steps (list): Steps from the planner.
+            description (str): What is being repaired, for messages.
+        """
+        if not steps:
+            self.view.set_status(f"{description}: nothing to repair.", "warning")
+            return
+        before = (self.model.last_report or {}).get("score")
+        template = self.model.template if self.model.uses_skeleton() else None
+        try:
+            summary = service.apply_repair_steps(steps, template)
+        except Exception as exception:
+            self.report_exception(f"{description} failed", exception)
+            return
+        failed = [step for step in summary["steps"] if step.get("status") == "failed"]
+        for step in failed:
+            logger.warning(step.get("traceback") or step.get("error"))
+        for warning in summary["warnings"]:
+            logger.warning(warning)
+        for step in summary["steps"]:
+            print(f"[Animation Evaluator] Repair {step.get('status')}: {step.get('step')}")
+        report = self.evaluate()
+        applied = len(summary["steps"]) - len(failed)
+        message = f"{description}: {applied}/{len(summary['steps'])} step(s) applied"
+        if report is not None:
+            message += f", score {before} -> {report['score']}"
+        if failed:
+            message += f". Failed: {failed[0].get('error')} (details in the Script Editor)"
+            self.view.set_status(message + ".", "error" if not applied else "warning")
+            return
+        if summary["warnings"]:
+            self.view.set_status(f"{message}. Warnings in the Script Editor.", "warning")
+            return
+        self.view.set_status(f"{message}. Undo reverts it.", "success")
 
     def export_report(self):
         """Saves the full report as JSON."""

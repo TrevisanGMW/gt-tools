@@ -10,6 +10,7 @@ from gt.core.motion_eval import presets
 import gt.ui.qt_import as ui_qt
 from functools import partial
 import os
+import re
 
 MAX_SPIN_VALUE = 1000000
 PRESET_FILE_FILTER = "Evaluation Preset (*.json);;All Files (*)"
@@ -37,6 +38,63 @@ HEADER_STYLESHEET = (
     "QHeaderView::section { background-color: #3A3A3A; color: #CCCCCC; border: none; "
     "border-right: 1px solid #2B2B2B; padding: 3px 4px; }"
 )
+
+
+SENTENCE_BREAK = re.compile(r"(?<=[a-z0-9)\]\"'%][.!?])[ \t]+(?=[A-Z(\"'])")
+TOOLTIP_LINE_LENGTH = 90
+
+
+def wrap_tooltip_line(line, width=TOOLTIP_LINE_LENGTH):
+    """Wraps one long tooltip line at word boundaries, keeping its indentation.
+
+    Args:
+        line (str): Line without newlines.
+        width (int): Longest line length.
+
+    Returns:
+        list: Wrapped lines.
+    """
+    indent = line[:len(line) - len(line.lstrip())]
+    lines, current = [], ""
+    for word in line.split():
+        candidate = f"{current} {word}" if current else word
+        if current and len(indent) + len(candidate) > width:
+            lines.append(indent + current)
+            current = word
+        else:
+            current = candidate
+    lines.append(indent + current)
+    return lines
+
+
+def format_tooltip(text):
+    """Puts every sentence of a tooltip on its own line and wraps very long lines.
+
+    Args:
+        text (str): Tooltip text.
+
+    Returns:
+        str: Formatted tooltip.
+    """
+    if not text:
+        return text or ""
+    lines = []
+    for line in str(text).split("\n"):
+        for sentence in SENTENCE_BREAK.split(line):
+            lines.extend(wrap_tooltip_line(sentence) if sentence.strip() else [sentence])
+    return "\n".join(lines)
+
+
+def format_child_tooltips(root):
+    """Formats the tooltips of a widget and all of its children (see format_tooltip).
+
+    Args:
+        root (QWidget): Top widget.
+    """
+    for widget in [root] + root.findChildren(ui_qt.QtWidgets.QWidget):
+        tooltip = widget.toolTip()
+        if tooltip:
+            widget.setToolTip(format_tooltip(tooltip))
 
 
 class EmptyClickDeselector(ui_qt.QtCore.QObject):
@@ -120,7 +178,7 @@ def create_parameter_widget(spec, value, callback):
         widget = ui_qt.QtWidgets.QLineEdit(str(value))
         widget.setPlaceholderText("e.g. 10-24, 80")
         widget.editingFinished.connect(lambda: callback(widget.text()))
-    widget.setToolTip(spec.tooltip or spec.label)
+    widget.setToolTip(format_tooltip(spec.tooltip or spec.label))
     return widget
 
 
@@ -200,10 +258,13 @@ class PresetEditorWidget(ui_qt.QtWidgets.QWidget):
         self.checks_label = None
         self.check_table = None
         self.advanced_group = None
+        self.advanced_title = None
+        self.check_splitter = None
         self.advanced_stack = None
         self.summary_label = None
         self.build_ui()
         self.refresh()
+        format_child_tooltips(self)
 
     # ------------------------------------------------ Build ------------------------------------------------
     def build_ui(self):
@@ -222,13 +283,12 @@ class PresetEditorWidget(ui_qt.QtWidgets.QWidget):
         self.check_table = ui_qt.QtWidgets.QTableWidget(0, len(CHECK_TABLE_COLUMNS))
         self.check_table.setHorizontalHeaderLabels(CHECK_TABLE_COLUMNS)
         for column, tooltip in enumerate(CHECK_TABLE_TOOLTIPS):
-            self.check_table.horizontalHeaderItem(column).setToolTip(tooltip)
+            self.check_table.horizontalHeaderItem(column).setToolTip(format_tooltip(tooltip))
         self.check_table.verticalHeader().setVisible(False)
         self.check_table.setSelectionBehavior(ui_qt.QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
         self.check_table.setSelectionMode(ui_qt.QtLib.SelectionMode.SingleSelection)
         self.check_table.setEditTriggers(ui_qt.QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
         self.check_table.setAutoScroll(False)
-        self.check_table.setMinimumHeight(240)
         header = self.check_table.horizontalHeader()
         header.setStretchLastSection(False)
         header.setSectionResizeMode(1, ui_qt.QtLib.QHeaderView.Stretch)
@@ -236,18 +296,41 @@ class PresetEditorWidget(ui_qt.QtWidgets.QWidget):
             header.setSectionResizeMode(column, ui_qt.QtLib.QHeaderView.Interactive)
         self.check_table.itemSelectionChanged.connect(self.on_check_selection_changed)
         install_empty_click_deselect(self.check_table)
-        layout.addWidget(self.check_table, 1)
-        self.advanced_group = ui_qt.QtWidgets.QGroupBox("Detection Settings")
+        self.check_table.setMinimumHeight(120)
+        # The group draws its title as a label inside the frame: a QGroupBox title is clipped when
+        # display scaling makes the font taller than the stylesheet's title margin.
+        self.advanced_group = ui_qt.QtWidgets.QFrame()
+        self.advanced_group.setObjectName("detectionSettings")
+        self.advanced_group.setStyleSheet(
+            "QFrame#detectionSettings { border: 1px solid #4A4A4A; border-radius: 4px; }"
+        )
         self.advanced_group.setToolTip("Settings of the selected check. Hover each field for details.")
         advanced_layout = ui_qt.QtWidgets.QVBoxLayout(self.advanced_group)
-        advanced_layout.setContentsMargins(8, 8, 8, 8)
+        advanced_layout.setContentsMargins(8, 6, 8, 8)
+        self.advanced_title = ui_qt.QtWidgets.QLabel("Detection Settings")
+        self.advanced_title.setStyleSheet("font-weight: bold;")
+        self.advanced_title.setWordWrap(True)
+        advanced_layout.addWidget(self.advanced_title)
+        self.check_splitter = ui_qt.QtWidgets.QSplitter(ui_qt.QtCore.Qt.Vertical)
+        self.check_splitter.setChildrenCollapsible(False)
+        self.check_splitter.setHandleWidth(10)
+        self.check_splitter.setStyleSheet(
+            "QSplitter::handle { background-color: #3A3A3A; border-top: 1px solid #555555; "
+            "border-bottom: 1px solid #555555; margin: 2px 40px; } "
+            "QSplitter::handle:hover { background-color: #5A5A5A; }"
+        )
+        self.check_splitter.setToolTip("Drag the bar between the check list and the detection settings to resize them.")
+        self.check_splitter.addWidget(self.check_table)
+        self.check_splitter.addWidget(self.advanced_group)
+        self.check_splitter.setStretchFactor(0, 3)
+        self.check_splitter.setStretchFactor(1, 1)
+        layout.addWidget(self.check_splitter, 1)
         self.advanced_stack = ui_qt.QtWidgets.QStackedWidget()
         self.advanced_placeholder = ui_qt.QtWidgets.QLabel("Select a check above to edit its detection settings.")
         self.advanced_placeholder.setAlignment(ui_qt.QtLib.AlignmentFlag.AlignCenter)
         self.advanced_placeholder.setStyleSheet("color: #8A8A8A; padding: 12px;")
         self.advanced_stack.addWidget(self.advanced_placeholder)
         advanced_layout.addWidget(self.advanced_stack)
-        layout.addWidget(self.advanced_group)
         layout.addLayout(self.build_button_row())
 
     def build_global_group(self):
@@ -461,7 +544,7 @@ class PresetEditorWidget(ui_qt.QtWidgets.QWidget):
             widgets[key] = widget
         label_item = ui_qt.QtWidgets.QTableWidgetItem(check.label)
         group_text = "Biped check (needs a skeleton)." if check.mode == checks_base.MODE_BIPED else "General check."
-        label_item.setToolTip(f"{check.description}\n{group_text}")
+        label_item.setToolTip(format_tooltip(f"{check.description}\n{group_text}"))
         self.check_table.setItem(row, 1, label_item)
         self.check_row_widgets[check.key] = widgets
         self.update_row_style(check.key, values)
@@ -581,10 +664,10 @@ class PresetEditorWidget(ui_qt.QtWidgets.QWidget):
         page = self.advanced_pages.get(check_key)
         if page is None:
             self.advanced_stack.setCurrentWidget(self.advanced_placeholder)
-            self.advanced_group.setTitle("Detection Settings")
+            self.advanced_title.setText("Detection Settings")
             return
         self.advanced_stack.setCurrentWidget(page)
-        self.advanced_group.setTitle(f"Detection Settings - {presets.get_check(check_key).label}")
+        self.advanced_title.setText(f"Detection Settings - {presets.get_check(check_key).label}")
 
     def select_check(self, check_key):
         """Selects a check row without scrolling any parent view.

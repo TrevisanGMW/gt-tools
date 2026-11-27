@@ -7,7 +7,7 @@ import unittest
 tools_root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 if tools_root_dir not in sys.path:
     sys.path.append(tools_root_dir)
-import gt.core.environment_references as core_env_refs
+import gt.core.env_vars as core_env_refs
 
 
 class TestEnvironmentReferences(unittest.TestCase):

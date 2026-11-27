@@ -1,0 +1,351 @@
+"""
+Builds patch steps straight from an evaluation report: which repairs fit a failed or warning
+check, and the steps (frames, nodes, parameters) that run them on the reported spans.
+
+Pure data; the steps go to apply.apply_entry({"steps": steps}, ...).
+
+    options = planner.get_repair_options(entry, report)
+    steps = planner.build_steps(entry, options[0]["fix"], options[0]["preset"], report=report)
+"""
+
+from . import registry
+
+PATCHABLE_STATUSES = ("failed", "warning")
+# How each fix picks its nodes: "auto" finds them itself (feet, hips), "nodes" needs the joints to
+# change, and "label" takes one report label such as "left knee" per step.
+NODE_MODES = {
+    "span_bridge": "nodes",
+    "span_smooth": "nodes",
+    "spike_clamp": "nodes",
+    "limit_clamp": "label",
+}
+# Joints a limit-check offender label stands for (child last). Roles a skeleton does not map are dropped.
+LABEL_ROLES = {
+    "elbow": ("{side}_arm", "{side}_forearm"),
+    "knee": ("{side}_up_leg", "{side}_leg"),
+    "wrist": ("{side}_hand",),
+    "forearm": ("{side}_forearm", "{side}_hand"),
+    "shin": ("{side}_leg", "{side}_foot"),
+    "foot": ("{side}_foot",),
+    "head": ("neck", "head"),
+    "spine": ("spine", "chest"),
+}
+LIMIT_JOINTS = ("knee", "elbow")
+# Checks whose offenders move because of their parents (a foot jumps because the thigh and knee
+# rotate), so the repair also changes the joints above the offender.
+CHAIN_CHECKS = ("motion_hitches",)
+ROLE_CHAINS = {
+    "{side}_toe": ("{side}_up_leg", "{side}_leg", "{side}_foot", "{side}_toe"),
+    "{side}_heel": ("{side}_up_leg", "{side}_leg", "{side}_foot"),
+    "{side}_foot": ("{side}_up_leg", "{side}_leg", "{side}_foot"),
+    "{side}_leg": ("{side}_up_leg", "{side}_leg"),
+    "{side}_hand": ("{side}_arm", "{side}_forearm", "{side}_hand"),
+    "{side}_forearm": ("{side}_arm", "{side}_forearm"),
+    "head": ("neck", "head"),
+}
+# Order used when every repair runs at once: broken frames first, then poses, then ground and feet,
+# so the foot fixes see the final body motion.
+CHECK_ORDER = (
+    "invalid_values", "position_pops", "rotation_pops", "motion_hitches", "twist_flip", "jitter",
+    "knee_hyperextension", "elbow_hyperextension", "knee_side_bend", "elbow_side_bend", "wrist_bend",
+    "forearm_twist", "leg_twist", "spine_twist", "head_turn",
+    "below_ground", "floating", "ground_penetration", "contact_flicker", "planted_foot_jitter", "foot_slide",
+)
+
+
+def get_node_mode(fix_key):
+    """Gets how a fix picks its nodes.
+
+    Args:
+        fix_key (str): Fix key.
+
+    Returns:
+        str: "auto", "nodes", or "label".
+    """
+    return NODE_MODES.get(fix_key, "auto")
+
+
+def is_patchable_entry(entry):
+    """Checks whether a report entry has an issue a repair could target.
+
+    Args:
+        entry (dict): Check entry of a report.
+
+    Returns:
+        bool: True for failed or warning checks with frame spans.
+    """
+    return entry.get("status") in PATCHABLE_STATUSES and bool(entry.get("spans"))
+
+
+def split_side_label(label):
+    """Splits a label such as "left knee" into its side and part.
+
+    Args:
+        label (str): Offender label.
+
+    Returns:
+        tuple: (side or "", part) in lower case.
+    """
+    words = str(label or "").strip().lower().split()
+    if len(words) == 2 and words[0] in ("left", "right"):
+        return words[0], words[1]
+    return "", " ".join(words)
+
+
+def get_offender_nodes(label, roles=None):
+    """Turns an offender label into node names or role keys a fix can resolve.
+
+    Args:
+        label (str): Offender label, for example "foot_l (left_foot)", "left forearm", or "head".
+        roles (dict, optional): Resolved roles of the report; unmapped roles are dropped.
+
+    Returns:
+        list: Role keys or node labels (empty when the label names no joint).
+    """
+    side, part = split_side_label(label)
+    if part in LABEL_ROLES:
+        names = [role.format(side=side) for role in LABEL_ROLES[part]]
+        if "{side}" in LABEL_ROLES[part][0] and not side:
+            return []
+        if roles:
+            names = [name for name in names if name in roles]
+        return names
+    return [str(label)] if label else []
+
+
+def get_label_role(label):
+    """Gets the role key a report label carries, such as "left_foot" in "foot_l (left_foot)".
+
+    Args:
+        label (str): Offender label.
+
+    Returns:
+        str: Role key, or "".
+    """
+    text = str(label or "").strip()
+    if text.endswith(")") and " (" in text:
+        return text[text.rindex(" (") + 2:-1]
+    return ""
+
+
+def get_chain_nodes(label, roles=None):
+    """Expands an offender to the joints that move it (the limb above it).
+
+    Args:
+        label (str): Offender label.
+        roles (dict, optional): Resolved roles; unmapped roles are dropped.
+
+    Returns:
+        list: Role keys, or the label itself when it has no known chain.
+    """
+    role = get_label_role(label)
+    for side in ("left", "right", ""):
+        for pattern, chain in ROLE_CHAINS.items():
+            if pattern.format(side=side) == role and ("{side}" in pattern) == bool(side):
+                names = [part.format(side=side) for part in chain]
+                return [name for name in names if not roles or name in roles] or [str(label)]
+    return get_offender_nodes(label, roles)
+
+
+def get_entry_nodes(entry, roles=None):
+    """Collects the nodes of every offender of a check entry, without duplicates.
+
+    Offenders of CHAIN_CHECKS are expanded to the limb joints above them.
+
+    Args:
+        entry (dict): Check entry.
+        roles (dict, optional): Resolved roles of the report.
+
+    Returns:
+        list: Role keys or node labels.
+    """
+    nodes = []
+    expand = get_chain_nodes if entry.get("key") in CHAIN_CHECKS else get_offender_nodes
+    for offender in entry.get("offenders") or []:
+        for name in expand(offender.get("name"), roles):
+            if name not in nodes:
+                nodes.append(name)
+    return nodes
+
+
+def get_limit_labels(entry):
+    """Lists the "side joint" labels a limit_clamp step can take from a check entry.
+
+    Args:
+        entry (dict): Check entry.
+
+    Returns:
+        list: Labels such as "left knee".
+    """
+    labels = []
+    for offender in entry.get("offenders") or []:
+        side, part = split_side_label(offender.get("name"))
+        label = f"{side} {part}"
+        if side and part in LIMIT_JOINTS and label not in labels:
+            labels.append(label)
+    return labels
+
+
+def get_unavailable_reason(entry, fix_key, report=None):
+    """Explains why a fix cannot run on a check entry.
+
+    Args:
+        entry (dict): Check entry.
+        fix_key (str): Fix key.
+        report (dict, optional): Report (for its roles; fixes that find their own joints need them).
+
+    Returns:
+        str: Reason, or "" when the fix can run.
+    """
+    if not is_patchable_entry(entry):
+        return "the check has no failed or warning frames"
+    node_mode = get_node_mode(fix_key)
+    if node_mode == "nodes" and not get_entry_nodes(entry, (report or {}).get("roles")):
+        return "no offender joint was reported"
+    if node_mode == "label" and not get_limit_labels(entry):
+        return "no knee or elbow offender was reported"
+    if node_mode == "auto" and report is not None and not report.get("roles"):
+        return "needs a skeleton to find the hips and legs"
+    return ""
+
+
+def get_repair_options(entry, report=None):
+    """Lists the repairs that can run on a check entry, in the order to try them.
+
+    Args:
+        entry (dict): Check entry.
+        report (dict, optional): Report (for its roles and mode).
+
+    Returns:
+        list: {"fix", "preset", "key", "label", "when"} dictionaries.
+    """
+    options = []
+    for rung in registry.get_ladder(entry.get("key", "")):
+        if get_unavailable_reason(entry, rung["fix"], report):
+            continue
+        option = dict(rung)
+        option["label"] = get_option_label(rung["fix"], rung["preset"])
+        options.append(option)
+    return options
+
+
+def get_option_label(fix_key, preset_name):
+    """Builds a readable name for a fix and preset.
+
+    Args:
+        fix_key (str): Fix key.
+        preset_name (str): Preset name.
+
+    Returns:
+        str: For example "Foot Lock" or "Span Bridge (partial)".
+    """
+    label = registry.get_fix(fix_key).label
+    if preset_name and preset_name != registry.DEFAULT_PRESET:
+        label = f"{label} ({preset_name})"
+    return label
+
+
+def get_no_repair_reason(entry, report=None):
+    """Explains why a check entry has no repair.
+
+    Args:
+        entry (dict): Check entry.
+        report (dict, optional): Report.
+
+    Returns:
+        str: Reason.
+    """
+    check_key = entry.get("key", "")
+    if check_key in registry.NOT_PATCHABLE:
+        return registry.NOT_PATCHABLE[check_key]
+    if not is_patchable_entry(entry):
+        return "Nothing to repair (the check did not fail or warn)."
+    rungs = registry.get_ladder(check_key)
+    if not rungs:
+        return "No repair exists for this check."
+    reason = get_unavailable_reason(entry, rungs[0]["fix"], report)
+    return f"{reason[0].upper()}{reason[1:]}." if reason else "No repair is available."
+
+
+def build_steps(entry, fix_key, preset_name="", params=None, report=None, nodes=None):
+    """Builds the patch steps that run a fix over every reported span of a check entry.
+
+    Args:
+        entry (dict): Check entry.
+        fix_key (str): Fix key.
+        preset_name (str): Preset name (empty = default).
+        params (dict, optional): Parameters that override the preset.
+        report (dict, optional): Report (for its roles).
+        nodes (list, optional): Nodes to use instead of the reported offenders.
+
+    Returns:
+        list: Steps ({"fix", "preset", "frames", "nodes", "params", "check"}).
+    """
+    node_mode = get_node_mode(fix_key)
+    if nodes is None:
+        if node_mode == "nodes":
+            nodes = get_entry_nodes(entry, (report or {}).get("roles"))
+        elif node_mode == "label":
+            nodes = get_limit_labels(entry)
+        else:
+            nodes = []
+    node_groups = [[label] for label in nodes] if node_mode == "label" else [list(nodes)]
+    steps = []
+    for span in entry.get("spans") or []:
+        for group in node_groups:
+            step = {"fix": fix_key, "frames": [int(span[0]), int(span[1])], "nodes": list(group),
+                    "params": dict(params or {}), "check": entry.get("key", "")}
+            if preset_name and preset_name != registry.DEFAULT_PRESET:
+                step["preset"] = preset_name
+            steps.append(step)
+    return steps
+
+
+def get_check_rank(check_key):
+    """Gets the position of a check in CHECK_ORDER (unknown checks go last).
+
+    Args:
+        check_key (str): Check key.
+
+    Returns:
+        int: Sort rank.
+    """
+    return CHECK_ORDER.index(check_key) if check_key in CHECK_ORDER else len(CHECK_ORDER)
+
+
+def plan_all(report):
+    """Plans the first available repair of every failed or warning check.
+
+    Args:
+        report (dict): Evaluation report.
+
+    Returns:
+        list: {"check", "label", "option", "steps"} dictionaries in CHECK_ORDER.
+    """
+    plans = []
+    for entry in report.get("checks") or []:
+        options = get_repair_options(entry, report)
+        if not options:
+            continue
+        option = options[0]
+        steps = build_steps(entry, option["fix"], option["preset"], report=report)
+        if steps:
+            plans.append({"check": entry.get("key", ""), "label": entry.get("label", ""), "option": option,
+                          "steps": steps})
+    plans.sort(key=lambda plan: get_check_rank(plan["check"]))
+    return plans
+
+
+def describe_step(step):
+    """Builds a one-line description of a step.
+
+    Args:
+        step (dict): Step.
+
+    Returns:
+        str: For example "Foot Lock 120-141" or "Span Bridge (partial) 40-44 on head".
+    """
+    text = f"{get_option_label(step['fix'], step.get('preset', ''))} {step['frames'][0]}-{step['frames'][1]}"
+    if step.get("nodes"):
+        text += f" on {', '.join(str(node) for node in step['nodes'])}"
+    return text

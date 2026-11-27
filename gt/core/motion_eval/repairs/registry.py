@@ -94,6 +94,16 @@ FIXES = [
             "blend_out": (None, "Requested release frames; default 0.533 seconds, shortened to fit the issue."),
             "stagger": (None, "Requested foot timing offset; default 0.267 seconds, limited to the issue."),
             "max_extension": (0.98, "Maximum corrected leg reach as a fraction of combined bone length."),
+            "release_extension": (None, "Reach (fraction of leg length) where the pin starts easing out so the "
+                                        "leg never overstretches; defaults to max_extension, 0 turns it off."),
+            "release_frames": (None, "Frames used to ease out of the pin before the reach limit; "
+                                     "default 0.2 seconds."),
+            "step_lift": (True, "Lift the foot in an arc when a lock transition travels far enough to read "
+                                "as a step; short or small transitions still slide."),
+            "step_min_frames": (None, "Shortest transition that may step; default 0.267 seconds."),
+            "step_min_travel": (0.06, "Shortest ground travel that steps, as a fraction of leg length."),
+            "step_height": (0.3, "Lift height per unit of ground travel."),
+            "step_max_height": (0.08, "Highest step lift as a fraction of leg length."),
             "lead_side": ("auto", '"auto" uses contact timing and motion, or choose "left" or "right".'),
             "pin_at": ("average", '"average", "start", "end", or "still" (frame where the foot moves least).'),
             "pin_height": (False, "Also pin the height (planted-foot jitter); off keeps heel/toe roll."),
@@ -106,6 +116,7 @@ FIXES = [
             "still": ({"pin_at": "still", "extend_contact": True}, "Pin where the foot is most still."),
             "planted": ({"pin_height": True, "extend_contact": True}, "Pin height too (jitter, flicker)."),
             "start": ({"pin_at": "start"}, "Pin at the first frame (slide that starts late)."),
+            "slide_only": ({"step_lift": False}, "Never lift the foot; every transition slides into place."),
         },
         checks=["foot_slide", "planted_foot_jitter", "contact_flicker", "ground_penetration"],
         needs_nodes="none (side auto), side, or nodes [thigh, knee, foot]",
@@ -129,6 +140,8 @@ FIXES = [
             "height_ratio": (0.06, "Contact height as a fraction of leg length; match the preset's "
                                    "contact_height_ratio when it is not the default."),
             "min_base_speed": (0.5, "Match the preset's contact_min_base_speed when it is not the default."),
+            "transition": (6, "Up frames used to ease the foot off a held pin (and its height) where the plan "
+                              "switches between down and up; 0 jumps in one frame."),
         },
         presets={
             "down": ({"mode": "down"}, "Keep the foot planted through the whole span."),
@@ -224,8 +237,10 @@ FIXES = [
             "partial": ({"strength": 0.5, "ease": 1}, "Pull half way (joint limits, wrists, head)."),
             "both": ({"channels": "both"}, "Rotation and translation (pops, invalid values on hips/root)."),
         },
-        checks=["position_pops", "rotation_pops", "invalid_values", "knee_hyperextension", "knee_side_bend",
-                "elbow_hyperextension", "elbow_side_bend", "wrist_bend", "forearm_twist", "head_turn"],
+        checks=["position_pops", "rotation_pops", "motion_hitches", "invalid_values", "knee_hyperextension",
+                "knee_side_bend",
+                "elbow_hyperextension", "elbow_side_bend", "wrist_bend", "forearm_twist", "head_turn",
+                "leg_twist", "spine_twist", "twist_flip"],
         needs_nodes="nodes (report offenders or role keys)",
         side_effects="Removes any real motion inside the span; keep spans short (pops, a few frames).",
     ),
@@ -245,8 +260,9 @@ FIXES = [
             "light": ({"radius": 1}, "Barely visible; small jitter."),
             "strong": ({"radius": 4, "blend": 4}, "Heavy jitter; can look floaty."),
             "adaptive": ({"radius": 3, "adaptive": True}, "Jitter during slow motion, accents kept."),
+            "hitch": ({"radius": 2, "blend": 3, "channels": "both"}, "Spread a one-frame hitch over its neighbors."),
         },
-        checks=["jitter", "planted_foot_jitter", "rotation_pops"],
+        checks=["jitter", "planted_foot_jitter", "rotation_pops", "motion_hitches"],
         needs_nodes="nodes (report offenders or role keys)",
         side_effects="Softens fast accents; a large radius makes motion floaty.",
     ),
@@ -312,6 +328,10 @@ LADDERS = {
         ("span_bridge", "both", "Still popping: replace the few frames."),
         ("span_bridge", "eased", "The bridge looks abrupt: fade it."),
     ],
+    "motion_hitches": [
+        ("span_bridge", "both", "Bridge the hitch frame on the limb above the joint (thigh, knee, foot)."),
+        ("span_smooth", "hitch", "Several hitches close together, or the bridge leaves a bump."),
+    ],
     "rotation_pops": [
         ("spike_clamp", "default", "Cap the jump, keep the motion."),
         ("span_bridge", "default", "Still popping: replace the few frames."),
@@ -344,6 +364,12 @@ LADDERS = {
     "wrist_bend": [("span_bridge", "partial", "Pull the wrist toward the pose around the span.")],
     "forearm_twist": [("span_bridge", "partial", "Pull the twist toward the pose around the span.")],
     "head_turn": [("span_bridge", "partial", "Pull the head toward the pose around the span.")],
+    "leg_twist": [("span_bridge", "partial", "Pull the shin roll toward the pose around the span.")],
+    "spine_twist": [("span_bridge", "partial", "Pull the chest toward the pose around the span.")],
+    "twist_flip": [
+        ("span_bridge", "default", "Replace the flipping frames with a slerp (shortest path)."),
+        ("span_bridge", "eased", "The bridge edges pop: fade it in and out."),
+    ],
 }
 
 NOT_PATCHABLE = {

@@ -672,6 +672,59 @@ def choose_contact_states(weights, mode="auto"):
     return min(candidates, key=cost)
 
 
+def build_edge_weights(frame_count, ramp, ease_start, ease_end):
+    """Builds weights that ease a correction in and out inside a span instead of before and after it.
+
+    Args:
+        frame_count (int): Span frames.
+        ramp (int): Frames used for each ease.
+        ease_start (bool): Ease in over the first frames.
+        ease_end (bool): Ease out over the last frames.
+
+    Returns:
+        list: Weights between zero and one.
+    """
+    weights = [1.0] * frame_count
+    ramp = max(0, min(int(ramp), frame_count // 2))
+    for offset in range(ramp):
+        value = math_utils.smoothstep((offset + 1) / float(ramp + 1))
+        if ease_start:
+            weights[offset] = min(weights[offset], value)
+        if ease_end:
+            weights[frame_count - 1 - offset] = min(weights[frame_count - 1 - offset], value)
+    return weights
+
+
+def build_hold_weights(states, ramp):
+    """Eases a held (down) foot back onto its own path over the up frames next to each down run.
+
+    Without the ramp, the foot jumps from its pin to the original motion in one frame wherever the
+    plan switches between down and up.
+
+    Args:
+        states (list): True (down) or False (up) per frame.
+        ramp (int): Up frames used to ease out of (or into) the nearest down run.
+
+    Returns:
+        list: (weight, anchor index) per frame. Weight 1 on down frames; on nearby up frames it fades
+            to 0 and the anchor is the closest down frame (None when the frame is unaffected).
+    """
+    down_indexes = [index for index, down in enumerate(states) if down]
+    ramp = max(0, int(ramp))
+    result = []
+    for index, down in enumerate(states):
+        if down:
+            result.append((1.0, index))
+            continue
+        nearest = min(down_indexes, key=lambda down_index: abs(down_index - index)) if down_indexes else None
+        distance = abs(nearest - index) if nearest is not None else None
+        if not ramp or distance is None or distance > ramp:
+            result.append((0.0, None))
+            continue
+        result.append((math_utils.smoothstep(1.0 - distance / float(ramp + 1)), nearest))
+    return result
+
+
 def build_settle_offsets(lowest_heights, states, down_height, up_height):
     """Computes how far to move a foot along the up axis so each frame reads clearly down or up.
 

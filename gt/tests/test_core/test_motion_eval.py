@@ -575,8 +575,38 @@ class TestMotionEvalJointLimits(unittest.TestCase):
 
     def test_idle_passes_every_limit(self):
         report = self.evaluate(build_idle_positions())
-        for check_key in ("elbow_hyperextension", "knee_side_bend", "wrist_bend", "forearm_twist", "head_turn"):
+        for check_key in ("elbow_hyperextension", "knee_side_bend", "wrist_bend", "forearm_twist", "head_turn",
+                          "leg_twist", "spine_twist", "twist_flip"):
             self.assertEqual(checks_base.STATUS_PASSED, get_check_entry(report, check_key)["status"])
+
+    def test_leg_twist_and_flip_are_detected(self):
+        axis = math_utils.normalize(math_utils.subtract(REST_POSE["left_foot"], REST_POSE["left_leg"]))
+        rotations = {"left_foot": {index: (axis, 120.0) for index in range(40, 60)}}
+        report = self.evaluate(build_idle_positions(), rotations)
+        entry = get_check_entry(report, "leg_twist")
+        self.assertEqual(20, entry["flagged_frames"])
+        self.assertEqual("left shin", entry["offenders"][0]["name"])
+        flip = get_check_entry(report, "twist_flip")
+        self.assertEqual(2, flip["flagged_frames"])
+        self.assertEqual("left shin", flip["offenders"][0]["name"])
+
+    def test_slow_twist_is_not_a_flip(self):
+        axis = math_utils.normalize(math_utils.subtract(REST_POSE["left_hand"], REST_POSE["left_forearm"]))
+        rotations = {"left_hand": {index: (axis, min(60.0, 3.0 * (index - 30))) for index in range(31, 90)}}
+        self.assertEqual(0, get_check_entry(self.evaluate(build_idle_positions(), rotations),
+                                            "twist_flip")["flagged_frames"])
+
+    def test_spine_twist_is_detected(self):
+        rotations = {"chest": {index: ((0.0, 1.0, 0.0), 120.0) for index in range(40, 60)}}
+        entry = get_check_entry(self.evaluate(build_idle_positions(), rotations), "spine_twist")
+        self.assertEqual(20, entry["flagged_frames"])
+        self.assertEqual("spine", entry["offenders"][0]["name"])
+
+    def test_spine_twist_needs_a_chest(self):
+        positions = build_idle_positions()
+        positions.pop("chest")
+        entry = get_check_entry(self.evaluate(positions), "spine_twist")
+        self.assertEqual(checks_base.STATUS_SKIPPED, entry["status"])
 
     def test_unbent_hinge_is_reported_not_measured(self):
         entry = get_check_entry(self.evaluate(build_idle_positions()), "elbow_hyperextension")

@@ -329,20 +329,35 @@ Checks off by default: `below_ground` (needs the floor at a known height),
 starts, and stops trigger it), `elbow_side_bend` (forearm roll looks like side bend in
 normal poses), and `t_pose` (see below). Enable them for data where they apply.
 
+### Motion hitches
+
+`motion_hitches` flags small teleports that `position_pops` lets through because they are
+slower than a pop: a joint moves at least `jump_factor` (2) times further in one frame than in
+either neighboring frame, and at least `min_jump` (0.05 reference lengths) further than the
+larger neighbor. Typical cases are blend seams and a foot that leaves a held pose at full speed.
+Real sprints move up to 0.1 reference lengths more on some frames but with even steps, so the
+ratio rules them out (calibrated on walk, run, sprint, interaction, and idle mocap). Its
+repair bridges the hitch frame on the limb above the joint (thigh, knee, and foot for a foot).
+
 ### Joint limits
 
 `elbow_hyperextension`, `elbow_side_bend`, `knee_side_bend`, `wrist_bend`,
-`forearm_twist`, and `head_turn` (in `checks_limits.py`) flag poses a body cannot
-reach. Joint axis conventions differ between skeletons, so they never read rotation
+`forearm_twist`, `leg_twist`, `spine_twist`, `head_turn`, and `twist_flip` (in
+`checks_limits.py`) flag poses a body cannot reach. Joint axis conventions differ between skeletons, so they never read rotation
 values. Each joint learns its normal pose from the clip, in its parent joint's space:
 
 - Elbows and knees learn their hinge axis from frames bent 25 degrees or more. A joint
   that never bends that far is reported in the details and not measured. Side bend is
   only measured while the joint bends 30 degrees or more.
-- Wrist bend, forearm twist, and head turn measure the distance from the clip's median
-  pose. A joint held in an impossible pose for most of a clip becomes its own median and
+- Wrist bend, forearm twist, leg twist (foot roll around the shin relative to the thigh),
+  spine twist (chest relative to the hips), and head turn measure the distance from the
+  clip's median pose. A joint held in an impossible pose for most of a clip becomes its own median and
   is not flagged.
-- The arm checks need the arm, forearm, and hand roles of at least one side. Head turn
+- `twist_flip` measures how fast those rolls change (degrees per second, default 1440)
+  and catches a forearm, shin, head, or chest spinning around its own bone in a few
+  frames, which bad interpolation between keys produces while position checks stay quiet.
+- The arm checks need the arm, forearm, and hand roles of at least one side. Spine twist
+  needs separate hips, spine, and chest roles plus a neck or head. Head turn
   uses the chest role, or the lowest spine joint when the chest is not mapped.
 
 The joint limits also read joint rotations: wrist bend uses the hand's rotation, forearm
@@ -638,13 +653,13 @@ print(result["status"])                   # none / skipped / applied / partial /
 
 | Fix | For | What it does |
 |---|---|---|
-| `foot_lock` | foot_slide, planted_foot_jitter, contact_flicker | Pins planted feet over a contact span with two-bone IK (bone lengths kept, foot keeps its world rotation); `side: auto` picks the planted feet |
-| `contact_settle` | contact_flicker | Measures contact like the checks, picks one clean down/up state per frame (at most one change), lowers and holds down frames, lifts up frames; moves only that leg |
+| `foot_lock` | foot_slide, planted_foot_jitter, contact_flicker | Pins planted feet over a contact span with two-bone IK (bone lengths kept, foot keeps its world rotation); `side: auto` picks the planted feet; the pin eases out before the leg would straighten past `release_extension`, and long transitions lift the foot in a small arc (`step_lift`, preset `slide_only` turns it off) |
+| `contact_settle` | contact_flicker | Measures contact like the checks, picks one clean down/up state per frame (at most one change), lowers and holds down frames, lifts up frames; moves only that leg. Held edges ease in and out inside the held frames, and up frames next to a hold ease off it over `transition` frames |
 | `hips_follow` | foot_slide (body drift) | Moves the body along the ground so the planted foot stays put |
 | `foot_floor_clamp` | ground_penetration, below_ground | Lifts only a sinking foot with two-bone IK |
 | `ground_snap` | below_ground, floating, contact_flicker (fallback) | Moves the hips up/down so the lowest foot/toe sits on the floor |
 | `spike_clamp` | position/rotation pops | Caps the speed inside the span relative to the motion around it |
-| `span_bridge` | pops, invalid values, wrists, twist, head | Replaces a short span with a smooth transition between the poses around it |
+| `span_bridge` | pops, hitches, invalid values, wrists, twist, head | Replaces a short span with a smooth transition between the poses around it |
 | `span_smooth` | jitter | Gaussian smoothing over the span with blend in/out (`adaptive` keeps accents) |
 | `limit_clamp` | knee/elbow hyperextension and side bend | Rotates the hinge back inside its limit (hinge axis learned from the clip) |
 

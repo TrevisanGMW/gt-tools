@@ -142,6 +142,27 @@ def write_score(report, options):
         cmds.undoInfo(closeChunk=True)
 
 
+def apply_repair_steps(steps, template, label="anim_evaluator_repair"):
+    """Runs repair steps on the open scene inside one undo chunk.
+
+    Args:
+        steps (list): Steps from motion_eval.repairs.planner.
+        template (dict or None): Skeleton used to find roles such as the feet.
+        label (str): Undo chunk name.
+
+    Returns:
+        dict: apply.apply_entry summary ({"status", "steps", "warnings"}).
+    """
+    from gt.core.motion_eval.repairs import apply
+
+    messages = []
+    summary = apply.apply_entry({"steps": steps}, base_dir="", take_name=label, template=template,
+                                on_error="warn", log=messages.append)
+    for message in messages:
+        logger.info(message)
+    return summary
+
+
 def go_to_frame(frame):
     """Moves the current time.
 
