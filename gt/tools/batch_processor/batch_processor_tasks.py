@@ -45,6 +45,8 @@ from gt.tools.batch_processor.tasks.task_external_blender import get_blender_exe
 from gt.tools.batch_processor.tasks.task_external_unreal import TaskUnrealScript
 from gt.tools.batch_processor.tasks.task_external_unreal import find_unreal_executable
 from gt.tools.batch_processor.tasks.task_external_unreal import get_unreal_executable_candidates
+from gt.tools.batch_processor.tasks.task_external_cascadeur import TaskCascadeurScript
+from gt.tools.batch_processor.tasks.task_external_cascadeur import find_cascadeur_executable
 from gt.tools.batch_processor.tasks.task_capture import TaskCapturePlayblast
 from gt.tools.batch_processor.tasks.task_capture import TaskCaptureThumbnail
 from gt.tools.batch_processor.tasks.task_command import TaskCommand
@@ -91,6 +93,7 @@ TASK_TYPES = {
     constants.TaskType.MOTIONBUILDER_SCRIPT: TaskMotionBuilderScript,
     constants.TaskType.BLENDER_SCRIPT: TaskBlenderScript,
     constants.TaskType.UNREAL_SCRIPT: TaskUnrealScript,
+    constants.TaskType.CASCADEUR_SCRIPT: TaskCascadeurScript,
     constants.TaskType.MAYA_SAVE: TaskMayaSave,
     constants.TaskType.MERGE_INPUT: TaskMergeInput,
     constants.TaskType.USD_EXPORT: TaskExportUsd,

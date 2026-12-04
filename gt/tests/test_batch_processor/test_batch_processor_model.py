@@ -3578,6 +3578,7 @@ class TestBatchProcessorModel(unittest.TestCase):
             constants.TaskType.BLENDER_SCRIPT,
             constants.TaskType.MOTIONBUILDER_SCRIPT,
             constants.TaskType.UNREAL_SCRIPT,
+            constants.TaskType.CASCADEUR_SCRIPT,
         )
 
         for task_type in task_types:

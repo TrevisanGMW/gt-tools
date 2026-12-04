@@ -90,6 +90,7 @@ TaskPythonScript = batch_processor_tasks.TaskPythonScript
 TaskMotionBuilderScript = batch_processor_tasks.TaskMotionBuilderScript
 TaskBlenderScript = batch_processor_tasks.TaskBlenderScript
 TaskUnrealScript = batch_processor_tasks.TaskUnrealScript
+TaskCascadeurScript = batch_processor_tasks.TaskCascadeurScript
 TaskMayaSave = batch_processor_tasks.TaskMayaSave
 TaskExportUsd = batch_processor_tasks.TaskExportUsd
 TaskExportFbx = batch_processor_tasks.TaskExportFbx

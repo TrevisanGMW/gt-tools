@@ -12,6 +12,12 @@ class TestBatchProcessorScripts(unittest.TestCase):
         """Ensures each initial example is located in its task sample directory."""
         expected_samples = (
             ("external_blender", "import_file_export_fbx.py", "open_input_file(input_path)"),
+            ("external_cascadeur", "casc_move_a_to_b_linear.py", "Interpolation.LINEAR"),
+            ("external_cascadeur", "casc_move_a_to_b_ai.py", "Interpolation.AI"),
+            ("external_cascadeur", "casc_move_a_to_b_ai_physics.py", "trajectory_main_alpha"),
+            ("external_cascadeur", "fbx_move_a_to_b_linear.py", "import_animation(input_path)"),
+            ("external_cascadeur", "fbx_move_a_to_b_ai.py", "Interpolation.AI"),
+            ("external_cascadeur", "fbx_move_a_to_b_ai_physics.py", "trajectory_main_alpha"),
             ("external_mobu", "strip_geometry_export_fbx.py", "BATCH_INPUT"),
             ("external_unreal", "import_fbx_export_fbx.py", "import unreal"),
             ("hik_retarget", "print_post_retarget_context.py", "import maya.cmds as cmds"),

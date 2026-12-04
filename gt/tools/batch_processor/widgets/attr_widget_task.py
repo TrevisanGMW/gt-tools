@@ -1235,6 +1235,12 @@ def get_task_widget_class(task):
         from gt.tools.batch_processor.widgets.attr_widget_external_blender import AttrWidgetBlenderScriptTask
 
         return AttrWidgetBlenderScriptTask
+    if task.task_type == constants.TaskType.CASCADEUR_SCRIPT:
+        from gt.tools.batch_processor.widgets.attr_widget_external_cascadeur import (
+            AttrWidgetCascadeurScriptTask,
+        )
+
+        return AttrWidgetCascadeurScriptTask
     if task.task_type == constants.TaskType.UNREAL_SCRIPT:
         from gt.tools.batch_processor.widgets.attr_widget_external_unreal import (
             AttrWidgetUnrealScriptTask,
