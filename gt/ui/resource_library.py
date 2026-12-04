@@ -655,6 +655,7 @@ class Icon:
     app_unreal = get_icon_path(r"app_unreal.svg")
     app_blender = get_icon_path(r"app_blender.svg")
     app_mobu = get_icon_path(r"app_mobu.svg")
+    app_cascadeur = get_icon_path(r"app_cascadeur.svg")
 
 
 class Color:

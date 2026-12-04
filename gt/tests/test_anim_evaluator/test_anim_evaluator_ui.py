@@ -72,12 +72,14 @@ class TestPresetEditorLayout(unittest.TestCase):
     def setUp(self):
         self.application = get_application()
 
-    def test_check_list_and_settings_share_a_splitter(self):
+    def test_check_list_grip_fits_rows(self):
         from gt.tools.anim_evaluator.anim_evaluator_widgets import PresetEditorWidget
 
         editor = PresetEditorWidget()
-        self.assertEqual(2, editor.check_splitter.count())
-        self.assertIs(editor.check_table, editor.check_splitter.widget(0))
+        start_height = editor.check_table.height()
+        editor.table_grip.mouseDoubleClickEvent(None)
+        self.assertGreaterEqual(editor.check_table.height(), start_height)
+        self.assertEqual(editor.get_check_table_height(), editor.check_table.height())
         editor.select_check("jitter")
         self.assertEqual("Detection Settings - Jitter", editor.advanced_title.text())
         editor.deleteLater()

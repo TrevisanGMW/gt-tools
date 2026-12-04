@@ -61,8 +61,7 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
             ui_res_lib.Stylesheet.tab_widget_base,
             TAB_BAR_STYLESHEET,
             ui_res_lib.Stylesheet.scroll_bar_base,
-            # Title space in em so group titles are not clipped when display scaling enlarges the font.
-            "QWidget { color: #DDDDDD; } QGroupBox { margin-top: 1.3em; padding-top: 0.5em; } "
+            "QWidget { color: #DDDDDD; } QGroupBox { margin-top: 12px; padding-top: 8px; } "
             "QTreeWidget, QTableWidget { background-color: #2B2B2B; alternate-background-color: #303030; }",
             DISABLED_STYLESHEET,
             HEADER_STYLESHEET,
@@ -71,7 +70,6 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
         layout = ui_qt.QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
-        layout.addLayout(self.build_header())
         layout.addWidget(self.build_setup_group())
         self.tabs = ui_qt.QtWidgets.QTabWidget()
         self.tabs.addTab(self.build_results_tab(), "Results")
@@ -160,28 +158,17 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
                 combo.setItemData(index, format_tooltip(tooltip), ui_qt.QtLib.ItemDataRole.ToolTipRole)
 
     # ------------------------------------------------ Build ------------------------------------------------
-    def build_header(self):
-        """Builds the title row.
-
-        Returns:
-            QHBoxLayout: Header layout.
-        """
-        header = ui_qt.QtWidgets.QHBoxLayout()
-        title = ui_qt.QtWidgets.QLabel("Animation Evaluator")
-        title.setFont(qt_utils.get_font(ui_res_lib.Font.roboto))
-        header.addWidget(title, 1)
-        header.addWidget(self.button("reset", "Reset Options",
-                                     "Restore every tool setting, the skeleton, and the checks to their defaults."))
-        return header
-
     def build_setup_group(self):
-        """Builds the always-visible setup controls.
+        """Builds the always-visible setup controls (a framed block without a title).
 
         Returns:
-            QGroupBox: Setup group.
+            QFrame: Setup block.
         """
-        group = ui_qt.QtWidgets.QGroupBox("Setup")
+        group = ui_qt.QtWidgets.QFrame()
+        group.setObjectName("setupFrame")
+        group.setStyleSheet("QFrame#setupFrame { border: 1px solid #4A4A4A; border-radius: 4px; }")
         layout = ui_qt.QtWidgets.QVBoxLayout(group)
+        layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(5)
         mode_tooltip = (
             "What to check:\n"
@@ -329,8 +316,30 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
         layout = ui_qt.QtWidgets.QVBoxLayout(widget)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.build_score_group())
+        layout.addWidget(self.build_reset_group())
         layout.addStretch(1)
         return widget
+
+    def build_reset_group(self):
+        """Builds the reset section of the preferences tab.
+
+        Returns:
+            QGroupBox: Reset group.
+        """
+        group = ui_qt.QtWidgets.QGroupBox("Reset")
+        layout = ui_qt.QtWidgets.QVBoxLayout(group)
+        layout.setContentsMargins(8, 8, 8, 8)
+        description = ui_qt.QtWidgets.QLabel(
+            "Restores the mode, skeleton, range, every check setting, and these preferences to their defaults."
+        )
+        description.setStyleSheet("color: #A0A0A0;")
+        description.setWordWrap(True)
+        layout.addWidget(description)
+        layout.addWidget(self.button(
+            "reset", "Reset All Tool Settings",
+            "Restore the mode, skeleton, frame range, check settings, and preferences to their defaults.\n"
+            "The scene and the last results are not changed."))
+        return group
 
     def build_score_group(self):
         """Builds the score attribute options used by Write Score.
@@ -345,7 +354,7 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
         grid.setHorizontalSpacing(10)
         grid.setVerticalSpacing(6)
         description = ui_qt.QtWidgets.QLabel(
-            "Write Score (Results tab) saves the score as an attribute in the scene, so it travels\n"
+            "Write Score (Results tab) saves the score as an attribute in the scene, so it travels "
             "with the file and other tools or batch post-scripts can read it."
         )
         description.setStyleSheet("color: #A0A0A0;")

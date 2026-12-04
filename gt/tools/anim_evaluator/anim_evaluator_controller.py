@@ -144,7 +144,14 @@ class AnimEvaluatorController:
 
     # ------------------------------------------------ Settings Events ------------------------------------------------
     def reset_options(self):
-        """Restores every tool setting."""
+        """Restores every tool setting after a confirmation."""
+        answer = ui_qt.QtWidgets.QMessageBox.question(
+            self.view, "Reset All Tool Settings",
+            "Restore the mode, skeleton, frame range, check settings, and preferences to their defaults?\n"
+            "Custom check settings that were not saved as a preset are lost.",
+        )
+        if answer != ui_qt.QtWidgets.QMessageBox.StandardButton.Yes:
+            return
         self.model.reset_to_defaults()
         self.populate_view()
         self.view.set_status("Options reset to defaults.")

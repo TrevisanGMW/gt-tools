@@ -70,6 +70,14 @@ class TestRepairPlanner(unittest.TestCase):
         ]}
         self.assertEqual(["rotation_pops", "foot_slide"], [plan["check"] for plan in planner.plan_all(report)])
 
+    def test_foot_lock_spans_are_padded_and_merged(self):
+        report = {"fps": 30.0, "frame_range": [1, 100], "roles": ROLES}
+        entry = build_entry("foot_slide", spans=[[3, 5], [12, 14], [40, 42]])
+        steps = planner.build_steps(entry, "foot_lock", report=report)
+        self.assertEqual([[1, 20], [34, 48]], [step["frames"] for step in steps])
+        self.assertEqual([[3, 5]], [step["frames"] for step in planner.build_steps(
+            build_entry("foot_slide", spans=[[3, 5]]), "hips_follow", report=report)])
+
     def test_describe_step(self):
         step = {"fix": "span_bridge", "preset": "partial", "frames": [40, 44], "nodes": ["head"]}
         self.assertEqual("Span Bridge (partial) 40-44 on head", planner.describe_step(step))

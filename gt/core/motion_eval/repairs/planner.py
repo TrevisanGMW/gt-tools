@@ -43,6 +43,9 @@ ROLE_CHAINS = {
     "{side}_forearm": ("{side}_arm", "{side}_forearm"),
     "head": ("neck", "head"),
 }
+# Seconds added around each reported span. Foot locks need frames to ease onto and off the pin, and
+# slide reports are often only a few frames long (a lock shorter than 7 frames is skipped).
+SPAN_PADDING_SECONDS = {"foot_lock": 0.2}
 # Order used when every repair runs at once: broken frames first, then poses, then ground and feet,
 # so the foot fixes see the final body motion.
 CHECK_ORDER = (
@@ -267,6 +270,38 @@ def get_no_repair_reason(entry, report=None):
     return f"{reason[0].upper()}{reason[1:]}." if reason else "No repair is available."
 
 
+def get_step_spans(spans, fix_key, report=None):
+    """Pads reported spans for fixes that need room around them, merging spans that then overlap.
+
+    Args:
+        spans (list): Reported [start, end] frame spans.
+        fix_key (str): Fix key (see SPAN_PADDING_SECONDS).
+        report (dict, optional): Report, for its fps and frame range.
+
+    Returns:
+        list: [start, end] spans in frame order.
+    """
+    spans = sorted([int(span[0]), int(span[1])] for span in spans)
+    seconds = SPAN_PADDING_SECONDS.get(fix_key, 0.0)
+    if not seconds or not spans:
+        return spans
+    report = report or {}
+    padding = int(round(seconds * float(report.get("fps") or 30.0)))
+    low, high = (report.get("frame_range") or [None, None])[:2]
+    merged = []
+    for start, end in spans:
+        start, end = start - padding, end + padding
+        if low is not None:
+            start = max(int(low), start)
+        if high is not None:
+            end = min(int(high), end)
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    return merged
+
+
 def build_steps(entry, fix_key, preset_name="", params=None, report=None, nodes=None):
     """Builds the patch steps that run a fix over every reported span of a check entry.
 
@@ -291,7 +326,7 @@ def build_steps(entry, fix_key, preset_name="", params=None, report=None, nodes=
             nodes = []
     node_groups = [[label] for label in nodes] if node_mode == "label" else [list(nodes)]
     steps = []
-    for span in entry.get("spans") or []:
+    for span in get_step_spans(entry.get("spans") or [], fix_key, report):
         for group in node_groups:
             step = {"fix": fix_key, "frames": [int(span[0]), int(span[1])], "nodes": list(group),
                     "params": dict(params or {}), "check": entry.get("key", "")}

@@ -1,5 +1,6 @@
 """Foot-lock corrections confined to their reported issue intervals."""
 
+from .. import checks_general
 from .. import math_utils
 from . import lock_shaping
 from . import lock_timing
@@ -7,6 +8,15 @@ from . import solvers
 from .fixes_common import add_key_result
 from .fixes_common import build_result
 from .fixes_common import get_parent_matrices
+
+# Extra per-frame foot movement a lock may add over the fastest original step (fraction of leg length).
+PEAK_STEP_ALLOWANCE = 0.01
+# Extra total foot travel a lock may add (fraction of leg length): pinning a slow slide can lengthen
+# the path by a few millimeters while easing on and off.
+TRAVEL_ALLOWANCE = 0.02
+# Defaults of the motion_hitches check; a lock that adds such a jump is skipped.
+HITCH_MIN_JUMP = 0.05
+HITCH_JUMP_FACTOR = 2.0
 
 
 def limit_target(hip, knee, ankle, target, max_extension):
@@ -51,6 +61,23 @@ def motion_metrics(positions):
     steps = [math_utils.distance(previous, current)
              for previous, current in zip(positions, positions[1:])]
     return sum(steps), max(steps or [0.0])
+
+
+def creates_hitch(original, proposed, leg_length):
+    """Checks whether a correction adds a one-frame jump that the motion_hitches check would flag.
+
+    Args:
+        original (list): Original foot positions.
+        proposed (list): Corrected foot positions.
+        leg_length (float): Leg length (the biped reference length).
+
+    Returns:
+        bool: True when the correction has a hitch the original did not.
+    """
+    minimum = HITCH_MIN_JUMP * leg_length
+    before = checks_general.find_hitches(original, minimum, HITCH_JUMP_FACTOR)[0]
+    after = checks_general.find_hitches(proposed, minimum, HITCH_JUMP_FACTOR)[0]
+    return bool(after - before)
 
 
 def resolve_shaping(params, fps, max_extension):
@@ -236,6 +263,7 @@ def apply_foot_lock(scene, legs, frames, params):
         parent_world = {node: [] for node in leg}
         thigh_parents = get_parent_matrices(matrices, parents.get(thigh), count)
         proposed = list(positions)
+        proposed_knees = list(knees)
         keyed = []
         bend = None
         limited = 0
@@ -249,6 +277,7 @@ def apply_foot_lock(scene, legs, frames, params):
                 matrices[thigh][index], matrices[knee][index], matrices[foot][index], target, bend)
             # Travel is compared without the step arc, so a lifted step does not count as extra sliding.
             proposed[index] = lock_shaping.add_lift(math_utils.matrix_position(new_foot), -lifts[index], up_index)
+            proposed_knees[index] = math_utils.matrix_position(new_knee)
             keyed.append(first + index)
             for node, matrix, parent in zip(
                     leg, (new_thigh, new_knee, new_foot), (thigh_parents[index], new_thigh, new_knee)):
@@ -271,9 +300,17 @@ def apply_foot_lock(scene, legs, frames, params):
                for original, corrected in zip(positions, proposed)) <= 1e-6:
             record.update(status="skipped", reason="no reach-safe correction")
             continue
-        if any(proposed_value > original_value * 1.05 + 1e-6
-               for proposed_value, original_value in zip(proposed_metrics, original_metrics)):
+        # Easing onto a pin can make one step slightly faster than any original step; allow a small
+        # absolute amount (a fraction of leg length) so short locks on slow feet are not rejected.
+        step_allowance = PEAK_STEP_ALLOWANCE * leg_lengths[0]
+        travel_allowance = TRAVEL_ALLOWANCE * leg_lengths[0]
+        if (proposed_metrics[0] > max(original_metrics[0] * 1.05, original_metrics[0] + travel_allowance) + 1e-6
+                or proposed_metrics[1] > max(original_metrics[1] * 1.05, original_metrics[1] + step_allowance) + 1e-6):
             record.update(status="skipped", reason="would increase foot travel or peak displacement")
+            result["warnings"].append(f"Foot lock skipped for {foot}: {record['reason']}.")
+            continue
+        if creates_hitch(positions, proposed, leg_lengths[0]) or creates_hitch(knees, proposed_knees, leg_lengths[0]):
+            record.update(status="skipped", reason="would add a one-frame jump (motion hitch)")
             result["warnings"].append(f"Foot lock skipped for {foot}: {record['reason']}.")
             continue
         record.update(status="applied", keyed_frames=[min(keyed), max(keyed)])
