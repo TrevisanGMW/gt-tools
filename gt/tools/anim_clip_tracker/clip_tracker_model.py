@@ -35,6 +35,7 @@ PREFERENCE_KEYS = [
     "timeline_mode",
     "timeline_show_names",
     "timeline_sync_time_edit",
+    "timeline_limit_scrubbing",
     "timeline_allow_outside_range",
     "timeline_magnet_enabled",
     "timeline_snap_tolerance",
@@ -129,6 +130,7 @@ class ClipTrackerModel:
         self.timeline_mode = clip_constants.DEFAULT_TIMELINE_MODE
         self.timeline_show_names = False
         self.timeline_sync_time_edit = True
+        self.timeline_limit_scrubbing = True
         self.timeline_allow_outside_range = False
         self.timeline_magnet_enabled = True
         self.timeline_snap_tolerance = 10
@@ -172,6 +174,7 @@ class ClipTrackerModel:
             "timeline_mode": clip_constants.get_valid_mode(self.timeline_mode),
             "timeline_show_names": bool(self.timeline_show_names),
             "timeline_sync_time_edit": bool(self.timeline_sync_time_edit),
+            "timeline_limit_scrubbing": bool(self.timeline_limit_scrubbing),
             "timeline_allow_outside_range": bool(self.timeline_allow_outside_range),
             "timeline_magnet_enabled": bool(self.timeline_magnet_enabled),
             "timeline_snap_tolerance": int(self.timeline_snap_tolerance),

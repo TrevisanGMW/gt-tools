@@ -1,10 +1,30 @@
-"""Tests Animation Clip Tracker automation preference helpers."""
+"""Tests Animation Clip Tracker preference helpers."""
 
 import os
 import unittest
 from types import SimpleNamespace
 
 from gt.tools.anim_clip_tracker import clip_tracker_model
+
+
+class TestClipTrackerTimelinePreferences(unittest.TestCase):
+    """Tests persistence of the timeline scrubbing preference."""
+
+    def test_scrubbing_limit_defaults_on_and_persists_when_disabled(self):
+        """Checks settings saved before the option existed and an explicit opt-out."""
+        model = clip_tracker_model.ClipTrackerModel.__new__(clip_tracker_model.ClipTrackerModel)
+        model.prefs = SimpleNamespace(preferences={clip_tracker_model.PREFS_KEY_STATE: {}}, save=lambda: None)
+        model.prefs.get_raw_preferences = lambda: model.prefs.preferences
+
+        model.reset_preferences_to_defaults()
+        model.load_preferences()
+        self.assertEqual(True, model.get_preference_values()["timeline_limit_scrubbing"])
+
+        model.timeline_limit_scrubbing = False
+        model.save_preferences()
+        model.reset_preferences_to_defaults()
+        model.load_preferences()
+        self.assertEqual(False, model.get_preference_values()["timeline_limit_scrubbing"])
 
 
 class TestClipTrackerModelAutomations(unittest.TestCase):

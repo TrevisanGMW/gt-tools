@@ -69,6 +69,10 @@ TOOLTIP_ALLOW_OUTSIDE_RANGE = (
     "When off, those areas are hidden and clips stop at the\n"
     "start and end of the timeline range."
 )
+TOOLTIP_LIMIT_SCRUBBING = (
+    "Limits scrubbing to the playback range and any existing clips beyond it.\n"
+    "Turn off to scrub into the visual margins or past them."
+)
 TOOLTIP_MAGNET = (
     "Snaps clip edges to nearby clips while moving or resizing them\n"
     "in the timeline view.\n"
@@ -85,6 +89,7 @@ TOOLTIP_TIMELINE_MODE = (
     "Select: click a clip to highlight it, drag the playhead to scrub.\n"
     "Edit: drag a clip edge to resize it, drag the middle to move it,\n"
     "and drag an empty area to create a new clip.\n"
+    "Drag the top of the playhead to scrub in Edit mode.\n"
     "Hold Ctrl while dragging for precision.\n"
     "Right-click the timeline for clip and creation actions."
 )
@@ -365,6 +370,11 @@ class ClipPreferencesPanel(ui_qt.QtWidgets.QWidget):
             "timeline_allow_outside_range",
             TOOLTIP_ALLOW_OUTSIDE_RANGE,
         )
+        limit_scrubbing_check_box = self.build_check_box(
+            "Limit Scrubbing to Full Timeline",
+            "timeline_limit_scrubbing",
+            TOOLTIP_LIMIT_SCRUBBING,
+        )
         magnet_check_box = self.build_check_box("Magnet Snapping", "timeline_magnet_enabled", TOOLTIP_MAGNET)
         magnet_check_box.toggled.connect(self.on_magnet_toggled)
         tolerance_label = ui_qt.QtWidgets.QLabel("Tolerance:")
@@ -380,6 +390,7 @@ class ClipPreferencesPanel(ui_qt.QtWidgets.QWidget):
                 names_check_box,
                 sync_check_box,
                 outside_check_box,
+                limit_scrubbing_check_box,
                 magnet_check_box,
                 tolerance_label,
                 self.snap_tolerance_spin,
@@ -397,18 +408,21 @@ class ClipPreferencesPanel(ui_qt.QtWidgets.QWidget):
         first_row.addStretch()
         first_row.addWidget(sync_check_box)
 
-        second_row = self.build_row(group_layout)
-        second_row.addWidget(outside_check_box)
-        second_row.addStretch()
-        second_row.addWidget(magnet_check_box)
-        second_row.addStretch()
-        second_row.addLayout(tolerance_layout)
+        range_row = self.build_row(group_layout)
+        range_row.addWidget(limit_scrubbing_check_box)
+        range_row.addStretch()
+        range_row.addWidget(outside_check_box)
 
-        third_row = self.build_row(group_layout)
+        magnet_row = self.build_row(group_layout)
+        magnet_row.addWidget(magnet_check_box)
+        magnet_row.addLayout(tolerance_layout)
+        magnet_row.addStretch()
+
+        mode_row = self.build_row(group_layout)
         mode_label = ui_qt.QtWidgets.QLabel("Mode:")
         mode_label.setToolTip(TOOLTIP_TIMELINE_MODE)
         self.timeline_dependent_widgets.append(mode_label)
-        third_row.addWidget(mode_label)
+        mode_row.addWidget(mode_label)
         current_mode = get_valid_mode(self.preferences.get("timeline_mode"))
         mode_group = ui_qt.QtWidgets.QButtonGroup(self)
         for mode in TIMELINE_MODES:
@@ -419,8 +433,8 @@ class ClipPreferencesPanel(ui_qt.QtWidgets.QWidget):
             mode_group.addButton(radio_button)
             self.mode_buttons[mode] = radio_button
             self.timeline_dependent_widgets.append(radio_button)
-            third_row.addStretch()
-            third_row.addWidget(radio_button)
+            mode_row.addStretch()
+            mode_row.addWidget(radio_button)
         # The button group must be retained so Qt does not delete it early
         self.mode_button_group = mode_group
         return group_box

@@ -392,6 +392,7 @@ class ClipTrackerController:
             "timeline_mode",
             "timeline_show_names",
             "timeline_sync_time_edit",
+            "timeline_limit_scrubbing",
             "timeline_allow_outside_range",
             "timeline_magnet_enabled",
             "timeline_snap_tolerance",
