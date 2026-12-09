@@ -30,13 +30,13 @@ class AnimCopyPasteView(metaclass=MayaWindowMeta):
 
         Args:
             parent (QWidget, optional): Parent widget.
-            version (str, optional): Tool version displayed in the title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = None
         self._action_buttons = []
         self._screen_handle = None
-        self.setWindowTitle("Copy/Paste Animation" + (f" - (v{version})" if version else ""))
+        self.setWindowTitle("Copy/Paste Animation")
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_anim_copy_paste))
         self._build_widgets()
         self._update_ui_scale_metrics()

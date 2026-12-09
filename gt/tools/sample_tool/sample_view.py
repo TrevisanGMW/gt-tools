@@ -18,7 +18,7 @@ class SampleToolWindow(metaclass=MayaWindowMeta):
         Args:
             parent (QWidget, optional): Parent for this window.
             controller (SampleToolController, optional): Controller reference kept to avoid garbage collection.
-            version (str, optional): Optional version displayed in the title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = controller
@@ -26,8 +26,6 @@ class SampleToolWindow(metaclass=MayaWindowMeta):
         self.save_button = None
 
         window_title = "Sample Tool"
-        if version:
-            window_title += " - (v{0})".format(str(version))
         self.setWindowTitle(window_title)
         self.setGeometry(100, 100, 300, 150)
 

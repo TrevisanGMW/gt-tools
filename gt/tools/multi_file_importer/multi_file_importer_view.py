@@ -76,7 +76,7 @@ class MultiFileImporterView(metaclass=ui_qt_utils.MayaWindowMeta):
         Args:
             parent (QWidget, optional): Parent widget.
             controller (MultiFileImporterController, optional): Kept here so it is not garbage collected.
-            version (str, optional): Tool version shown in the title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = controller
@@ -86,7 +86,7 @@ class MultiFileImporterView(metaclass=ui_qt_utils.MayaWindowMeta):
         self.format_option_widgets = {}
         self.row_labels = {}
         self.context_actions = {}
-        self.setWindowTitle(constants.TOOL_NAME + (f" - (v{version})" if version else ""))
+        self.setWindowTitle(constants.TOOL_NAME)
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_multi_file_importer))
         self.setWindowFlags(
             self.windowFlags()

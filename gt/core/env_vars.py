@@ -16,10 +16,18 @@ References are returned as plain dictionaries so they remain easy to test,
 serialize, and display.
 """
 
+import importlib
+import json
+import logging
+import ntpath
+import os
 import re
 
 TOKEN_PATTERN = re.compile(r"\{([a-zA-Z0-9_-]+)\}")
 SNIPPET_MAX_LENGTH = 160
+MAX_RESOLVE_PASSES = 10
+
+logger = logging.getLogger(__name__)
 
 
 def strip_token_braces(token):
@@ -271,3 +279,238 @@ def summarize_references(references, kind_labels=None):
         indirect_text = f"{len(indirect_sources)} indirect"
         summary = f"{summary} (+{indirect_text})" if summary else indirect_text
     return summary
+
+
+def normalize_key(key):
+    """Normalizes a variable key to its stored form.
+
+    Braces and surrounding whitespace are removed, underscores become hyphens,
+    and the result is lowercase. For example ``{Project_Dir}`` becomes ``project-dir``.
+
+    Args:
+        key (str): Variable key with or without braces.
+
+    Returns:
+        str: Normalized key.
+    """
+    return strip_token_braces(key).replace("_", "-").lower()
+
+
+def format_key(key):
+    """Formats a variable key using the braced token syntax.
+
+    Args:
+        key (str): Variable key with or without braces.
+
+    Returns:
+        str: Braced token, such as ``{project-dir}``.
+    """
+    return "{" + normalize_key(key) + "}"
+
+
+def is_valid_variable_name(name):
+    """Checks whether a custom variable name can be used as a token.
+
+    Args:
+        name (str): Name with or without braces.
+
+    Returns:
+        bool: True when the name only uses letters, digits, hyphens and underscores.
+    """
+    key = strip_token_braces(name)
+    return bool(key) and bool(TOKEN_PATTERN.fullmatch("{" + key + "}"))
+
+
+def resolve_template(template, variables, max_passes=MAX_RESOLVE_PASSES):
+    """Replaces ``{token}`` occurrences with values from a variable dictionary.
+
+    Resolution runs several passes so values that contain other tokens are expanded too.
+    Unknown tokens are kept as written so they remain visible to the user.
+
+    Args:
+        template (str): Text that may contain tokens.
+        variables (dict): Values keyed by normalized token names (no braces).
+        max_passes (int, optional): Maximum number of nested expansion passes.
+
+    Returns:
+        str: Resolved text. None becomes an empty string.
+    """
+    if template is None:
+        return ""
+    resolved_text = str(template)
+    normalized_variables = {normalize_key(key): value for key, value in (variables or {}).items()}
+
+    def replace_token(match):
+        """Replaces one token match.
+
+        Args:
+            match (re.Match): Regex match for a token.
+
+        Returns:
+            str: Replacement text, or the original token when unknown.
+        """
+        key = normalize_key(match.group(1))
+        if key not in normalized_variables:
+            return match.group(0)
+        value = normalized_variables.get(key)
+        return "" if value is None else str(value)
+
+    for _ in range(max(1, int(max_passes))):
+        new_text = TOKEN_PATTERN.sub(replace_token, resolved_text)
+        if new_text == resolved_text:
+            break
+        resolved_text = new_text
+    return resolved_text
+
+
+def find_unresolved_tokens(text, variables=None):
+    """Lists tokens in a text that have no value in the given variables.
+
+    Args:
+        text (str): Text to scan.
+        variables (dict, optional): Known values keyed by normalized names.
+
+    Returns:
+        list: Normalized keys that are not defined, in order of appearance, without duplicates.
+    """
+    known_keys = {normalize_key(key) for key in (variables or {})}
+    unresolved_keys = []
+    for match in TOKEN_PATTERN.finditer(str(text or "")):
+        key = normalize_key(match.group(1))
+        if key not in known_keys and key not in unresolved_keys:
+            unresolved_keys.append(key)
+    return unresolved_keys
+
+
+def evaluate_python_query(query, variables=None, extra_namespace=None):
+    """Evaluates a single Python expression used as a variable value.
+
+    The expression can read previously resolved values through ``env`` (a dictionary with
+    unbraced keys) and has ``json`` and ``import_module`` available. ``cmds`` is available
+    when running inside Maya and is None otherwise. Maya is never initialized here.
+
+    Args:
+        query (str): Python expression, such as ``cmds.ls(selection=True)``.
+        variables (dict, optional): Values exposed as ``env``.
+        extra_namespace (dict, optional): Extra names exposed to the expression.
+
+    Returns:
+        object: Expression result.
+
+    Raises:
+        Exception: Any error raised by the expression.
+    """
+    query_namespace = {
+        "cmds": _get_maya_cmds_if_loaded(),
+        "env": dict(variables or {}),
+        "json": json,
+        "import_module": importlib.import_module,
+    }
+    query_namespace.update(extra_namespace or {})
+    return eval(str(query or "").strip(), query_namespace, query_namespace)
+
+
+def _get_maya_cmds_if_loaded():
+    """Gets maya.cmds only when Maya is already available.
+
+    Returns:
+        module or None: maya.cmds when importable, otherwise None.
+    """
+    try:
+        import maya.cmds as cmds
+
+        return cmds
+    except Exception:
+        return None
+
+
+def resolve_custom_variables(
+    definitions, base_variables=None, query_evaluator=None, raise_errors=False, extra_namespace=None
+):
+    """Resolves custom variable definitions in order.
+
+    Each definition is ``{"value": str, "query": bool}``. Literal values may reference earlier
+    variables with ``{token}`` syntax. Query values are Python expressions evaluated with
+    ``query_evaluator`` and can read earlier values through ``env``. Failed queries are logged
+    and resolve to an empty string unless ``raise_errors`` is True.
+
+    Args:
+        definitions (dict): Definitions keyed by variable name, in resolution order.
+        base_variables (dict, optional): Built-in values available to every definition.
+        query_evaluator (callable, optional): Function ``(query, variables, extra_namespace)``.
+            Defaults to ``evaluate_python_query``.
+        raise_errors (bool, optional): Whether query errors are raised instead of logged.
+        extra_namespace (dict, optional): Extra names exposed to queries.
+
+    Returns:
+        dict: Resolved custom values keyed by normalized name.
+    """
+    query_evaluator = query_evaluator or evaluate_python_query
+    available_variables = {normalize_key(key): value for key, value in (base_variables or {}).items()}
+    resolved_variables = {}
+    for name, definition in (definitions or {}).items():
+        key = normalize_key(name)
+        if not key:
+            continue
+        definition = definition if isinstance(definition, dict) else {"value": definition, "query": False}
+        raw_value = definition.get("value", "")
+        if definition.get("query"):
+            try:
+                value = query_evaluator(raw_value, available_variables, extra_namespace)
+            except Exception as error:
+                if raise_errors:
+                    raise
+                logger.warning(f'Unable to evaluate variable "{format_key(key)}". Issue: {error}')
+                value = ""
+        else:
+            value = resolve_template(raw_value, available_variables)
+        resolved_variables[key] = value
+        available_variables[key] = value
+    return resolved_variables
+
+
+def collapse_path(path, variables, preferred_keys):
+    """Replaces the start of an absolute path with the most specific matching token.
+
+    Keys are tested in the given order, and the first variable whose folder contains the path
+    wins. Paths outside every folder are returned unchanged (normalized to forward slashes).
+
+    Args:
+        path (str): Absolute file or folder path.
+        variables (dict): Folder values keyed by normalized token names.
+        preferred_keys (list): Token keys to try, most specific first.
+
+    Returns:
+        str: Tokenized path such as ``{project-dir}/images/body.png``, or the original path.
+    """
+    if not path:
+        return ""
+    normalized_path = str(path).replace("\\", "/")
+    comparable_path = _get_comparable_path(normalized_path)
+    for key in preferred_keys or []:
+        folder = (variables or {}).get(normalize_key(key))
+        if not folder:
+            continue
+        normalized_folder = str(folder).replace("\\", "/").rstrip("/")
+        comparable_folder = _get_comparable_path(normalized_folder)
+        if comparable_path == comparable_folder:
+            return format_key(key)
+        if comparable_path.startswith(comparable_folder + "/"):
+            remainder = normalized_path[len(normalized_folder) + 1 :]
+            return f"{format_key(key)}/{remainder}"
+    return normalized_path
+
+
+def _get_comparable_path(path):
+    """Builds a case-insensitive comparable form of a path on Windows-style paths.
+
+    Args:
+        path (str): Path using forward slashes.
+
+    Returns:
+        str: Path normalized for prefix comparison.
+    """
+    normalized_path = ntpath.normpath(path).replace("\\", "/") if path else ""
+    if os.name == "nt" or (len(normalized_path) > 1 and normalized_path[1] == ":"):
+        return normalized_path.lower().rstrip("/")
+    return normalized_path.rstrip("/")

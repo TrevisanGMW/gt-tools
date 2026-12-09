@@ -818,6 +818,17 @@ class BatchProcessorController:
         action_open_package_docs.triggered.connect(partial(utils_request.open_url_in_browser, package_docs_url))
         self.view.add_menu_action(parent_menu=menu_help, action=action_open_package_docs)
 
+        action_about = self.create_action("About Batch Processor", icon_path=ui_res_lib.Icon.misc_about)
+        action_about.triggered.connect(self.open_about_window)
+        self.view.add_menu_action(parent_menu=menu_help, action=action_about)
+
+    def open_about_window(self):
+        """Shows the Batch Processor version and environment details."""
+        from gt.tools.batch_processor import __version__
+        from gt.tools.package_setup.about_window import show_about_window
+
+        show_about_window(parent=self.view, tool_name=self.view.TOOL_NAME, tool_version=__version__)
+
     def create_action(self, text, icon_path=None):
         """Creates a QAction compatible with PySide2 and PySide6.
 

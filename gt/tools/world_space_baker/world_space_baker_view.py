@@ -14,10 +14,10 @@ class WorldSpaceBakerView(metaclass=MayaWindowMeta):
 
         Args:
             parent (QWidget, optional): Parent widget.
-            version (str, optional): Tool version displayed in the title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
-        self.setWindowTitle("World Space Baker" + (f" - (v{version})" if version else ""))
+        self.setWindowTitle("World Space Baker")
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_world_space_baker))
         self.setMinimumWidth(320)
         self._build_widgets()

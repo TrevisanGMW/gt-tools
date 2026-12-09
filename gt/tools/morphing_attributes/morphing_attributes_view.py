@@ -29,14 +29,12 @@ class MorphingAttributesView(metaclass=MayaWindowMeta):
             parent (QWidget, optional): Parent widget.
             controller (MorphingAttributesController, optional): Controller reference kept
                 to avoid premature garbage collection.
-            version (str, optional): Tool version shown in the window title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = controller
 
         title = self.WINDOW_TITLE
-        if version:
-            title += "  (v{0})".format(str(version))
         self.setWindowTitle(title)
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_morphing_attributes))
         self.setMinimumWidth(self.MIN_WIDTH)

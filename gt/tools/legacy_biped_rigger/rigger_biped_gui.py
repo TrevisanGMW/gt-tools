@@ -85,7 +85,6 @@ def build_gui_auto_biped_rig():
 
     # Unpack Common Variables
     script_name = data_biped.script_name
-    script_version = data_biped.script_version
 
     window_name = "build_gui_auto_biped_rig"
     if cmds.window(window_name, exists=True):
@@ -94,7 +93,7 @@ def build_gui_auto_biped_rig():
     # Main GUI Start Here =================================================================================
     gui_auto_biped_rig_window = cmds.window(
         window_name,
-        title=script_name + "  (v" + script_version + ")",
+        title=script_name,
         titleBar=True,
         minimizeButton=False,
         maximizeButton=False,

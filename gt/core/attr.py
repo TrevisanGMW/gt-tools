@@ -1227,6 +1227,45 @@ def disconnect_attr(
                         cmds.setAttr(second_plug, lock=True)
 
 
+
+def reset_attributes_to_default(obj_list, attr_list=None, verbose=False):
+    """Resets attributes to their default values.
+
+    When no attribute list is given, every keyable, unlocked, settable scalar attribute is reset.
+    Attributes without a queryable default, locked attributes and connected (driven) attributes are skipped.
+
+    Args:
+        obj_list (list, str): Objects to reset.
+        attr_list (list, str, optional): Attribute names to reset. Defaults to every keyable attribute.
+        verbose (bool, optional): Logs skipped attributes when True.
+
+    Returns:
+        list: Attribute paths ("object.attribute") that were reset.
+    """
+    if isinstance(obj_list, str):
+        obj_list = [obj_list]
+    if isinstance(attr_list, str):
+        attr_list = [attr_list]
+    reset_paths = []
+    for obj in obj_list or []:
+        if not cmds.objExists(obj):
+            continue
+        attributes = list(attr_list) if attr_list else (cmds.listAttr(obj, keyable=True, unlocked=True, scalar=True) or [])
+        for attr_name in attributes:
+            attr_path = f"{obj}.{attr_name}"
+            try:
+                if not cmds.getAttr(attr_path, settable=True):
+                    continue
+                default_values = cmds.attributeQuery(attr_name.split(".")[-1], node=obj, listDefault=True)
+                if not default_values:
+                    continue
+                cmds.setAttr(attr_path, default_values[0])
+                reset_paths.append(attr_path)
+            except Exception as e:
+                if verbose:
+                    logger.warning(f'Unable to reset "{attr_path}". Issue: {e}')
+    return reset_paths
+
 if __name__ == "__main__":
     logger.setLevel(logging.DEBUG)
     # sel = cmds.ls(selection=True)

@@ -942,13 +942,11 @@ def build_gui_custom_rig_interface():
         script_title = "Rig Interface for " + unique_rig
 
     if is_secondary_instance:
-        script_version_title = "  (Extra Instance)"
-    else:
-        script_version_title = "  (v" + script_version + ")"
+        script_title = f"{script_title} (Extra Instance)"
 
     window_gui_custom_rig_interface = cmds.window(
         rig_interface_window_name,
-        title=script_title + script_version_title,
+        title=script_title,
         titleBar=True,
         mnb=False,
         mxb=False,

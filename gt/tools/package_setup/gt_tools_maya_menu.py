@@ -305,6 +305,12 @@ def load_menu(*args):
         icon=ui_res_lib.Icon.tool_clip_tracker,
     )
     menu.add_menu_item(
+        label="Control Picker",
+        command=IMPORT_TOOL + 'initialize_tool("control_picker")',
+        tooltip="Opens picker panels that select and drive rig controls, with an Edit Mode to build them.",
+        icon=ui_res_lib.Icon.tool_control_picker,
+    )
+    menu.add_menu_item(
         label="Copy/Paste Animation",
         command=IMPORT_TOOL + 'initialize_tool("anim_copy_paste")',
         tooltip="Copies persistent animation data with scoped keyframe support and character namespace mapping.",

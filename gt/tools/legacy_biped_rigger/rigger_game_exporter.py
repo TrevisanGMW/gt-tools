@@ -448,7 +448,7 @@ def build_gui_fbx_exporter():
 
     build_gui_world_space_baker = cmds.window(
         window_name,
-        title=SCRIPT_NAME + "  (v" + SCRIPT_VERSION + ")",
+        title=SCRIPT_NAME,
         titleBar=True,
         minimizeButton=False,
         maximizeButton=False,

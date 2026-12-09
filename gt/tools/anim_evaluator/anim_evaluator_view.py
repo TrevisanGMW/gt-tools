@@ -48,12 +48,12 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
 
         Args:
             parent (QWidget, optional): Maya parent window.
-            version (str, optional): Version shown in the title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = None
         self.buttons = {}
-        self.setWindowTitle("Animation Evaluator" + (f" - (v{version})" if version else ""))
+        self.setWindowTitle("Animation Evaluator")
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_anim_evaluator))
         self.setStyleSheet("\n".join((
             ui_res_lib.Stylesheet.maya_dialog_base,

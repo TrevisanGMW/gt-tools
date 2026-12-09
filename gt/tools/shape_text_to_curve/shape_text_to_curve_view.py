@@ -14,12 +14,10 @@ class ShapeTextToCurveView(metaclass=MayaWindowMeta):
 
         Args:
             parent (QWidget, optional): Parent widget.
-            version (str, optional): Tool version displayed in the title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         title = "Text Curve Generator"
-        if version:
-            title += f" - (v{version})"
         self.setWindowTitle(title)
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_crv_text))
         self.setMinimumWidth(300)

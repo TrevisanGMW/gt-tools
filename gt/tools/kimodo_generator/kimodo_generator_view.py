@@ -36,7 +36,7 @@ class KimodoGeneratorView(metaclass=qt_utils.MayaWindowMeta):
         self._screen_handle = None
         self._sized_once = False
         self._updating_metrics = False
-        self.setWindowTitle(f"Kimodo Generator - {version or '1.0'}")
+        self.setWindowTitle("Kimodo Generator")
         self.setWindowIcon(ui_qt.QtGui.QIcon(resources.Icon.tool_kimodo_generator))
         self.setMinimumSize(460, 380)
         self.setStyleSheet(resources.Stylesheet.maya_dialog_base + """

@@ -19,7 +19,7 @@ class AttributesToPythonView(metaclass=ui_qt_utils.MayaWindowMeta):
             parent (str): Parent for this window
             controller (AttributesToPythonViewController): AttributesToPythonViewController, not to be used, here so
                                                           it's not deleted by the garbage collector.  Defaults to None.
-            version (str, optional): If provided, it will be used to determine the window title. e.g. Title - (v1.2.3)
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
 
@@ -28,8 +28,6 @@ class AttributesToPythonView(metaclass=ui_qt_utils.MayaWindowMeta):
         # Window Title
         self.window_title = "Attributes to Python"
         _window_title = self.window_title
-        if version:
-            _window_title += f" - (v{str(version)})"
         self.setWindowTitle(_window_title)
 
         # Labels

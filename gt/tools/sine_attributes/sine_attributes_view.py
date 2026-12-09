@@ -25,8 +25,6 @@ class SineAttributesView(metaclass=MayaWindowMeta):
 
         # Set Window Title and Attributes
         window_title = "Add Sine Attributes"
-        if version:
-            window_title += f"  (v{version})"
         self.setWindowTitle(window_title)
         self.setMinimumWidth(300)
 

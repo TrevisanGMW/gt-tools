@@ -38,7 +38,7 @@ def build_gui_uv_transfer():
 
     window_gui_uv_transfer = cmds.window(
         "build_gui_uv_transfer",
-        title=script_name + " - (v" + script_version + ")",
+        title=script_name,
         titleBar=True,
         minimizeButton=False,
         maximizeButton=False,

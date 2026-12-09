@@ -30,6 +30,27 @@ class AttrWidgetModulePickerData(AttrWidget):
         # Picker Section ---------------------------------------------------------------------------------------
         self.add_widget_separator_line(label_text="Picker Data")
 
+        # Storage Mode
+        from gt.core.control_picker import picker_constants
+
+        storage_layout = ui_qt.QtWidgets.QHBoxLayout()
+        storage_label = ui_qt.QtWidgets.QLabel("Storage:")
+        self.storage_combo = ui_qt.QtWidgets.QComboBox()
+        for storage_mode in picker_constants.STORAGE_MODES:
+            self.storage_combo.addItem(picker_constants.STORAGE_MODE_LABELS[storage_mode], storage_mode)
+            self.storage_combo.setItemData(
+                self.storage_combo.count() - 1,
+                picker_constants.STORAGE_MODE_TOOLTIPS[storage_mode],
+                ui_qt.QtLib.ItemDataRole.ToolTipRole,
+            )
+        current_mode = getattr(self.module, "storage_mode", picker_constants.STORAGE_EMBEDDED)
+        self.storage_combo.setCurrentIndex(max(0, self.storage_combo.findData(current_mode)))
+        self.storage_combo.setToolTip("How the pickers are stored in the rig. Embedded keeps a full copy in the rig.")
+        self.storage_combo.currentIndexChanged.connect(self.on_storage_mode_changed)
+        storage_layout.addWidget(storage_label)
+        storage_layout.addWidget(self.storage_combo, 1)
+        self.content_layout.addLayout(storage_layout)
+
         # "Add Picker" Button
         add_picker_button_layout = ui_qt.QtWidgets.QHBoxLayout()
         self.content_layout.addLayout(add_picker_button_layout)
@@ -61,7 +82,7 @@ class AttrWidgetModulePickerData(AttrWidget):
 
         write_btn = ui_qt.QtWidgets.QPushButton("Clear Picker Data from Scene")
         write_btn.setIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.ui_trash))
-        write_btn.setToolTip("Clears the picker data from the currently opened scene.")
+        write_btn.setToolTip("Removes every control picker stored in the currently opened scene.")
         write_btn.clicked.connect(self.on_clear_pickers_clicked)
         _layout.addWidget(write_btn)
         self.content_layout.addLayout(_layout)
@@ -91,7 +112,7 @@ class AttrWidgetModulePickerData(AttrWidget):
         # Picker Path Widgets
         path_label = ui_qt.QtWidgets.QLabel("Picker Path:")
         path_line_edit = ui_qt_utils.ConfirmableQLineEdit(picker_path)
-        path_line_edit.setPlaceholderText('Path to a picker file e.g. "humanoid_body.json"')
+        path_line_edit.setPlaceholderText('Path to a picker file e.g. "{project-dir}/pickers/humanoid_body.picker"')
 
         show_parsed_path_button = ui_qt.QtWidgets.QPushButton()
         show_parsed_path_button.setIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.ui_env_var))
@@ -125,7 +146,7 @@ class AttrWidgetModulePickerData(AttrWidget):
         open_dialog_function = partial(
             self._on_open_file_dialog_clicked,
             line_edit_widget=path_line_edit,
-            file_filter="JSON Files (*.json);;All Files (*)",
+            file_filter="Control Picker (*.picker);;All Files (*)",
         )
         open_file_dialog_button.clicked.connect(open_dialog_function)
 
@@ -221,24 +242,28 @@ class AttrWidgetModulePickerData(AttrWidget):
         self._remove_widget(to_delete)
         self.commit_picker_data_to_module()
 
+    def on_storage_mode_changed(self, index):
+        """
+        Stores the chosen storage mode in the module.
+
+        Args:
+            index (int): Combo box index.
+        """
+        self.module.storage_mode = self.storage_combo.itemData(index)
+
     def on_write_pickers_clicked(self):
-        """Adds picker data to the currently opened scene."""
-        self.module.add_picker_data()
+        """Stores the pickers in the rig of the currently opened scene."""
+        stored_names = self.module.add_picker_data()
+        if stored_names:
+            logger.info(f"Stored control pickers: {', '.join(stored_names)}.")
 
-    @staticmethod
-    def on_clear_pickers_clicked():
-        """Removes picker data from the currently opened scene."""
-        import maya.cmds as cmds
-
-        _picker_data_nodes = cmds.ls("_dwpicker_data") or []
-        if _picker_data_nodes:
-            try:
-                cmds.delete(_picker_data_nodes)
-            except Exception as e:
-                logger.warning(f"Unable to delete picker data. Issue: {e}")
-            logger.info(f"{len(_picker_data_nodes)} picker data nodes were deleted.")
+    def on_clear_pickers_clicked(self):
+        """Removes every control picker stored in the currently opened scene."""
+        removed_count = self.module.remove_picker_data()
+        if removed_count:
+            logger.info(f"{removed_count} control picker(s) removed from the scene.")
         else:
-            logger.info(f"No picker data nodes found in the scene.")
+            logger.info("No control picker found in the scene.")
 
     # -----------------------------------
     # Utility Functions

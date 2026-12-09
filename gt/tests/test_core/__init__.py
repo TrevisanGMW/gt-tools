@@ -4,6 +4,7 @@ from . import test_camera
 from . import test_cleanup
 from . import test_color
 from . import test_constraint
+from . import test_control_picker
 from . import test_control_data
 from . import test_control
 from . import test_curve

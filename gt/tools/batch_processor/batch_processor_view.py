@@ -45,7 +45,7 @@ class BatchProcessorView(metaclass=MayaWindowMeta):
         Args:
             parent (str): Parent for this window.
             controller (BatchProcessorController, optional): Controller reference.
-            version (str, optional): Tool version for the window title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = controller
@@ -194,16 +194,12 @@ class BatchProcessorView(metaclass=MayaWindowMeta):
         Args:
             prefix (str, optional): Optional title prefix.
             add_tool_name (bool, optional): Whether to include the tool name.
-            add_version (bool, optional): Whether to include the version string.
+            add_version (bool, optional): Retained for compatibility.
         """
-        window_title = ""
-        if prefix is not None:
-            window_title = "{0} - ".format(str(prefix))
+        title_parts = [str(prefix)] if prefix else []
         if add_tool_name:
-            window_title += self.TOOL_NAME
-        if self._version and add_version:
-            window_title += " - (v{0})".format(str(self._version))
-        self.setWindowTitle(window_title)
+            title_parts.append(self.TOOL_NAME)
+        self.setWindowTitle(" — ".join(title_parts))
 
     def set_close_event_function(self, func):
         """Sets a function to run when trying to close this window.

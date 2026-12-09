@@ -22,7 +22,7 @@ class RiggerView(metaclass=ui_qt_utils.MayaWindowMeta):
             parent (str): Parent for this window
             controller (ResourceLibraryController): RiggerController, not to be used.
                                                     Here to avoid the garbage collector.  Defaults to None.
-            version (str, optional): If provided, it will be used to determine the window title. e.g. Title - (v1.2.3)
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.close_func = None
@@ -178,16 +178,12 @@ class RiggerView(metaclass=ui_qt_utils.MayaWindowMeta):
         Args:
             prefix (str, optional): A new prefix for the tool title.
             add_tool_name (bool, optional): If True, the name of the tool is added to the title (after prefix)
-            add_version (bool, optional): If True, the tool version is added to the end of the title.
+            add_version (bool, optional): Retained for compatibility.
         """
-        _window_title = ""
-        if prefix is not None:
-            _window_title = f"{str(prefix)} - "
+        title_parts = [str(prefix)] if prefix else []
         if add_tool_name:
-            _window_title += RiggerView.TOOL_NAME
-        if self._version and add_version:
-            _window_title += f" - (v{str(self._version)})"
-        self.setWindowTitle(_window_title)
+            title_parts.append(self.TOOL_NAME)
+        self.setWindowTitle(" — ".join(title_parts))
 
     def clear_module_widget(self):
         """Clears the module attribute area by setting an empty widget."""

@@ -71,7 +71,7 @@ class RetargeterView(metaclass=ui_qt_utils.MayaWindowMeta):
             controller (ResourceLibraryController): RetargeterController, not to be used.
                                                     Here to avoid the garbage collector.  Defaults to None.
             model (RetargeterModel, optional): Model that owns persistent preferences.
-            version (str, optional): If provided, it will be used to determine the window title. e.g. Title - (v1.2.3)
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = controller  # Only here so it doesn't get deleted by the garbage collectors
@@ -80,8 +80,6 @@ class RetargeterView(metaclass=ui_qt_utils.MayaWindowMeta):
 
         # Set Window
         window_title = "Animation Retargeter"
-        if version:
-            window_title += f" - (v{str(version)})"
         self.setWindowTitle(window_title)
         self.setMinimumSize(640, 560)
         self.resize(760, 700)

@@ -1,9 +1,15 @@
+"""
+Auto Rigger Picker Data Module
+
+Stores Control Picker files (.picker) in the rig after it is built, so the pickers open automatically
+with the rig. The scene storage uses the Control Picker backend (gt.core.control_picker).
+"""
+
 import gt.tools.auto_rigger.rig_framework as tools_rig_frm
+import gt.core.control_picker.picker_constants as picker_constants
 import gt.ui.resource_library as ui_res_lib
-import gt.core.io as core_io
 import maya.cmds as cmds
 import logging
-import json
 import os
 
 # Logging Setup
@@ -11,21 +17,16 @@ logging.basicConfig()
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
-# Attributes
-ATTR_DW_PICKER_DATA = "_dwpicker_data"
-ATTR_DW_PICKER_DATA_RIG = "_dwpicker_rig_data"  # Unchanging backup data
-ATTR_DW_IGNORE_REF_EDITS = "ignoreReferenceEdits"
-
 
 class ModulePickerData(tools_rig_frm.ModuleGeneric):
-    __version__ = "1.0.0"
+    __version__ = "2.0.0"
     icon = ui_res_lib.Icon.rigger_module_picker_data
     allow_parenting = True
     allow_multiple = True
 
     def __init__(self, name="Picker Data", prefix=None, suffix=None):
         """
-        Initializes the Enum Variants module.
+        Initializes the Picker Data module.
 
         Args:
             name (str, optional): The module name.
@@ -35,55 +36,77 @@ class ModulePickerData(tools_rig_frm.ModuleGeneric):
         super().__init__(name=name, prefix=prefix, suffix=suffix)
         self.set_extra_callable_function(self.add_picker_data, order=tools_rig_frm.CodeData.Order.post_build)
 
-        self.pickers = [r"{project-dir}\control_pickers\standard_humanoid_body.json"]
+        self.pickers = [r"{project-dir}\control_pickers\standard_humanoid_body.picker"]
+        self.storage_mode = picker_constants.STORAGE_EMBEDDED
+
+    def get_rig_root(self):
+        """
+        Gets the rig root group, which receives the picker binding so it travels with the rig file.
+
+        Returns:
+            str: Rig root group, or "" when the rig was not built.
+        """
+        import gt.tools.auto_rigger.rig_utils as tools_rig_utils
+
+        return tools_rig_utils.find_root_group_rig() or ""
 
     def add_picker_data(self):
-        """Adds control picker data to the rig"""
+        """
+        Binds every picker file to the rig root.
 
-        try:
-            import dwpicker
+        Embedded storage keeps a full copy in the rig, so animators do not need access to the picker files.
+        Linked modes store the path (with variables) and load the file when the rig opens.
 
-            _picker_data_node = dwpicker.scenedata.get_picker_holder_node()
-            _picker_data_list = []
+        Returns:
+            list: Pickers that were stored (project names).
+        """
+        import gt.core.control_picker as core_picker
 
-            for picker_path in self.pickers:
-                _parsed_path = self.parse_path(path=picker_path)
-                if not os.path.exists(_parsed_path):
-                    logger.warning(f'Unable add missing picker data file: "{_parsed_path}".')
-                    continue
-                _picker_dict = core_io.read_json_dict(_parsed_path)
-                _picker_data_list.append(_picker_dict)
-                _name = "Untitled"
-                # Try to get name:
-                _general_data = _picker_dict.get("general")
-                if _general_data and isinstance(_general_data, dict):
-                    _name = _general_data.get("name", "Untitled")
-                # Log that Picker Data was added
-                logger.info(f'Picker Data "{_name}" was added to the scene.')
-            if _picker_data_list and _picker_data_node:
-                cmds.setAttr(
-                    f"{_picker_data_node}.{dwpicker.scenedata.PICKER_HOLDER_ATTRIBUTE}",
-                    json.dumps(_picker_data_list),
-                    typ="string",
+        rig_root = self.get_rig_root()
+        if not rig_root:
+            cmds.warning("Unable to add control picker data. The rig root group was not found.")
+            return []
+        stored_names = []
+        for picker_path in self.pickers:
+            parsed_path = self.parse_path(path=picker_path)
+            if not parsed_path or not os.path.isfile(parsed_path):
+                logger.warning(f'Unable to add missing picker file: "{parsed_path}".')
+                continue
+            try:
+                project = core_picker.read_project(parsed_path)
+                core_picker.bind_project(
+                    project,
+                    rig_root=rig_root,
+                    storage_mode=self.storage_mode,
+                    binding_target=picker_constants.BINDING_TARGET_RIG_ROOT,
                 )
-                cmds.setAttr(
-                    f"{_picker_data_node}.{ATTR_DW_IGNORE_REF_EDITS}",
-                    1,  # Ignore Reference Edits
-                )
-                # --------------- Add Rig Backup Attribute ---------------
-                full_backup_attr_name = f"{_picker_data_node}.{ATTR_DW_PICKER_DATA_RIG}"
-                if not cmds.attributeQuery(ATTR_DW_PICKER_DATA_RIG, node=_picker_data_node, exists=True):
-                    cmds.addAttr(_picker_data_node, longName=ATTR_DW_PICKER_DATA_RIG, dataType="string")
-                    cmds.setAttr(full_backup_attr_name, "", type="string")  # initialize empty
-                cmds.setAttr(
-                    full_backup_attr_name,
-                    json.dumps(_picker_data_list),
-                    type="string",
-                )
+            except Exception as error:
+                cmds.warning(f'Unable to add control picker "{parsed_path}". Issue: {error}')
+                continue
+            stored_names.append(project.name)
+            logger.info(f'Control picker "{project.name}" was stored in the rig.')
+        return stored_names
 
-        except Exception as e:
-            cmds.warning(f"Unable to add control picker data. Issue: {e}")
-            return
+    @staticmethod
+    def remove_picker_data():
+        """
+        Removes every control picker stored in the current scene (referenced pickers are skipped).
+
+        Returns:
+            int: Number of removed bindings.
+        """
+        from gt.core.control_picker import picker_scene
+
+        removed_count = 0
+        for binding in picker_scene.list_bindings():
+            if binding.is_referenced:
+                continue
+            try:
+                picker_scene.delete_binding(binding.node)
+                removed_count += 1
+            except Exception as error:
+                logger.warning(f'Unable to remove picker from "{binding.node}". Issue: {error}')
+        return removed_count
 
 
 if __name__ == "__main__":  # pragma: no cover
@@ -91,29 +114,13 @@ if __name__ == "__main__":  # pragma: no cover
 
     cmds.file(new=True, force=True)
 
-    # Auto Reload Script - Must have been initialized using "Run-Only" mode.
-    import gt.core.session as core_session
-    import gt.core.scene as core_scene
-
-    core_session.remove_modules_startswith("gt.tools.auto_rigger.module")
-    core_session.remove_modules_startswith("gt.tools.auto_rigger.rig")
-
     import gt.tools.auto_rigger.rig_framework as tools_rig_fmr
-    import gt.tools.auto_rigger.rig_utils as tools_rig_utils
     import gt.utils.system as utils_sys
-    import importlib
 
-    importlib.reload(tools_rig_fmr)
-    importlib.reload(tools_rig_utils)
-
-    # core_scene.force_reload_file()
-
-    # Setup Modules and their data -----------------------------------------------------------
-    test_picker = os.path.join(utils_sys.get_desktop_path(), "standard_humanoid_body.json")
-    test_picker_b = os.path.join(utils_sys.get_desktop_path(), "test_picker.json")
+    test_picker = os.path.join(utils_sys.get_desktop_path(), "standard_humanoid_body.picker")
 
     a_picker_data_mod = ModulePickerData()
-    a_picker_data_mod.pickers = [test_picker, test_picker_b]
+    a_picker_data_mod.pickers = [test_picker]
 
     a_project = tools_rig_fmr.RigProject()
     a_project.add_to_modules(a_picker_data_mod)

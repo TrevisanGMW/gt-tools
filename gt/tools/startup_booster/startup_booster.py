@@ -32,7 +32,7 @@ def build_gui_startup_booster():
 
     window_gui_startup_booster = cmds.window(
         "build_gui_startup_booster",
-        title="Startup Booster - (v" + script_version + ")",
+        title=script_name,
         titleBar=True,
         minimizeButton=False,
         maximizeButton=False,
