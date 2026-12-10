@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_snap_x5F_off">
+		<!-- Magnet, dimmed: snapping is off. -->
+		<path d="M104,88 V272 A152,152 0 0 0 408,272 V88 H320 V272 A64,64 0 0 1 192,272 V88 Z" style="fill:#6B6B6B;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="104" y="88" width="88" height="80" rx="6" style="fill:#7A7A7A;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="320" y="88" width="88" height="80" rx="6" style="fill:#7A7A7A;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<!-- Slash. -->
+		<path d="M72,456 L440,56" style="fill:none;stroke:#1D1D1D;stroke-width:72;stroke-linecap:round;"/>
+		<path d="M72,456 L440,56" style="fill:none;stroke:#BDBDBD;stroke-width:32;stroke-linecap:round;"/>
+	</g>
+</svg>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_tools">
+		<!-- Wrench. -->
+		<path d="M-52,85.4 A100,100 0 0 1 -38,-92.5 V-24 H38 V-92.5 A100,100 0 0 1 52,85.4 V290 A52,52 0 0 1 -52,290 Z" transform="translate(256,256) rotate(45) scale(1.1) translate(0,-121)" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:22;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

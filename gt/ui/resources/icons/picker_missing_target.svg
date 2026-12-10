@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_missing_x5F_target">
+		<!-- Missing control (dashed curve). -->
+		<path d="M84,224 a140,140 0 1 0 280,0 a140,140 0 1 0 -280,0" style="fill:none;stroke:#1D1D1D;stroke-width:72;stroke-linecap:butt;stroke-linejoin:round;stroke-dasharray:58,38;"/>
+		<path d="M84,224 a140,140 0 1 0 280,0 a140,140 0 1 0 -280,0" style="fill:none;stroke:#E0E0E0;stroke-width:24;stroke-linecap:butt;stroke-linejoin:round;stroke-dasharray:58,38;"/>
+
+		<!-- Warning badge. -->
+		<path d="M368,224 L489.6,451.8 H246.4 Z" style="fill:#FFC53F;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M368,290.6 V375" style="fill:none;stroke:#1D1D1D;stroke-width:36;stroke-linecap:round;stroke-linejoin:round;"/>
+		<circle cx="368" cy="418.6" r="20" style="fill:#1D1D1D;"/>
+	</g>
+</svg>

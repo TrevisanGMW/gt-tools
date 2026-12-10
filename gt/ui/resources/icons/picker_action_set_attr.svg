@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_action_x5F_set_x5F_attr">
+		<!-- Slider tracks. -->
+		<rect x="48" y="112" width="416" height="64" rx="32" style="fill:#6B6B6B;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="48" y="336" width="416" height="64" rx="32" style="fill:#6B6B6B;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Slider handles. -->
+		<circle cx="328" cy="144" r="68" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<circle cx="176" cy="368" r="68" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

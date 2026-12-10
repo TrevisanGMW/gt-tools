@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_from_x5F_selection">
+		<!-- Selection marquee. -->
+		<path d="M52,52 H372 V332 H52 Z" style="fill:none;stroke:#1D1D1D;stroke-width:68;stroke-linecap:butt;stroke-linejoin:round;stroke-dasharray:56,36;"/>
+		<path d="M52,52 H372 V332 H52 Z" style="fill:none;stroke:#E0E0E0;stroke-width:20;stroke-linecap:butt;stroke-linejoin:round;stroke-dasharray:56,36;"/>
+
+		<!-- Selected Maya control. -->
+		<path d="M120,188 a84,84 0 1 0 168,0 a84,84 0 1 0 -168,0" style="fill:none;stroke:#1D1D1D;stroke-width:80;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M120,188 a84,84 0 1 0 168,0 a84,84 0 1 0 -168,0" style="fill:none;stroke:#BDBDBD;stroke-width:32;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Add badge. -->
+		<circle cx="372" cy="372" r="100" style="fill:#5BBA47;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M322,372 H422 M372,322 V422" style="fill:none;stroke:#1D1D1D;stroke-width:40;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

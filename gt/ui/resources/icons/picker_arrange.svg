@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_arrange">
+		<!-- Back element. -->
+		<rect x="232" y="48" width="232" height="200" rx="28" style="fill:#6B6B6B;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Left-aligned bars over it. -->
+		<rect x="108" y="168" width="264" height="112" rx="28" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="108" y="328" width="192" height="112" rx="28" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Left alignment guide. -->
+		<path d="M56,40 V472" style="fill:none;stroke:#1D1D1D;stroke-width:68;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M56,40 V472" style="fill:none;stroke:#E0E0E0;stroke-width:20;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

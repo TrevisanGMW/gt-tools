@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_make_x5F_local">
+		<!-- Broken chain link halves. -->
+		<path d="M108,288 H212 A64,64 0 0 1 212,416 H108 A64,64 0 0 1 108,288 Z" transform="rotate(-45 160 352)" style="fill:none;stroke:#1D1D1D;stroke-width:84;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M108,288 H212 A64,64 0 0 1 212,416 H108 A64,64 0 0 1 108,288 Z" transform="rotate(-45 160 352)" style="fill:none;stroke:#BDBDBD;stroke-width:36;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M300,96 H404 A64,64 0 0 1 404,224 H300 A64,64 0 0 1 300,96 Z" transform="rotate(-45 352 160)" style="fill:none;stroke:#1D1D1D;stroke-width:84;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M300,96 H404 A64,64 0 0 1 404,224 H300 A64,64 0 0 1 300,96 Z" transform="rotate(-45 352 160)" style="fill:none;stroke:#BDBDBD;stroke-width:36;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Break marks. -->
+		<path d="M220,172 L180,124 M292,340 L340,380" style="fill:none;stroke:#1D1D1D;stroke-width:72;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M220,172 L180,124 M292,340 L340,380" style="fill:none;stroke:#E0E0E0;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

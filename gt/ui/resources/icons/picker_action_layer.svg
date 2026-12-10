@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_action_x5F_layer">
+		<!-- Layers. -->
+		<path d="M256,296 L448,376 L256,456 L64,376 Z" style="fill:#6B6B6B;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M256,232 L448,312 L256,392 L64,312 Z" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Visibility eye. -->
+		<path d="M40,168 Q256,-24 472,168 Q256,360 40,168 Z" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<circle cx="256" cy="168" r="68" style="fill:#6B6B6B;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<circle cx="256" cy="168" r="26" style="fill:#1D1D1D;"/>
+	</g>
+</svg>

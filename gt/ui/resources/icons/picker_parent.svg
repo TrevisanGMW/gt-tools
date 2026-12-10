@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_parent">
+		<!-- Hierarchy line. -->
+		<path d="M128,232 V368 H232" style="fill:none;stroke:#1D1D1D;stroke-width:72;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M128,232 V368 H232" style="fill:none;stroke:#E0E0E0;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Arrow pointing up to the parent. -->
+		<path d="M128,184 L60,268 H196 Z" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:22;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Parent button. -->
+		<rect x="40" y="40" width="288" height="152" rx="32" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Child button. -->
+		<rect x="232" y="300" width="240" height="136" rx="32" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

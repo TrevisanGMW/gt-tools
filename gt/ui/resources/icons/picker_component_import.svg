@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_component_x5F_import">
+		<!-- Component. -->
+		<path d="M89.6,39.2 H44.8 V319.2 H89.6 M268.8,39.2 H313.6 V319.2 H268.8" style="fill:none;stroke:#1D1D1D;stroke-width:70;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M89.6,39.2 H44.8 V319.2 H89.6 M268.8,39.2 H313.6 V319.2 H268.8" style="fill:none;stroke:#E0E0E0;stroke-width:22;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="103.6" y="78.4" width="151.2" height="81.2" rx="16.8" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="103.6" y="198.8" width="151.2" height="81.2" rx="16.8" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Import badge. -->
+		<circle cx="380" cy="380" r="116" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M380,319.7 V432.2 M331.3,385.8 L380,438 L428.7,385.8" style="fill:none;stroke:#1D1D1D;stroke-width:36;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

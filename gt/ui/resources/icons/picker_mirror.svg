@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_mirror">
+		<!-- Left side. -->
+		<path d="M208,88 V424 H48 Z" style="fill:#2E9FD6;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Right side. -->
+		<path d="M304,88 V424 H464 Z" style="fill:#E0646E;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Mirror axis. -->
+		<path d="M256,40 V472" style="fill:none;stroke:#1D1D1D;stroke-width:68;stroke-linecap:butt;stroke-linejoin:round;stroke-dasharray:52,32;"/>
+		<path d="M256,40 V472" style="fill:none;stroke:#E0E0E0;stroke-width:20;stroke-linecap:butt;stroke-linejoin:round;stroke-dasharray:52,32;"/>
+	</g>
+</svg>

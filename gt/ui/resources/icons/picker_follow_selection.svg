@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_follow_x5F_selection">
+		<!-- Target ring with ticks. -->
+		<path d="M92,224 a132,132 0 1 0 264,0 a132,132 0 1 0 -264,0" style="fill:none;stroke:#1D1D1D;stroke-width:76;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M92,224 a132,132 0 1 0 264,0 a132,132 0 1 0 -264,0" style="fill:none;stroke:#BDBDBD;stroke-width:28;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M224,40 V80 M224,368 V408 M40,224 H80 M368,224 H408" style="fill:none;stroke:#1D1D1D;stroke-width:76;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M224,40 V80 M224,368 V408 M40,224 H80 M368,224 H408" style="fill:none;stroke:#BDBDBD;stroke-width:28;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Selection cursor. -->
+		<path d="M0,0 V224 L56,172 L92,252 L136,232 L100,154 H176 Z" transform="translate(232,232) scale(1.05)" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:22.9;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

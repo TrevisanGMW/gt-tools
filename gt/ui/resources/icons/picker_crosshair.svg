@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_crosshair">
+		<!-- Crosshair lines. -->
+		<path d="M256,32 V200 M256,312 V480 M32,256 H200 M312,256 H480" style="fill:none;stroke:#1D1D1D;stroke-width:72;stroke-linecap:round;"/>
+		<path d="M256,32 V200 M256,312 V480 M32,256 H200 M312,256 H480" style="fill:none;stroke:#BDBDBD;stroke-width:32;stroke-linecap:round;"/>
+		<!-- Target ring and center point. -->
+		<circle cx="256" cy="256" r="120" style="fill:none;stroke:#1D1D1D;stroke-width:64;"/>
+		<circle cx="256" cy="256" r="120" style="fill:none;stroke:#E0E0E0;stroke-width:24;"/>
+		<circle cx="256" cy="256" r="28" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:20;"/>
+	</g>
+</svg>

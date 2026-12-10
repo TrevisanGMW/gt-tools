@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_preferences">
+		<!-- Gear. -->
+		<path d="M203.7,104.8 L216.4,101 L223.7,42.4 L288.3,42.4 L295.6,101 L326,112.1 L337.6,118.4 L384.2,82.2 L429.8,127.8 L393.6,174.4 L407.2,203.7 L411,216.4 L469.6,223.7 L469.6,288.3 L411,295.6 L399.9,326 L393.6,337.6 L429.8,384.2 L384.2,429.8 L337.6,393.6 L308.3,407.2 L295.6,411 L288.3,469.6 L223.7,469.6 L216.4,411 L186,399.9 L174.4,393.6 L127.8,429.8 L82.2,384.2 L118.4,337.6 L104.8,308.3 L101,295.6 L42.4,288.3 L42.4,223.7 L101,216.4 L112.1,186 L118.4,174.4 L82.2,127.8 L127.8,82.2 L174.4,118.4 Z" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Gear hole. -->
+		<circle cx="256" cy="256" r="64" style="fill:#6B6B6B;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_component_x5F_linked">
+		<!-- Component with linked (blue) brackets. -->
+		<path d="M89.6,39.2 H44.8 V319.2 H89.6 M268.8,39.2 H313.6 V319.2 H268.8" style="fill:none;stroke:#1D1D1D;stroke-width:70;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M89.6,39.2 H44.8 V319.2 H89.6 M268.8,39.2 H313.6 V319.2 H268.8" style="fill:none;stroke:#42A5F5;stroke-width:22;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="103.6" y="78.4" width="151.2" height="81.2" rx="16.8" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="103.6" y="198.8" width="151.2" height="81.2" rx="16.8" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Linked badge. -->
+		<circle cx="372" cy="372" r="104" style="fill:#42A5F5;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="292" y="334" width="120" height="60" rx="30" transform="rotate(-45 352 352)" style="fill:none;stroke:#1D1D1D;stroke-width:44;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="332" y="374" width="120" height="60" rx="30" transform="rotate(-45 392 392)" style="fill:none;stroke:#1D1D1D;stroke-width:44;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="292" y="334" width="120" height="60" rx="30" transform="rotate(-45 352 352)" style="fill:none;stroke:#E0E0E0;stroke-width:16;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="332" y="374" width="120" height="60" rx="30" transform="rotate(-45 392 392)" style="fill:none;stroke:#E0E0E0;stroke-width:16;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

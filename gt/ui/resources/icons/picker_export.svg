@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_export">
+		<!-- Tray. -->
+		<path d="M64,296 V420 Q64,448 92,448 H420 Q448,448 448,420 V296" style="fill:none;stroke:#1D1D1D;stroke-width:80;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M64,296 V420 Q64,448 92,448 H420 Q448,448 448,420 V296" style="fill:none;stroke:#BDBDBD;stroke-width:32;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Arrow out. -->
+		<path d="M216,352 V188 H140 L256,56 L372,188 H296 V352 Z" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

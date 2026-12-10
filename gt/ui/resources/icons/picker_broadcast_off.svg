@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_broadcast_x5F_off">
+		<!-- Other rigs, not controlled (dashed ghosts). -->
+		<path d="M32,352 V242.6 Q32,192 124,192 Q216,192 216,242.6 V352 Z" style="fill:none;stroke:#6B6B6B;stroke-width:20;stroke-dasharray:28 22;stroke-linecap:round;stroke-linejoin:round;"/>
+		<circle cx="124" cy="120" r="56" style="fill:none;stroke:#6B6B6B;stroke-width:20;stroke-dasharray:28 22;stroke-linecap:round;"/>
+		<path d="M296,352 V242.6 Q296,192 388,192 Q480,192 480,242.6 V352 Z" style="fill:none;stroke:#6B6B6B;stroke-width:20;stroke-dasharray:28 22;stroke-linecap:round;stroke-linejoin:round;"/>
+		<circle cx="388" cy="120" r="56" style="fill:none;stroke:#6B6B6B;stroke-width:20;stroke-dasharray:28 22;stroke-linecap:round;"/>
+
+		<!-- Active rig only. -->
+		<path d="M128,464 V362.4 Q128,292 256,292 Q384,292 384,362.4 V464 Z" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<circle cx="256" cy="208" r="68" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

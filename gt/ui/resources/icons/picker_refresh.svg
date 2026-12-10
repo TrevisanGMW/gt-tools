@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_refresh">
+		<!-- Two circular arrows. -->
+		<path d="M79.1,205.3 A184,184 0 0 1 401,142.7 L426.2,123 L402,255.2 L315.9,209.2 L341.1,189.5 A108,108 0 0 0 152.2,226.2 Z" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M79.1,205.3 A184,184 0 0 1 401,142.7 L426.2,123 L402,255.2 L315.9,209.2 L341.1,189.5 A108,108 0 0 0 152.2,226.2 Z" transform="rotate(180 256 256)" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

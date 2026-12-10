@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_align_x5F_left">
+		<!-- Aligned bars. -->
+		<rect x="116" y="88" width="336" height="128" rx="28" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="116" y="296" width="208" height="128" rx="28" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Left alignment guide. -->
+		<path d="M60,40 V472" style="fill:none;stroke:#1D1D1D;stroke-width:68;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M60,40 V472" style="fill:none;stroke:#E0E0E0;stroke-width:20;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

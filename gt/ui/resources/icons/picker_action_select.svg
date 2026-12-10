@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_action_x5F_select">
+		<!-- Picker button. -->
+		<rect x="40" y="56" width="336" height="216" rx="34" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Click cursor. -->
+		<path d="M0,0 V224 L56,172 L92,252 L136,232 L100,154 H176 Z" transform="translate(236,184) scale(1.12)" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:21.4;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

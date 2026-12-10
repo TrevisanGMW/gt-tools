@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_add_x5F_button">
+		<!-- Picker button. -->
+		<rect x="40" y="64" width="344" height="232" rx="36" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Add badge. -->
+		<circle cx="372" cy="372" r="100" style="fill:#5BBA47;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M322,372 H422 M372,322 V422" style="fill:none;stroke:#1D1D1D;stroke-width:40;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

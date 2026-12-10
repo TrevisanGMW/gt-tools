@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_zoom_x5F_reset">
+		<!-- Magnifier handle. -->
+		<path d="M336,336 L448,448" style="fill:none;stroke:#1D1D1D;stroke-width:104;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M336,336 L448,448" style="fill:none;stroke:#BDBDBD;stroke-width:56;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Lens. -->
+		<circle cx="212" cy="212" r="164" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Actual size square. -->
+		<rect x="148" y="148" width="128" height="128" rx="16" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_distribute_x5F_v">
+		<!-- Evenly spaced bars. -->
+		<rect x="136" y="108" width="240" height="76" rx="22" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="88" y="218" width="336" height="76" rx="22" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="168" y="328" width="176" height="76" rx="22" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Outer guides. -->
+		<path d="M56,52 H456 M56,460 H456" style="fill:none;stroke:#1D1D1D;stroke-width:68;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M56,52 H456 M56,460 H456" style="fill:none;stroke:#E0E0E0;stroke-width:20;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

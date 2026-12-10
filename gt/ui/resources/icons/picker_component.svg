@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_component">
+		<!-- Brackets grouping buttons. -->
+		<path d="M128,56 H64 V456 H128 M384,56 H448 V456 H384" style="fill:none;stroke:#1D1D1D;stroke-width:76;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M128,56 H64 V456 H128 M384,56 H448 V456 H384" style="fill:none;stroke:#E0E0E0;stroke-width:28;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="148" y="112" width="216" height="116" rx="24" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="148" y="284" width="216" height="116" rx="24" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

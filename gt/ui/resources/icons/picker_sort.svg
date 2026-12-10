@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_sort">
+		<!-- Rows of decreasing length with a down arrow. -->
+		<path d="M48,96 H296 M48,224 H248 M48,352 H200 M48,464 H152" style="fill:none;stroke:#1D1D1D;stroke-width:72;stroke-linecap:round;"/>
+		<path d="M48,96 H296 M48,224 H248 M48,352 H200 M48,464 H152" style="fill:none;stroke:#BDBDBD;stroke-width:32;stroke-linecap:round;"/>
+		<path d="M400,64 V432 M336,368 L400,440 L464,368" style="fill:none;stroke:#1D1D1D;stroke-width:72;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M400,64 V432 M336,368 L400,440 L464,368" style="fill:none;stroke:#E0E0E0;stroke-width:32;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

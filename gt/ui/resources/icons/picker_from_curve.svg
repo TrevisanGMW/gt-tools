@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_from_x5F_curve">
+		<!-- Maya curve. -->
+		<path d="M44,140 a96,96 0 1 0 192,0 a96,96 0 1 0 -192,0" style="fill:none;stroke:#1D1D1D;stroke-width:80;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M44,140 a96,96 0 1 0 192,0 a96,96 0 1 0 -192,0" style="fill:none;stroke:#E0E0E0;stroke-width:32;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Arrow into the picker. -->
+		<path d="M120,276 V402 H196 V438 L248,380 L196,322 V358 H164 V276 Z" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Picker shape. -->
+		<rect x="268" y="280" width="204" height="184" rx="36" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>
