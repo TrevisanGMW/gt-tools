@@ -78,6 +78,7 @@ class TaskType:
     FOLDER_COMPARE_VALIDATE = "validate_folder_compare"
     PYTHON_SCRIPT_VALIDATE = "validate_python_script"
     ANIMATION_VALIDATE = "validate_animation"
+    ANIMATION_REPAIR = "repair_animation"
     THUMBNAIL_CAPTURE = "thumbnail_capture"
     PLAYBLAST_CAPTURE = "playblast_capture"
     BATCH_RENDER = "output_batch_render"

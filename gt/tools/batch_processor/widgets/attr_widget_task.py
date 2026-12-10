@@ -1337,6 +1337,10 @@ def get_task_widget_class(task):
         from gt.tools.batch_processor.widgets.attr_widget_validation_animation import AttrWidgetAnimationValidationTask
 
         return AttrWidgetAnimationValidationTask
+    if task.task_type == constants.TaskType.ANIMATION_REPAIR:
+        from gt.tools.batch_processor.widgets.attr_widget_repair_animation import AttrWidgetRepairAnimationTask
+
+        return AttrWidgetRepairAnimationTask
     if task.task_type == constants.TaskType.THUMBNAIL_CAPTURE:
         from gt.tools.batch_processor.widgets.attr_widget_capture import AttrWidgetThumbnailCaptureTask
 

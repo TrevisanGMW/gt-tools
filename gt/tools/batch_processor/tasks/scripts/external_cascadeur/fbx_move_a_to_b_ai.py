@@ -57,8 +57,13 @@ def open_character():
     if not os.path.isabs(rig_scene):
         rig_scene = os.path.join(job.get("project_dir", ""), rig_scene)
     load_scene(rig_scene)
+    # FBX animation is only pasted onto selected objects (matched by name), so select
+    # everything first. The FBX joint hierarchy must match the rig's.
+    py_scene = pycsc.wrap(scene)
+    py_scene.select(py_scene.get_scene_objects())
     loader = app.get_tools_manager().get_tool("FbxSceneLoader").get_fbx_loader(scene_view)
-    loader.import_animation(input_path)
+    loader.import_animation_to_selected_objects(input_path)
+    pycsc.wrap(scene).select([])
     log(f"Imported FBX animation onto rig: {input_path}")
 
 

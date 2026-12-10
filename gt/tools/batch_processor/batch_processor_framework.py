@@ -108,6 +108,7 @@ TaskValidationFileIntegrity = batch_processor_tasks.TaskValidationFileIntegrity
 TaskValidationFolderCompare = batch_processor_tasks.TaskValidationFolderCompare
 TaskValidationPythonScript = batch_processor_tasks.TaskValidationPythonScript
 TaskValidationAnimation = batch_processor_tasks.TaskValidationAnimation
+TaskRepairAnimation = batch_processor_tasks.TaskRepairAnimation
 TaskCaptureThumbnail = batch_processor_tasks.TaskCaptureThumbnail
 TaskCapturePlayblast = batch_processor_tasks.TaskCapturePlayblast
 WorkItem = batch_processor_tasks.WorkItem

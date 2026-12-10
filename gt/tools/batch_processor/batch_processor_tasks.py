@@ -77,6 +77,7 @@ from gt.tools.batch_processor.tasks.task_validation import TaskValidationFolderC
 from gt.tools.batch_processor.tasks.task_validation import TaskValidationMayaScene
 from gt.tools.batch_processor.tasks.task_validation_python import TaskValidationPythonScript
 from gt.tools.batch_processor.tasks.task_validation_animation import TaskValidationAnimation
+from gt.tools.batch_processor.tasks.task_repair_animation import TaskRepairAnimation
 
 
 TASK_TYPES = {
@@ -113,6 +114,7 @@ TASK_TYPES = {
     constants.TaskType.FOLDER_COMPARE_VALIDATE: TaskValidationFolderCompare,
     constants.TaskType.PYTHON_SCRIPT_VALIDATE: TaskValidationPythonScript,
     constants.TaskType.ANIMATION_VALIDATE: TaskValidationAnimation,
+    constants.TaskType.ANIMATION_REPAIR: TaskRepairAnimation,
     constants.TaskType.THUMBNAIL_CAPTURE: TaskCaptureThumbnail,
     constants.TaskType.PLAYBLAST_CAPTURE: TaskCapturePlayblast,
     constants.TaskType.BATCH_RENDER: TaskBatchRender,

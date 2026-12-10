@@ -41,6 +41,8 @@ Names available to the user script:
         callback returns a number, it runs again after that many seconds (polling).
     click_dialog_button(text): Session mode only. Clicks a visible dialog button by
         its label, such as "All Frames". Returns True when a button was clicked.
+    get_dialog_buttons(): Session mode only. Lists the labels of visible clickable
+        items, useful in error messages when a dialog does not look as expected.
 """
 
 import contextlib
@@ -296,16 +298,13 @@ class JobRunner:
             raise JobFailure("This script uses defer() and needs the task's Run Mode set to Session.")
         self.deferred_steps.append((callback, float(seconds or 0)))
 
-    def click_dialog_button(self, text):
-        """Clicks a visible button with the given label in any Cascadeur window.
+    def iterate_visible_text_items(self):
+        """Yields visible QML items that have a text label, in every Cascadeur window.
 
-        Args:
-            text (str): Button label, such as "All Frames".
-
-        Returns:
-            bool: True when a button was found and clicked.
+        Yields:
+            tuple: Window (QQuickWindow), item (QQuickItem), and its text (str).
         """
-        from PySide6 import QtCore, QtGui, QtQuick
+        from PySide6 import QtGui, QtQuick
 
         for window in QtGui.QGuiApplication.topLevelWindows():
             if not window.isVisible() or not isinstance(window, QtQuick.QQuickWindow):
@@ -315,12 +314,41 @@ class JobRunner:
                 item = pending_items.pop()
                 if item is None:
                     continue
-                if item.property("text") == text and item.isVisible():
-                    clicked = QtCore.QMetaObject.invokeMethod(item, "clicked")
-                    self.log(f"[runner] clicked '{text}' in '{window.title()}': {clicked}")
-                    return bool(clicked)
+                text = item.property("text")
+                if isinstance(text, str) and text and item.isVisible():
+                    yield window, item, text
                 pending_items.extend(item.childItems())
+
+    def click_dialog_button(self, text):
+        """Clicks a visible button with the given label in any Cascadeur window.
+
+        Args:
+            text (str): Button label, such as "All Frames".
+
+        Returns:
+            bool: True when a button was found and clicked.
+        """
+        from PySide6 import QtCore
+
+        for window, item, item_text in self.iterate_visible_text_items():
+            if item_text == text:
+                clicked = QtCore.QMetaObject.invokeMethod(item, "clicked")
+                self.log(f"[runner] clicked '{text}' in '{window.title()}': {clicked}")
+                return bool(clicked)
         return False
+
+    def get_dialog_buttons(self):
+        """Lists the labels of visible clickable items, to debug dialog automation.
+
+        Returns:
+            list: Labels (str) of visible items that have a "clicked" signal.
+        """
+        labels = []
+        for _window, item, text in self.iterate_visible_text_items():
+            meta_object = item.metaObject()
+            if meta_object.indexOfSignal("clicked()") >= 0 and text not in labels:
+                labels.append(text)
+        return labels
 
     def build_namespace(self):
         """Builds the globals dictionary for the user script.
@@ -355,6 +383,7 @@ class JobRunner:
                 "call_action": self.call_action,
                 "defer": self.defer,
                 "click_dialog_button": self.click_dialog_button,
+                "get_dialog_buttons": self.get_dialog_buttons,
             }
         )
         self.refresh_namespace()
