@@ -102,13 +102,14 @@ def score_check(check, check_values, raw_result, evaluated_frame_count, ignored_
     flagged_count = sum(end - start + 1 for start, end in spans)
     event_count = len(spans) if raw_result.event_count is None else int(raw_result.event_count)
     flagged_percent = 100.0 * flagged_count / float(max(1, evaluated_frame_count))
-    score = clamp_score(
-        100.0 - event_count * check_values["event_penalty"] - flagged_percent * check_values["frame_penalty"]
-    )
+    raw_score = 100.0 - event_count * check_values["event_penalty"] - flagged_percent * check_values["frame_penalty"]
+    score = clamp_score(raw_score)
     offenders = sorted(raw_result.offenders.items(), key=lambda item: (-item[1], item[0]))
     entry.update(
         {
             "score": score,
+            # Before clamping, so a check far below 0 still shows each issue removed (repair merit).
+            "raw_score": round(raw_score, 2),
             "status": get_check_status(score, check_values),
             "flagged_frames": flagged_count,
             "flagged_percent": round(flagged_percent, 2),
@@ -117,6 +118,9 @@ def score_check(check, check_values, raw_result, evaluated_frame_count, ignored_
             "offenders": [{"name": name, "frames": count} for name, count in offenders[:MAX_REPORTED_OFFENDERS]],
         }
     )
+    if len(spans) > MAX_REPORTED_SPANS:
+        # Listed apart so displays stay short while repairs still see every span of a long take.
+        entry["more_spans"] = format_frame_spans(spans[MAX_REPORTED_SPANS:], start_frame, len(spans))
     return entry
 
 

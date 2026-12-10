@@ -2,11 +2,32 @@
 Helpers shared by the repair fixes: results, channels, node resolution, and local-space sampling.
 """
 
+from .. import checks_general
 from .. import math_utils
 from . import transform_math
 
 CHANNELS = {"rotate": ("rotate",), "translate": ("translate",), "both": ("rotate", "translate")}
 FLOOR_PERCENTILE = 0.1
+# Defaults of the motion_hitches check; leg corrections that add such a jump are skipped.
+HITCH_MIN_JUMP = 0.05
+HITCH_JUMP_FACTOR = 2.0
+
+
+def creates_hitch(original, proposed, leg_length):
+    """Checks whether a correction adds a one-frame jump that the motion_hitches check would flag.
+
+    Args:
+        original (list): Original positions (foot or knee).
+        proposed (list): Corrected positions.
+        leg_length (float): Leg length (the biped reference length).
+
+    Returns:
+        bool: True when the correction has a hitch the original did not.
+    """
+    minimum = HITCH_MIN_JUMP * leg_length
+    before = checks_general.find_hitches(original, minimum, HITCH_JUMP_FACTOR)[0]
+    after = checks_general.find_hitches(proposed, minimum, HITCH_JUMP_FACTOR)[0]
+    return bool(after - before)
 
 
 def get_channels(params):
@@ -81,7 +102,8 @@ def require_nodes(scene, nodes, fix_key):
     """
     if not nodes:
         raise ValueError(f'The "{fix_key}" fix needs "nodes" (node names, report offender labels, or role keys).')
-    return [scene.resolve_node(node) for node in nodes]
+    # A role key and a report label can name the same joint; repair each joint once.
+    return list(dict.fromkeys(scene.resolve_node(node) for node in nodes))
 
 
 def sample_local_series(scene, node_paths, window_start, window_end):

@@ -134,8 +134,10 @@ class RepairScene:
         Returns:
             tuple: (matrices by path, parents by path).
         """
-        parents = self.host.get_parents(list(node_paths))
-        to_sample = list(node_paths) + [parent for parent in parents.values() if parent and parent not in node_paths]
+        node_paths = list(dict.fromkeys(node_paths))
+        parents = self.host.get_parents(node_paths)
+        # Siblings share a parent: list every node once, or hosts return misaligned or doubled samples.
+        to_sample = list(dict.fromkeys(node_paths + [parent for parent in parents.values() if parent]))
         matrices = self.host.sample_world_matrices(to_sample, int(start_frame), int(end_frame))
         return matrices, parents
 

@@ -298,6 +298,8 @@ class MayaHost(SceneHost):
         import maya.api.OpenMaya as om2
 
         cmds = get_maya_cmds()
+        # A selection list drops repeated nodes, so repeated paths would shift every later node.
+        node_paths = list(dict.fromkeys(node_paths))
         selection = om2.MSelectionList()
         for node_path in node_paths:
             selection.add(node_path)
@@ -345,6 +347,43 @@ class MayaHost(SceneHost):
             yield
         finally:
             cmds.undoInfo(closeChunk=True)
+
+    @contextlib.contextmanager
+    def undo_session(self):
+        """Turns undo on with an unlimited queue inside the block, restoring it afterwards.
+
+        Yields:
+            None: Nothing.
+        """
+        cmds = get_maya_cmds()
+        state = cmds.undoInfo(query=True, state=True)
+        infinity = cmds.undoInfo(query=True, infinity=True)
+        length = cmds.undoInfo(query=True, length=True)
+        cmds.undoInfo(state=True, infinity=True)
+        try:
+            yield
+        finally:
+            if infinity:
+                cmds.undoInfo(infinity=True)
+            else:
+                cmds.undoInfo(infinity=False, length=max(1, int(length or 1)))
+            if not state:
+                cmds.undoInfo(state=False)
+
+    def undo_edit_block(self, label):
+        """Undoes the last edit block when it is the next undo item.
+
+        Args:
+            label (str): Label given to edit_block.
+
+        Returns:
+            bool: True when it was undone.
+        """
+        cmds = get_maya_cmds()
+        if not cmds.undoInfo(query=True, state=True) or cmds.undoInfo(query=True, undoName=True) != label:
+            return False
+        cmds.undo()
+        return True
 
     def prepare_bounded_keying(self, node_paths, start_frame, end_frame):
         """Inserts shape-preserving guard keys inside an accepted edit interval.
@@ -431,6 +470,92 @@ class MayaHost(SceneHost):
             }
             for attribute, (channel, axis_index) in writable.items():
                 cmds.setKeyframe(attribute, time=(frame, frame), value=values[channel][axis_index])
+                key_count += 1
+        return {"keys": key_count, "warnings": warnings}
+
+    def get_channel_values(self, node_path, channel, start_frame, end_frame):
+        """Reads a node's local channel values per frame.
+
+        Args:
+            node_path (str): Node path.
+            channel (str): "translate", "rotate" (degrees), or "scale".
+            start_frame (int): First frame.
+            end_frame (int): Last frame.
+
+        Returns:
+            list: (x, y, z) per frame; values may be NaN or infinite.
+        """
+        cmds = get_maya_cmds()
+        return [tuple(cmds.getAttr(f"{node_path}.{channel}", time=frame)[0])
+                for frame in range(int(start_frame), int(end_frame) + 1)]
+
+    def get_channel_driver(self, attribute):
+        """Gets the plug that drives an attribute when it is not an animation curve.
+
+        Args:
+            attribute (str): Attribute such as "node.scaleX".
+
+        Returns:
+            tuple: (source plug, destination plug), or (None, None) when keyed or free.
+        """
+        cmds = get_maya_cmds()
+        for plug in (attribute, attribute[:-1]):
+            sources = cmds.listConnections(plug, source=True, destination=False, plugs=True,
+                                           skipConversionNodes=True) or []
+            if not sources:
+                continue
+            source_node = sources[0].split(".")[0]
+            if cmds.nodeType(source_node).startswith("animCurve"):
+                return None, None
+            real_sources = cmds.listConnections(plug, source=True, destination=False, plugs=True) or sources
+            return real_sources[0], plug
+        return None, None
+
+    def key_channel_values(self, node_path, channel, frames, values, replace_driver=False):
+        """Keys a node's local channel values on the given frames.
+
+        Args:
+            node_path (str): Node path.
+            channel (str): "translate", "rotate" (degrees), or "scale".
+            frames (list): Whole frame numbers.
+            values (list): (x, y, z) per frame.
+            replace_driver (bool): Bake a driven channel over the playback range into keys and
+                disconnect its driver before keying. Otherwise driven channels are skipped.
+
+        Returns:
+            dict: {"keys": int, "warnings": list}.
+        """
+        import math
+
+        cmds = get_maya_cmds()
+        warnings = []
+        attributes = [f"{node_path}.{channel}{axis}" for axis in "XYZ"]
+        drivers = {}
+        for attribute in attributes:
+            source, destination = self.get_channel_driver(attribute)
+            if source:
+                drivers[destination] = source
+        if drivers and not replace_driver:
+            warnings.append(f"Skipped {node_path}.{channel}: driven by {', '.join(sorted(set(drivers.values())))}.")
+            return {"keys": 0, "warnings": warnings}
+        if drivers:
+            start_frame, end_frame = (int(round(value)) for value in self.get_time_range("playback"))
+            baked = self.get_channel_values(node_path, channel, start_frame, end_frame)
+            for destination, source in drivers.items():
+                cmds.disconnectAttr(source, destination)
+            driver_names = ", ".join(sorted(set(drivers.values())))
+            warnings.append(f"Replaced the driver of {node_path}.{channel} ({driver_names}) with keys.")
+            for axis_index, attribute in enumerate(attributes):
+                for frame, frame_values in zip(range(start_frame, end_frame + 1), baked):
+                    if math.isfinite(frame_values[axis_index]):
+                        cmds.setKeyframe(attribute, time=(frame, frame), value=frame_values[axis_index])
+        key_count = 0
+        for axis_index, attribute in enumerate(attributes):
+            if cmds.getAttr(attribute, lock=True):
+                warnings.append(f"Skipped {attribute}: it is locked.")
+                continue
+            for frame, frame_values in zip(frames, values):
+                cmds.setKeyframe(attribute, time=(frame, frame), value=float(frame_values[axis_index]))
                 key_count += 1
         return {"keys": key_count, "warnings": warnings}
 

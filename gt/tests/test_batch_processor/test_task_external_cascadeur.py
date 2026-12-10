@@ -222,20 +222,25 @@ class TestTaskCascadeurScript(unittest.TestCase):
     def test_sample_scripts_compile(self):
         samples_dir = os.path.join(package_root_dir, "tools", "batch_processor", "tasks", "scripts", "external_cascadeur")
         sample_names = sorted(name for name in os.listdir(samples_dir) if name.endswith(".py"))
-
-        expected = [
+        move_sample_names = [
             f"{input_kind}_move_a_to_b_{mode}.py"
             for input_kind in ("casc", "fbx")
             for mode in ("ai", "ai_physics", "linear")
         ]
+
+        expected = sorted(move_sample_names + ["apply_auto_physics.py", "inbetween_frame_ranges.py"])
         self.assertEqual(expected, sample_names)
         for sample_name in sample_names:
             sample_path = os.path.join(samples_dir, sample_name)
             with open(sample_path, "r", encoding="utf-8") as sample_file:
                 sample_text = sample_file.read()
             compile(sample_text, sample_path, "exec")
-            self.assertIn("remove_extra_keys(", sample_text)
-            self.assertIn("end_frame + 1", sample_text)
+            if sample_name in move_sample_names:
+                self.assertIn("remove_extra_keys(", sample_text)
+                self.assertIn("end_frame + 1", sample_text)
+            else:
+                self.assertIn("fit_timeline_to_animation()", sample_text)
+                self.assertIn("turn_off_auto_physics()", sample_text)
 
     def test_run_mode_defaults_to_quick_and_maps_to_session_flag(self):
         expected = utils_cascadeur.RUN_MODE_QUICK

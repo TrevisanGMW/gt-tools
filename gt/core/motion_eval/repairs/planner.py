@@ -11,13 +11,20 @@ Pure data; the steps go to apply.apply_entry({"steps": steps}, ...).
 from . import registry
 
 PATCHABLE_STATUSES = ("failed", "warning")
+STATUS_PASSED = "passed"
 # How each fix picks its nodes: "auto" finds them itself (feet, hips), "nodes" needs the joints to
 # change, and "label" takes one report label such as "left knee" per step.
 NODE_MODES = {
     "span_bridge": "nodes",
     "span_smooth": "nodes",
     "spike_clamp": "nodes",
+    "channel_restore": "nodes",
+    "bone_length_restore": "nodes",
     "limit_clamp": "label",
+    "leg_spread": "offenders",
+    "step_restore": "nodes",
+    "twist_rebuild": "nodes",
+    "glitch_cleanup": "nodes",
 }
 # Joints a limit-check offender label stands for (child last). Roles a skeleton does not map are dropped.
 LABEL_ROLES = {
@@ -46,14 +53,20 @@ ROLE_CHAINS = {
 # Seconds added around each reported span. Foot locks need frames to ease onto and off the pin, and
 # slide reports are often only a few frames long (a lock shorter than 7 frames is skipped).
 SPAN_PADDING_SECONDS = {"foot_lock": 0.2}
-# Order used when every repair runs at once: broken frames first, then poses, then ground and feet,
-# so the foot fixes see the final body motion.
-CHECK_ORDER = (
-    "invalid_values", "position_pops", "rotation_pops", "motion_hitches", "twist_flip", "jitter",
-    "knee_hyperextension", "elbow_hyperextension", "knee_side_bend", "elbow_side_bend", "wrist_bend",
-    "forearm_twist", "leg_twist", "spine_twist", "head_turn",
-    "below_ground", "floating", "ground_penetration", "contact_flicker", "planted_foot_jitter", "foot_slide",
+# Repair stages, in order: broken data first, then pops, the body path, poses, noise, and the feet
+# last, so each stage sees the result of the ones before it (a sinking body makes feet flicker, a
+# speed dash makes them slide). The "staged" strategy re-plans from a fresh report between stages.
+REPAIR_STAGES = (
+    ("broken data", ("invalid_values", "scale_changes", "bone_length_changes")),
+    ("pops", ("position_pops", "rotation_pops", "twist_flip", "motion_hitches")),
+    ("body path", ("excessive_speed", "below_ground", "floating", "airborne_gravity")),
+    ("poses", ("knee_hyperextension", "elbow_hyperextension", "knee_side_bend", "elbow_side_bend", "wrist_bend",
+               "forearm_twist", "leg_twist", "spine_twist", "head_turn", "limb_intersection")),
+    ("noise", ("jitter",)),
+    ("feet", ("ground_penetration", "contact_flicker", "planted_foot_jitter", "foot_slide")),
 )
+# Order used when several repairs run: the stages above, flattened.
+CHECK_ORDER = tuple(check_key for _, stage_checks in REPAIR_STAGES for check_key in stage_checks)
 
 
 def get_node_mode(fix_key):
@@ -63,21 +76,23 @@ def get_node_mode(fix_key):
         fix_key (str): Fix key.
 
     Returns:
-        str: "auto", "nodes", or "label".
+        str: "auto", "nodes", "label", or "offenders" (the raw offender labels, one step).
     """
     return NODE_MODES.get(fix_key, "auto")
 
 
-def is_patchable_entry(entry):
+def is_patchable_entry(entry, statuses=PATCHABLE_STATUSES):
     """Checks whether a report entry has an issue a repair could target.
 
     Args:
         entry (dict): Check entry of a report.
+        statuses (tuple): Check statuses that may be repaired. Add "passed" to repair checks that
+            passed but still flag frames (they still cost points).
 
     Returns:
-        bool: True for failed or warning checks with frame spans.
+        bool: True for checks in those statuses with frame spans.
     """
-    return entry.get("status") in PATCHABLE_STATUSES and bool(entry.get("spans"))
+    return entry.get("status") in statuses and bool(entry.get("spans"))
 
 
 def split_side_label(label):
@@ -105,6 +120,9 @@ def get_offender_nodes(label, roles=None):
     Returns:
         list: Role keys or node labels (empty when the label names no joint).
     """
+    if " > " in str(label or ""):
+        # A bone such as "LeftArm (left_arm) > LeftForeArm (left_forearm)": the child carries the length.
+        return [str(label).split(" > ")[-1]]
     side, part = split_side_label(label)
     if part in LABEL_ROLES:
         names = [role.format(side=side) for role in LABEL_ROLES[part]]
@@ -189,42 +207,46 @@ def get_limit_labels(entry):
     return labels
 
 
-def get_unavailable_reason(entry, fix_key, report=None):
+def get_unavailable_reason(entry, fix_key, report=None, statuses=PATCHABLE_STATUSES):
     """Explains why a fix cannot run on a check entry.
 
     Args:
         entry (dict): Check entry.
         fix_key (str): Fix key.
         report (dict, optional): Report (for its roles; fixes that find their own joints need them).
+        statuses (tuple): Check statuses that may be repaired.
 
     Returns:
         str: Reason, or "" when the fix can run.
     """
-    if not is_patchable_entry(entry):
+    if not is_patchable_entry(entry, statuses):
         return "the check has no failed or warning frames"
     node_mode = get_node_mode(fix_key)
     if node_mode == "nodes" and not get_entry_nodes(entry, (report or {}).get("roles")):
         return "no offender joint was reported"
     if node_mode == "label" and not get_limit_labels(entry):
         return "no knee or elbow offender was reported"
+    if node_mode == "offenders" and report is not None and not report.get("roles"):
+        return "needs a skeleton to find the legs"
     if node_mode == "auto" and report is not None and not report.get("roles"):
         return "needs a skeleton to find the hips and legs"
     return ""
 
 
-def get_repair_options(entry, report=None):
+def get_repair_options(entry, report=None, statuses=PATCHABLE_STATUSES):
     """Lists the repairs that can run on a check entry, in the order to try them.
 
     Args:
         entry (dict): Check entry.
         report (dict, optional): Report (for its roles and mode).
+        statuses (tuple): Check statuses that may be repaired.
 
     Returns:
         list: {"fix", "preset", "key", "label", "when"} dictionaries.
     """
     options = []
     for rung in registry.get_ladder(entry.get("key", "")):
-        if get_unavailable_reason(entry, rung["fix"], report):
+        if get_unavailable_reason(entry, rung["fix"], report, statuses):
             continue
         option = dict(rung)
         option["label"] = get_option_label(rung["fix"], rung["preset"])
@@ -302,6 +324,18 @@ def get_step_spans(spans, fix_key, report=None):
     return merged
 
 
+def get_entry_spans(entry):
+    """Gets every flagged span of a check entry (reports list spans past the first 20 apart).
+
+    Args:
+        entry (dict): Check entry.
+
+    Returns:
+        list: [start, end] frame spans.
+    """
+    return list(entry.get("spans") or []) + list(entry.get("more_spans") or [])
+
+
 def build_steps(entry, fix_key, preset_name="", params=None, report=None, nodes=None):
     """Builds the patch steps that run a fix over every reported span of a check entry.
 
@@ -322,11 +356,13 @@ def build_steps(entry, fix_key, preset_name="", params=None, report=None, nodes=
             nodes = get_entry_nodes(entry, (report or {}).get("roles"))
         elif node_mode == "label":
             nodes = get_limit_labels(entry)
+        elif node_mode == "offenders":
+            nodes = [offender.get("name") for offender in entry.get("offenders") or [] if offender.get("name")]
         else:
             nodes = []
     node_groups = [[label] for label in nodes] if node_mode == "label" else [list(nodes)]
     steps = []
-    for span in get_step_spans(entry.get("spans") or [], fix_key, report):
+    for span in get_step_spans(get_entry_spans(entry), fix_key, report):
         for group in node_groups:
             step = {"fix": fix_key, "frames": [int(span[0]), int(span[1])], "nodes": list(group),
                     "params": dict(params or {}), "check": entry.get("key", "")}
@@ -348,18 +384,46 @@ def get_check_rank(check_key):
     return CHECK_ORDER.index(check_key) if check_key in CHECK_ORDER else len(CHECK_ORDER)
 
 
-def plan_all(report):
-    """Plans the first available repair of every failed or warning check.
+def get_stage_index(check_key):
+    """Gets the repair stage of a check (unknown checks go in a last stage of their own).
+
+    Args:
+        check_key (str): Check key.
+
+    Returns:
+        int: Index into REPAIR_STAGES (len(REPAIR_STAGES) for unknown checks).
+    """
+    for index, (_, stage_checks) in enumerate(REPAIR_STAGES):
+        if check_key in stage_checks:
+            return index
+    return len(REPAIR_STAGES)
+
+
+def get_stage_label(stage_index):
+    """Gets the readable name of a repair stage.
+
+    Args:
+        stage_index (int): Index from get_stage_index.
+
+    Returns:
+        str: Stage name.
+    """
+    return REPAIR_STAGES[stage_index][0] if stage_index < len(REPAIR_STAGES) else "other"
+
+
+def plan_all(report, statuses=PATCHABLE_STATUSES):
+    """Plans the first available repair of every flagged check.
 
     Args:
         report (dict): Evaluation report.
+        statuses (tuple): Check statuses that may be repaired.
 
     Returns:
         list: {"check", "label", "option", "steps"} dictionaries in CHECK_ORDER.
     """
     plans = []
     for entry in report.get("checks") or []:
-        options = get_repair_options(entry, report)
+        options = get_repair_options(entry, report, statuses)
         if not options:
             continue
         option = options[0]

@@ -1,12 +1,14 @@
 """Foot-lock corrections confined to their reported issue intervals."""
 
-from .. import checks_general
 from .. import math_utils
 from . import lock_shaping
 from . import lock_timing
 from . import solvers
+from .fixes_common import HITCH_JUMP_FACTOR  # noqa: F401 (kept importable from here)
+from .fixes_common import HITCH_MIN_JUMP  # noqa: F401
 from .fixes_common import add_key_result
 from .fixes_common import build_result
+from .fixes_common import creates_hitch
 from .fixes_common import get_parent_matrices
 
 # Extra per-frame foot movement a lock may add over the fastest original step (fraction of leg length).
@@ -14,9 +16,6 @@ PEAK_STEP_ALLOWANCE = 0.01
 # Extra total foot travel a lock may add (fraction of leg length): pinning a slow slide can lengthen
 # the path by a few millimeters while easing on and off.
 TRAVEL_ALLOWANCE = 0.02
-# Defaults of the motion_hitches check; a lock that adds such a jump is skipped.
-HITCH_MIN_JUMP = 0.05
-HITCH_JUMP_FACTOR = 2.0
 
 
 def limit_target(hip, knee, ankle, target, max_extension):
@@ -61,23 +60,6 @@ def motion_metrics(positions):
     steps = [math_utils.distance(previous, current)
              for previous, current in zip(positions, positions[1:])]
     return sum(steps), max(steps or [0.0])
-
-
-def creates_hitch(original, proposed, leg_length):
-    """Checks whether a correction adds a one-frame jump that the motion_hitches check would flag.
-
-    Args:
-        original (list): Original foot positions.
-        proposed (list): Corrected foot positions.
-        leg_length (float): Leg length (the biped reference length).
-
-    Returns:
-        bool: True when the correction has a hitch the original did not.
-    """
-    minimum = HITCH_MIN_JUMP * leg_length
-    before = checks_general.find_hitches(original, minimum, HITCH_JUMP_FACTOR)[0]
-    after = checks_general.find_hitches(proposed, minimum, HITCH_JUMP_FACTOR)[0]
-    return bool(after - before)
 
 
 def resolve_shaping(params, fps, max_extension):

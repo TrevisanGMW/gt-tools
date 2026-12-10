@@ -585,6 +585,14 @@ class AttrWidgetAnimationValidationTask(AttrWidgetValidationTaskBase):
             scene_io.DEFAULT_REPORT_ATTRIBUTE, span=2,
         )
         self.score_option_widgets.append(self.report_attribute_field)
+        self.add_save_row(layout)
+
+    def add_save_row(self, layout):
+        """Adds the Save Scene options of the Score Attribute section.
+
+        Args:
+            layout (QLayout): Section layout.
+        """
         self.add_checkbox_row(
             "Save",
             [

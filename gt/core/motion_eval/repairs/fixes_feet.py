@@ -10,6 +10,7 @@ from . import transform_math
 from .fixes_common import FLOOR_PERCENTILE
 from .fixes_common import add_key_result
 from .fixes_common import build_result
+from .fixes_common import creates_hitch
 from .fixes_common import get_parent_matrices
 
 LEG_ROLES = ("{side}_up_leg", "{side}_leg", "{side}_foot")
@@ -159,7 +160,32 @@ def get_contact_span(scene, leg, frames, max_extend, measurement=None):
     return start + measurement["start"], end + measurement["start"]
 
 
-def solve_leg_window(scene, leg, frames, blend, build_targets, blend_out=None):
+def find_added_hitch(matrices, new_matrices, leg, indexes):
+    """Checks whether re-posed leg matrices add a one-frame jump to the knee or foot path.
+
+    Args:
+        matrices (dict): Original world matrices per node over the window.
+        new_matrices (dict): New world matrices per node, one per index in ``indexes``.
+        leg (list): Thigh, knee and foot paths.
+        indexes (list): Window indexes that were re-posed.
+
+    Returns:
+        str: Reason, or "" when the new path adds no jump.
+    """
+    thigh, knee, foot = leg
+    positions = dict((node, [math_utils.matrix_position(matrix) for matrix in matrices[node]]) for node in leg)
+    leg_length = (math_utils.distance(positions[thigh][0], positions[knee][0])
+                  + math_utils.distance(positions[knee][0], positions[foot][0]))
+    for node, label in ((foot, "foot"), (knee, "knee")):
+        proposed = list(positions[node])
+        for index, matrix in zip(indexes, new_matrices[node]):
+            proposed[index] = math_utils.matrix_position(matrix)
+        if creates_hitch(positions[node], proposed, leg_length):
+            return f"the {label} would jump in one frame (motion hitch)"
+    return ""
+
+
+def solve_leg_window(scene, leg, frames, blend, build_targets, blend_out=None, guard_hitches=False):
     """Re-poses a leg with two-bone IK over a weighted window.
 
     Args:
@@ -170,9 +196,11 @@ def solve_leg_window(scene, leg, frames, blend, build_targets, blend_out=None):
         build_targets (callable): Builds ankle targets from sampled positions and hold indexes.
         blend_out (int, optional): Independent release length. Clips the window to playback
             and includes unchanged boundary samples when supplied.
+        guard_hitches (bool): Key nothing (and warn) when the new foot or knee path has a one-frame
+            jump the original did not have.
 
     Returns:
-        dict: Keying result for the leg.
+        dict: Keying result for the leg ("skipped" is True when the guard rejected it).
     """
     thigh, knee, foot = leg
     start_frame, end_frame = int(frames[0]), int(frames[1])
@@ -206,6 +234,13 @@ def solve_leg_window(scene, leg, frames, blend, build_targets, blend_out=None):
         parent_matrices[knee].append(new_thigh)
         parent_matrices[foot].append(new_knee)
     result = build_result(frames, [thigh, knee, foot])
+    if guard_hitches and keyed_frames:
+        reason = find_added_hitch(matrices, new_matrices, leg, [frame - window_start for frame in keyed_frames])
+        if reason:
+            result["skipped"] = True
+            result["nodes"] = []
+            result["warnings"].append(f"Skipped {foot.split('|')[-1]} {start_frame}-{end_frame}: {reason}.")
+            return result
     for node_path in (thigh, knee, foot):
         add_key_result(result, scene.key_world_matrices(node_path, keyed_frames, new_matrices[node_path],
                                                         parent_matrices[node_path], ("rotate",)))
@@ -356,7 +391,7 @@ def ground_snap(scene, frames, nodes, params):
         scene (RepairScene): Scene access.
         frames (tuple): (start, end) frames.
         nodes (list): Optional [body node] to move. Defaults to the "hips" role.
-        params (dict): mode, floor, contacts, blend, smooth.
+        params (dict): mode, floor, contacts, blend, smooth, envelope.
 
     Returns:
         dict: Fix result.
@@ -381,7 +416,7 @@ def ground_snap(scene, frames, nodes, params):
     frame_count = window_end - window_start + 1
     lowest = [min(matrices[path][index][12 + up_index] for path in contacts) for index in range(frame_count)]
     offsets = solvers.build_ground_offsets(lowest, float(floor), str(params.get("mode") or "both"),
-                                           int(params.get("smooth", 2)))
+                                           int(params.get("smooth", 2)), int(params.get("envelope", 0) or 0))
     weights = solvers.build_blend_weights(frame_count, blend, blend + end_frame - start_frame, blend)
     body_parents = get_parent_matrices(matrices, parents.get(body), frame_count)
     keyed_frames, new_worlds, parent_worlds = [], [], []

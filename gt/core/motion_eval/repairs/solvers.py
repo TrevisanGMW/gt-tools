@@ -443,7 +443,33 @@ def extend_contact_span(heights, span_start, span_end, max_height, max_extend, p
     return start, end
 
 
-def build_ground_offsets(contact_heights, floor_height, mode="both", smooth_radius=2):
+def get_height_envelope(contact_heights, radius, mode):
+    """Follows the slow trend of contact heights, ignoring heel-to-toe roll within a step.
+
+    Each frame takes the lowest height within ``radius`` frames ("lower") or the highest
+    ("raise"; "both" picks per frame whichever side of the floor the lowest one is on), then a
+    moving average of the same radius rounds the plateau corners.
+
+    Args:
+        contact_heights (list): Lowest contact height per frame.
+        radius (int): Frames on each side.
+        mode (str): "both", "raise", or "lower".
+
+    Returns:
+        list: Envelope heights per frame.
+    """
+    count = len(contact_heights)
+    radius = max(0, int(radius))
+    if not radius or not count:
+        return [float(height) for height in contact_heights]
+    lows = [min(contact_heights[max(0, index - radius):index + radius + 1]) for index in range(count)]
+    highs = [max(contact_heights[max(0, index - radius):index + radius + 1]) for index in range(count)]
+    envelope = highs if mode == "raise" else lows
+    return [sum(envelope[max(0, index - radius):index + radius + 1]) /
+            float(len(envelope[max(0, index - radius):index + radius + 1])) for index in range(count)]
+
+
+def build_ground_offsets(contact_heights, floor_height, mode="both", smooth_radius=2, envelope_radius=0):
     """Computes per-frame vertical offsets that put the lowest contact point on the floor.
 
     Args:
@@ -451,10 +477,14 @@ def build_ground_offsets(contact_heights, floor_height, mode="both", smooth_radi
         floor_height (float): Floor height.
         mode (str): "both", "raise" (only fix sinking), or "lower" (only fix floating).
         smooth_radius (int): Gaussian smoothing half width (0 = none).
+        envelope_radius (int): When above 0, follow the heights' envelope (see get_height_envelope)
+            instead of every frame, so the body does not bob with each foot roll.
 
     Returns:
         list: Offsets along the up axis.
     """
+    if envelope_radius:
+        contact_heights = get_height_envelope(contact_heights, envelope_radius, mode)
     offsets = []
     for height in contact_heights:
         offset = float(floor_height) - float(height)
@@ -628,16 +658,19 @@ def limit_hinge_direction(upper, lower, hinge, measure, limit_degrees):
 CONTACT_MODES = ("auto", "down", "up")
 
 
-def choose_contact_states(weights, mode="auto"):
+def choose_contact_states(weights, mode="auto", min_run=0):
     """Picks one clean contact state per frame for a flickering span.
 
-    "auto" tries every plan with at most one change (all down, all up, up then down, down then up)
-    and keeps the one closest to the measured contact weights, so a real landing or lift-off
-    survives while the toggling around it is removed.
+    "auto" with ``min_run`` 0 tries every plan with at most one change (all down, all up, up then
+    down, down then up) and keeps the one closest to the measured contact weights, so a real
+    landing or lift-off survives while the toggling around it is removed. With ``min_run`` > 0 any
+    number of changes is allowed, but every run between two changes must last ``min_run`` frames,
+    so long spans keep their real steps while short taps are removed.
 
     Args:
         weights (list): Contact weights (0 = in the air, 1 = on the ground) over the span.
         mode (str): "auto", "down" (keep the foot down), or "up" (keep it in the air).
+        min_run (int): Shortest inner run in frames ("auto" only); 0 allows at most one change.
 
     Returns:
         list: True (down) or False (up) per frame.
@@ -652,6 +685,8 @@ def choose_contact_states(weights, mode="auto"):
         return [False] * count
     if mode != "auto":
         raise ValueError(f'mode must be one of {", ".join(CONTACT_MODES)}, not "{mode}".')
+    if min_run > 0 and count:
+        return plan_contact_runs(weights, int(min_run))
     candidates = [[True] * count, [False] * count]
     for split in range(1, count):
         candidates.append([index >= split for index in range(count)])
@@ -670,6 +705,44 @@ def choose_contact_states(weights, mode="auto"):
         return sum(abs(weight - (1.0 if down else 0.0)) for weight, down in zip(weights, states)) + 0.5 * changes
 
     return min(candidates, key=cost)
+
+
+def plan_contact_runs(weights, min_run, change_cost=0.5):
+    """Finds the down/up plan closest to the weights whose inner runs last at least min_run frames.
+
+    Dynamic programming over (state, frames spent in it, capped at min_run). The first and last
+    runs may be shorter, because they continue outside the span.
+
+    Args:
+        weights (list): Contact weights (0 = in the air, 1 = on the ground).
+        min_run (int): Shortest inner run in frames.
+        change_cost (float): Extra cost of every change.
+
+    Returns:
+        list: True (down) or False (up) per frame.
+    """
+    count = len(weights)
+    min_run = max(1, int(min_run))
+    # costs[state][run] = (cost, back pointer); the first run counts as long enough already.
+    costs = [dict(((state, min_run), (abs(weights[0] - (1.0 if state else 0.0)), None)) for state in (True, False))]
+    for index in range(1, count):
+        frame_costs = {}
+        for (state, run), (cost, _) in costs[-1].items():
+            options = [(state, min(min_run, run + 1), cost)]
+            if run >= min_run:
+                options.append((not state, 1, cost + change_cost))
+            for new_state, new_run, new_cost in options:
+                new_cost += abs(weights[index] - (1.0 if new_state else 0.0))
+                key = (new_state, new_run)
+                if key not in frame_costs or new_cost < frame_costs[key][0]:
+                    frame_costs[key] = (new_cost, (state, run))
+        costs.append(frame_costs)
+    key = min(costs[-1], key=lambda item: costs[-1][item][0])
+    states = []
+    for index in range(count - 1, -1, -1):
+        states.append(key[0])
+        key = costs[index][key][1]
+    return list(reversed(states))
 
 
 def build_edge_weights(frame_count, ramp, ease_start, ease_end):

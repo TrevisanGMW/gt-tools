@@ -2,9 +2,10 @@
 Contact fix: contact_settle removes contact flicker by making each foot read clearly as down or up.
 
 It measures contact the same way the checks do (checks_biped.compute_contacts on the sampled
-clip), picks one clean state per frame for the flagged span (with at most one change, so a real
-landing or lift-off survives), and moves only that leg with two-bone IK: down frames are lowered
-onto the floor and held in place, up frames are lifted clear of the contact height.
+clip), picks one clean state per frame for the flagged span (taps shorter than min_state_seconds
+are removed; real steps, landings and lift-offs survive), and moves only that leg with two-bone
+IK: down frames are lowered onto the floor and held in place, up frames are lifted clear of the
+contact height.
 
 Every fix has the signature ``fix(scene, frames, nodes, params)`` (see fixes.py).
 """
@@ -246,7 +247,8 @@ def settle_leg(scene, leg, frames, states, offsets, params):
             targets.append(tuple(target))
         return targets
 
-    return solve_leg_window(scene, leg, frames, blend_in, build_targets, blend_out)
+    return solve_leg_window(scene, leg, frames, blend_in, build_targets, blend_out,
+                            guard_hitches=bool(params.get("guard", True)))
 
 
 def contact_settle(scene, frames, nodes, params):
@@ -256,8 +258,8 @@ def contact_settle(scene, frames, nodes, params):
         scene (RepairScene): Scene access (needs a skeleton template).
         frames (tuple): (start, end) flagged frames.
         nodes (list): Optional [thigh, knee, foot].
-        params (dict): side, mode, blend, hold, extend_max, down_ratio, up_ratio, height_ratio,
-            min_base_speed.
+        params (dict): side, mode, min_state_seconds, blend, hold, extend_max, down_ratio, up_ratio,
+            height_ratio, min_base_speed, transition.
 
     Returns:
         dict: Fix result with a "plans" entry per settled side.
@@ -276,11 +278,13 @@ def contact_settle(scene, frames, nodes, params):
         legs = [leg for leg, side in zip(legs, sides) if side in chosen]
         sides = [side for side in sides if side in chosen]
     mode = str(params.get("mode") or "auto").lower()
+    # Runs shorter than this are taps to remove; longer ones are real steps to keep (0 = one change).
+    min_run = int(round(max(0.0, float(params.get("min_state_seconds", 0.2) or 0.0)) * data.fps))
     result = build_result(frames, [])
     result["plans"] = {}
     for leg, side in zip(legs, sides):
         weights = contacts[side]["weights"]
-        states = solvers.choose_contact_states(weights[span_start:span_end + 1], mode)
+        states = solvers.choose_contact_states(weights[span_start:span_end + 1], mode, min_run)
         side_start, side_end = span_start, span_end
         if params.get("hold", True):
             side_start, side_end, states = extend_down_edges(

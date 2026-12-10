@@ -307,7 +307,8 @@ class TestRepairManifest(unittest.TestCase):
 
     def test_registry_suggestions(self):
         self.assertEqual(["foot_lock", "hips_follow"], registry.suggest_fixes("foot_slide"))
-        self.assertEqual([], registry.suggest_fixes("excessive_speed"))
+        self.assertEqual(["speed_clamp"], registry.suggest_fixes("excessive_speed"))
+        self.assertEqual([], registry.suggest_fixes("balance"))
         self.assertIn("foot_lock", registry.describe_fixes())
 
     def test_clean_node_label(self):

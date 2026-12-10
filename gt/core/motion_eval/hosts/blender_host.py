@@ -483,6 +483,7 @@ class BlenderHost(SceneHost):
         """
         bpy = get_bpy()
         scene = bpy.context.scene
+        node_paths = list(dict.fromkeys(node_paths))
         resolved = [(node_path,) + self.resolve_node(node_path) for node_path in node_paths]
         matrices = {node_path: [] for node_path in node_paths}
         original_frame = scene.frame_current

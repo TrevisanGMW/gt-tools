@@ -280,6 +280,7 @@ environments and custom queries for compatibility.</p>
   <li><b>Validate Integrity:</b> Checks files for expected integrity and availability.</li>
   <li><b>Validate Parity:</b> Compares folders for matching contents.</li>
   <li><b>Validate Animation:</b> Scores the animation of each Maya scene, FBX, or USD file from 0 to 100 with configurable checks (jitter, pops, foot sliding, ground contact, limb intersection, and more). Set <b>Skeleton</b> to None for General checks only, or pick a skeleton to add the Biped checks. Optionally stores the score as a Maya attribute, exports graphs, and runs a post-script. Can run once before or after all jobs, on its own, without input files.</li>
+  <li><b>Repair Animation:</b> Patches the issues found by the animation checks (foot sliding, pops, jitter, ground contact, limits, and more) and keeps only repairs that raise the score. Issues come from an evaluation inside the task or from a Validate Animation report (batch or per-file JSON, or a folder of them). Choose which checks may be repaired and how (Auto ladder or a specific repair, with per-check score limits and parameter overrides), skip files by result, score, or name, and set the acceptance rules (one check at a time or all at once, minimum gain, check drop guard). Patched files go to the task folder (or over the incoming file with <b>Modify</b>); unpatched files are copied, passed on, or stopped. Supports <b>Dry Run</b>, a <b>Preview On Current Scene</b> action that restores the scene, repair summaries and JSON reports, and a patch manifest of the kept steps.</li>
   <li><b>Validate Python:</b> Runs a custom inline or external Python validation script that reports errors, warnings, and skips for each file.</li>
   <li><b>Capture Thumbnail:</b> Saves a representative image of the result.</li>
   <li><b>Capture Playblast:</b> Creates a playblast from the processed scene.</li>
@@ -1272,7 +1273,8 @@ Ribbon rigging is particularly useful for creating smooth and natural-looking de
 <ul>
   <li><b>Clip list:</b> Edit clip names, start frames, and end frames; add, delete, play, or apply a clip range to Maya's playback range.</li>
   <li><b>Warnings:</b> Enable minimum/maximum frame checks and overlap detection to flag inconsistent clip ranges.</li>
-  <li><b>Timeline View:</b> Show clip blocks, choose <b>Navigate</b>, <b>Select</b>, or <b>Edit</b> mode, move the current time while editing, allow clips outside the playback range, and enable magnet snapping.</li>
+  <li><b>Timeline View:</b> Show clip blocks, choose <b>Navigate</b>, <b>Select</b>, or <b>Edit</b> mode, move the current time while editing, allow clips outside the playback range, and enable magnet snapping.
+    <b>Limit Scrubbing to Full Timeline</b> is on by default and keeps the playhead within the playback range and any existing clips beyond it, excluding the visual margins. Drag the top of the red playhead to scrub in <b>Edit</b> mode.</li>
   <li><b>Clip Behavior:</b> Refresh on focus, auto-add the current timeline, synchronize Maya bookmarks, auto-reorder clips, confirm deletes, or start new clips at the current frame.</li>
   <li><b>Data actions:</b> Synchronize bookmarks, reorder clips, import/export JSON, reset preferences, or delete the scene data node.</li>
 </ul>
