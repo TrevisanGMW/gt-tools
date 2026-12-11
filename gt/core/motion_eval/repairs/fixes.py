@@ -43,6 +43,7 @@ from .fixes_spans import span_bridge
 from .fixes_spans import span_smooth
 from .fixes_spans import spike_clamp
 from .fixes_glitch import glitch_cleanup
+from .fixes_glitch import noise_filter
 from .fixes_steps import step_restore
 from .fixes_steps import twist_rebuild
 
@@ -52,4 +53,5 @@ __all__ = [
     "hips_follow", "measure_leg", "pick_planted_legs", "resolve_legs", "solve_leg_window", "limit_clamp", "span_bridge",
     "span_smooth", "spike_clamp", "airborne_arc", "leg_spread", "speed_clamp", "bone_length_restore",
     "channel_restore", "step_restore", "twist_rebuild", "glitch_cleanup",
+    "noise_filter",
 ]

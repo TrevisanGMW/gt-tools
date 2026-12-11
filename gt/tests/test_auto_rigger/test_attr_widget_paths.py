@@ -9,6 +9,8 @@ from unittest.mock import MagicMock, patch
 import gt.ui.qt_import as ui_qt
 from gt.tools.auto_rigger import rigger_path_utils
 from gt.tools.auto_rigger.attr_widgets.attr_widget_base import AttrWidget
+from gt.tools.auto_rigger.attr_widgets.attr_widget_blend_shapes import AttrWidgetModuleBlendShapes
+from gt.tools.auto_rigger.modules.module_blend_shapes import ModuleBlendShapes
 from gt.tools.auto_rigger.attr_widgets.attr_widget_project import AttrWidgetProject
 from gt.tools.auto_rigger.rigger_geo_preprocessor import ProjectContextPathWidget
 from gt.tools.auto_rigger.rig_framework import RigProject
@@ -152,6 +154,97 @@ class TestAttrWidgetPaths(unittest.TestCase):
         expected = "Build Pose Status:"
         result = status_caption.text()
         self.assertEqual(expected, result)
+
+    def test_blend_shape_columns_fit_once_in_visible_panel(self):
+        """Fits the first layout to its viewport and preserves manual widths on refresh."""
+        module = ModuleBlendShapes()
+        module.import_list = [{"source": "shapes/" * 30 + "smile.shp", "node": "faceExpressionTargets"}]
+        widget = AttrWidgetModuleBlendShapes(module=module)
+        area = ui_qt.QtWidgets.QScrollArea()
+        area.setWidgetResizable(True)
+        area.resize(1000, 550)
+        self.widgets = [area]
+        area.show()
+        self.application.processEvents()
+        area.setWidget(widget)
+        self.application.processEvents()
+
+        table = widget.table
+        header = table.horizontalHeader()
+        widths = [table.columnWidth(column) for column in range(3)]
+        for column, width in enumerate(widths):
+            self.assertEqual(ui_qt.QtLib.QHeaderView.Interactive, header.sectionResizeMode(column))
+            self.assertGreaterEqual(width, header.sectionSizeHint(column))
+        self.assertGreaterEqual(widths[1], table.sizeHintForColumn(1))
+        self.assertEqual(table.viewport().width(), sum(widths))
+
+        table.setColumnWidth(1, widths[1] + 40)
+        widget._refresh_rows()
+        area.hide()
+        area.show()
+        self.application.processEvents()
+        self.assertEqual(widths[1] + 40, table.columnWidth(1))
+
+    def test_blend_shape_picker_and_cell_edits_use_project_paths(self):
+        """Applies the rigger preference to browsing and pasting at project folder boundaries."""
+        project = RigProject()
+        module = ModuleBlendShapes()
+        project.add_to_modules(module)
+        widget = AttrWidgetModuleBlendShapes(module=module, project=project)
+        self.widgets = [widget]
+        with tempfile.TemporaryDirectory() as root, patch(
+            "gt.tools.auto_rigger.rig_framework.cmds.file", return_value="", create=True
+        ):
+            project.set_project_dir_path(root)
+            inside = os.path.join(root, "shapes", "smile.SHP")
+            outside = os.path.join(f"{root}_other", "blink.shp")
+            with patch("gt.ui.file_dialog.file_dialog", return_value=[inside, outside]), patch.object(
+                widget, "_convert_project_paths_enabled", return_value=True
+            ):
+                widget._add_files()
+                sources = [entry["source"] for entry in module.import_list]
+                self.assertEqual(["{project-dir}/shapes/smile.SHP", outside], sources)
+                cell = widget.table.item(1, 0)
+                cell.setText(inside)
+                self.assertEqual("{project-dir}/shapes/smile.SHP", cell.text())
+                self.assertEqual(cell.text(), module.import_list[1]["source"])
+                cell.setText("face:smile")
+                self.assertEqual("face:smile", module.import_list[1]["source"])
+            with patch.object(widget, "_convert_project_paths_enabled", return_value=False):
+                cell.setText(inside)
+                self.assertEqual(inside, module.import_list[1]["source"])
+
+    def test_blend_shape_source_menu_inserts_selected_token(self):
+        """Replaces the selected part of a source path via the editor's right-click menu."""
+        module = ModuleBlendShapes()
+        widget = AttrWidgetModuleBlendShapes(module=module)
+        self.widgets = [widget]
+        widget._append_sources(["example/smile.shp"])
+        item = widget.table.item(0, 0)
+        widget.table.editItem(item)
+        editor = widget.table.indexWidget(widget.table.indexFromItem(item))
+        editor.setSelection(0, len("example"))
+
+        def choose_project_dir(menu, position):
+            """Chooses the project token from the menu shown at the requested position.
+
+            Args:
+                menu (QMenu): Editor context menu.
+                position (QPoint): Screen position.
+
+            Returns:
+                QAction: Project directory action.
+            """
+            submenu = next(child for child in menu.findChildren(ui_qt.QtWidgets.QMenu)
+                           if child.title() == "Insert Environment Variable")
+            widget.source_delegate.closeEditor.emit(editor, ui_qt.QtWidgets.QAbstractItemDelegate.NoHint)
+            return next(action for action in submenu.actions() if action.data() == "{project-dir}")
+
+        with patch.object(module, "get_module_environment_variables", return_value={"{project-dir}": ""}), patch.object(
+            ui_qt.QtWidgets.QMenu, "exec_", choose_project_dir
+        ), patch.object(widget, "_convert_project_paths_enabled", return_value=False):
+            editor.customContextMenuRequested.emit(ui_qt.QtCore.QPoint(1, 1))
+        self.assertEqual("{project-dir}/smile.shp", module.import_list[0]["source"])
 
     def test_project_widget_defaults_to_disabled_pose_mode(self):
         """Shows Disabled for a new project's control rig pose mode."""

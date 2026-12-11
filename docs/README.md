@@ -830,7 +830,7 @@ pose constraints must match the selected model's output skeleton.</p>
   <li><b>Biped Arm:</b> Adds biped clavicle, arm, and hand behavior.</li>
   <li><b>Biped Fingers:</b> Creates configurable finger chains.</li>
   <li><b>Biped Leg:</b> Builds a biped leg and foot setup.</li>
-  <li><b>MetaHuman Face:</b> Connects supported MetaHuman facial rig data.</li>
+  <li><b>Face MetaHuman:</b> Connects supported MetaHuman facial rig data.</li>
   <li><b>Animation Mass References:</b> Creates reference geometry for judging movement volume.</li>
   <li><b>Quad Front Leg:</b> Builds a quadruped front-leg setup.</li>
   <li><b>Quad Rear Leg:</b> Builds a quadruped rear-leg setup.</li>

@@ -882,6 +882,7 @@ def add_attr(
     default=None,
     is_keyable=True,
     verbose=False,
+    hidden=False,
 ):
     """
     Adds attributes to the provided target list (list of objects)
@@ -896,6 +897,7 @@ def add_attr(
         enum (str, optional): A string with a list of potential enums. e.g. "Option1:Option2:Option3"
         default: Default value for the attribute. Optional.
         is_keyable (bool, optional): Whether the attribute should be keyable. Default is True.
+        hidden (bool, optional): Create the attribute with Maya's hidden flag.
         verbose (bool, optional): If active, this function will alert the user in case there were errors.
     Returns:
         list: List of created attributes.
@@ -911,6 +913,8 @@ def add_attr(
             full_attr_name = f"{target}.{attr_name}"
             if not cmds.objExists(full_attr_name):
                 attr_args = {"longName": attr_name}
+                if hidden:
+                    attr_args["hidden"] = True
                 if attr_type != "string":
                     attr_args["attributeType"] = attr_type
                     if default is not None:  # Only works with non-string types

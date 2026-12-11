@@ -1,19 +1,28 @@
 """
-Glitch cleanup pass: rebuilds small glitches the checks do not flag, after the score-driven repairs.
+Cleanup pass: removes small glitches and shake the checks do not flag, after the score-driven repairs.
 
 The repair loop stops once a check passes, so glitches below the check limits stay (a hand that
-shakes by 20 degrees, the leftovers of a repaired pop). The cleanup runs glitch_cleanup on the whole
-clip, one body part at a time if needed, and keeps a part when the score does not drop by more than
-``max_drop`` and no check drops by more than the policy's ``max_check_drop``. Smoothing a region can
-expose a smaller glitch next to it (a hitch that its noisy neighbors hid), so checks the cleanup made
-worse are first repaired with the usual repair ladders before the cleanup is judged. It is opt-in,
-since it changes motion the checks consider fine.
+shakes by 20 degrees, the leftovers of a repaired pop). The cleanup runs in stages over the whole
+clip: glitch_cleanup rebuilds the frames that jump away from their neighbors, then (strong and max
+presets) noise_filter low-pass filters the joints, removing the fine per-frame shake that adds up
+along limbs into visible flicker. Each stage runs on the whole body, one body part at a time if
+needed, and keeps a part when the score does not drop by more than ``max_drop`` and no check drops
+by more than the policy's ``max_check_drop``. Smoothing can expose a smaller problem next to it (a
+hitch that its noisy neighbors hid, a foot that slides), so checks a stage made worse are first
+repaired with the usual repair ladders before the stage is judged. It is opt-in, since it changes
+motion the checks consider fine.
+
+Presets:
+    default: glitch_cleanup.
+    strong: glitch_cleanup (strong), then noise_filter (8 Hz).
+    max: glitch_cleanup (strong), then noise_filter (strong, 6 Hz).
 
 Options (``cleanup`` argument of run_cleanup and auto_repair.run_profiles):
-    preset (str): "default" or "strong" (see the glitch_cleanup fix).
-    params (dict): Parameter overrides of the fix.
-    max_drop (float): Score (merit) the cleanup may cost. Default 1.0.
-    repair_drops (bool): Repair checks the cleanup made worse before judging it. Default True.
+    preset (str): One of CLEANUP_PRESETS.
+    params (dict): Parameter overrides of glitch_cleanup.
+    filter_params (dict): Parameter overrides of noise_filter.
+    max_drop (float): Score (merit) each stage may cost. Default 1.0.
+    repair_drops (bool): Repair checks a stage made worse before judging it. Default True.
 """
 
 import time
@@ -21,7 +30,19 @@ import time
 from . import policy as policy_module
 
 CLEANUP_FIX = "glitch_cleanup"
-CLEANUP_PRESETS = ("default", "strong")
+FILTER_FIX = "noise_filter"
+CLEANUP_PRESETS = ("default", "strong", "max")
+# Stages of each preset: (fix, fix preset), run in order.
+PRESET_STAGES = {
+    "default": ((CLEANUP_FIX, "default"),),
+    "strong": ((CLEANUP_FIX, "strong"), (FILTER_FIX, "default")),
+    "max": ((CLEANUP_FIX, "strong"), (FILTER_FIX, "strong")),
+}
+# Fix to (title, what its notes count, label prefix).
+STAGE_INFO = {
+    CLEANUP_FIX: ("Glitch Cleanup", "regions", "motion_eval_repair_cleanup"),
+    FILTER_FIX: ("Noise Filter", "joints", "motion_eval_repair_filter"),
+}
 DEFAULT_MAX_DROP = 1.0
 ARM_WORDS = ("arm", "hand", "shoulder", "clavicle", "finger", "thumb")
 
@@ -33,7 +54,7 @@ def normalize_cleanup(cleanup):
         cleanup (dict, str, or None): Options, a preset name, or None (off).
 
     Returns:
-        dict or None: {"preset", "params", "max_drop"}, None when off.
+        dict or None: {"preset", "params", "filter_params", "max_drop", "repair_drops"}, None when off.
 
     Raises:
         ValueError: When the preset is unknown.
@@ -47,6 +68,7 @@ def normalize_cleanup(cleanup):
         raise ValueError(f'Cleanup preset must be one of {", ".join(CLEANUP_PRESETS)}, not "{preset}".')
     max_drop = cleanup.get("max_drop")
     return {"preset": preset, "params": dict(cleanup.get("params") or {}),
+            "filter_params": dict(cleanup.get("filter_params") or {}),
             "max_drop": DEFAULT_MAX_DROP if max_drop is None else float(max_drop),
             "repair_drops": bool(cleanup.get("repair_drops", True))}
 
@@ -72,22 +94,40 @@ def get_body_groups(roles):
     return sorted(groups.items(), key=lambda item: order.index(item[0]) if item[0] in order else len(order))
 
 
-def build_cleanup_steps(report, cleanup, roles):
-    """Builds the glitch_cleanup steps over the whole clip.
+def get_stages(cleanup):
+    """Lists the stages a cleanup runs.
+
+    Args:
+        cleanup (dict): Normalized cleanup options.
+
+    Returns:
+        list: {"fix", "preset", "params", "title", "unit", "label"} per stage, in order.
+    """
+    stages = []
+    for fix, preset in PRESET_STAGES[cleanup["preset"]]:
+        title, unit, label = STAGE_INFO[fix]
+        params = cleanup["filter_params"] if fix == FILTER_FIX else cleanup["params"]
+        stages.append({"fix": fix, "preset": preset, "params": dict(params), "title": title, "unit": unit,
+                       "label": label})
+    return stages
+
+
+def build_cleanup_steps(report, stage, roles):
+    """Builds the steps of one cleanup stage over the whole clip.
 
     Args:
         report (dict): Report (for its frame range).
-        cleanup (dict): Normalized cleanup options.
+        stage (dict): Stage from get_stages.
         roles (list): Role keys to clean (empty = every role).
 
     Returns:
         list: One step.
     """
     frame_range = (report or {}).get("frame_range") or [None, None]
-    step = {"fix": CLEANUP_FIX, "frames": [int(frame_range[0]), int(frame_range[1])], "nodes": list(roles),
-            "params": dict(cleanup["params"]), "check": "cleanup"}
-    if cleanup["preset"] != "default":
-        step["preset"] = cleanup["preset"]
+    step = {"fix": stage["fix"], "frames": [int(frame_range[0]), int(frame_range[1])], "nodes": list(roles),
+            "params": dict(stage["params"]), "check": "cleanup"}
+    if stage["preset"] != "default":
+        step["preset"] = stage["preset"]
     return [step]
 
 
@@ -176,11 +216,12 @@ def count_rebuilt(summary):
     return sum(len(step.get("notes") or []) for step in (summary or {}).get("steps") or [])
 
 
-def build_cleanup_attempt(name, steps, status, before, after, reason, summary):
+def build_cleanup_attempt(name, stage, steps, status, before, after, reason, summary):
     """Builds an attempt record in the repair loop's format.
 
     Args:
         name (str): Body part.
+        stage (dict): Stage from get_stages.
         steps (list): Steps applied.
         status (str): "accepted", "rejected", "applied", or "failed".
         before (dict): Report before.
@@ -193,20 +234,22 @@ def build_cleanup_attempt(name, steps, status, before, after, reason, summary):
     """
     from . import auto_repair
 
-    option = {"key": f"{CLEANUP_FIX}/{steps[0].get('preset', 'default')}",
-              "label": f"Glitch Cleanup ({name}, {count_rebuilt(summary)} regions)", "params": steps[0]["params"]}
+    option = {"key": f"{stage['fix']}/{stage['preset']}",
+              "label": f"{stage['title']} ({name}, {count_rebuilt(summary)} {stage['unit']})",
+              "params": steps[0]["params"]}
     record = auto_repair.build_attempt("cleanup", option, steps, status, before, after, reason, summary)
     record["profile"] = "cleanup"
     return record
 
 
-def try_cleanup(state, name, roles, cleanup, policy, evaluate, apply_steps, revert, label, log):
-    """Applies one cleanup and keeps it when the score holds.
+def try_cleanup(state, name, roles, stage, cleanup, policy, evaluate, apply_steps, revert, label, log):
+    """Applies one cleanup stage and keeps it when the score holds.
 
     Args:
         state (dict): {"report", "steps", "labels"} of the kept result (changed in place when kept).
         name (str): Body part.
         roles (list): Role keys (empty = every role).
+        stage (dict): Stage from get_stages.
         cleanup (dict): Normalized options.
         policy (dict): Resolved policy.
         evaluate (callable): Scores the scene (None = no revalidation).
@@ -219,17 +262,17 @@ def try_cleanup(state, name, roles, cleanup, policy, evaluate, apply_steps, reve
         dict: Attempt record.
     """
     before = state["report"]
-    steps = build_cleanup_steps(before, cleanup, roles)
+    steps = build_cleanup_steps(before, stage, roles)
     summary = apply_steps(steps, label)
     if all(step.get("status") == "failed" for step in summary.get("steps") or []) or not count_rebuilt(summary):
         revert(label)
-        log(f"  Cleanup {name}: nothing rebuilt")
-        return build_cleanup_attempt(name, steps, "failed", before, None, "no glitch found", summary)
+        log(f"  {stage['title']} {name}: nothing changed")
+        return build_cleanup_attempt(name, stage, steps, "failed", before, None, "nothing to change", summary)
     after = evaluate()
     if after is None:
         state["steps"] = state["steps"] + steps
         state["labels"] = state["labels"] + [label]
-        return build_cleanup_attempt(name, steps, "applied", before, None, "not revalidated", summary)
+        return build_cleanup_attempt(name, stage, steps, "applied", before, None, "not revalidated", summary)
     accepted, reason = judge_cleanup(before, after, cleanup, policy)
     repair_steps, repair_labels = [], []
     if not accepted and cleanup["repair_drops"]:
@@ -238,19 +281,46 @@ def try_cleanup(state, name, roles, cleanup, policy, evaluate, apply_steps, reve
         if repair_steps:
             accepted, reason = judge_cleanup(before, after, cleanup, policy)
             reason = f"{reason}, after {len(repair_steps)} repair step(s)"
-    log(f"  Cleanup {name}: {'kept' if accepted else 'reverted'} ({reason})")
+    log(f"  {stage['title']} {name}: {'kept' if accepted else 'reverted'} ({reason})")
     if not accepted:
         for repair_label in reversed(repair_labels):
             revert(repair_label)
         revert(label)
-        return build_cleanup_attempt(name, steps, "rejected", before, after, reason, summary)
+        return build_cleanup_attempt(name, stage, steps, "rejected", before, after, reason, summary)
     state.update(report=after, steps=state["steps"] + steps + repair_steps,
                  labels=state["labels"] + [label] + repair_labels)
-    return build_cleanup_attempt(name, steps + repair_steps, "accepted", before, after, reason, summary)
+    return build_cleanup_attempt(name, stage, steps + repair_steps, "accepted", before, after, reason, summary)
+
+
+def run_stage(state, stage, cleanup, policy, evaluate, apply_steps, revert, log):
+    """Runs one cleanup stage: the whole body first, then part by part if rejected.
+
+    Args:
+        state (dict): {"report", "steps", "labels"} of the kept result (changed in place).
+        stage (dict): Stage from get_stages.
+        cleanup (dict): Normalized options.
+        policy (dict): Resolved policy.
+        evaluate (callable): Scores the scene.
+        apply_steps (callable): apply_steps(steps, label).
+        revert (callable): revert(label).
+        log (callable): Message printer.
+
+    Returns:
+        list: Attempt records.
+    """
+    log(f"{stage['title']} ({stage['preset']}, score {state['report'].get('score')})")
+    attempts = [try_cleanup(state, "whole body", [], stage, cleanup, policy, evaluate, apply_steps, revert,
+                            stage["label"], log)]
+    groups = get_body_groups((state["report"] or {}).get("roles"))
+    if attempts[0]["status"] == "rejected" and len(groups) > 1:
+        for index, (name, roles) in enumerate(groups):
+            attempts.append(try_cleanup(state, name, roles, stage, cleanup, policy, evaluate, apply_steps, revert,
+                                        f"{stage['label']}_{index + 1}", log))
+    return attempts
 
 
 def run_cleanup(state, cleanup, policy, evaluate, apply_steps, revert, log=None, clock=None):
-    """Runs the glitch cleanup on the kept result: the whole body first, then part by part if rejected.
+    """Runs the cleanup stages on the kept result.
 
     Args:
         state (dict): {"report", "steps", "labels"} of the kept result (changed in place).
@@ -272,18 +342,15 @@ def run_cleanup(state, cleanup, policy, evaluate, apply_steps, revert, log=None,
     clock = clock or time.monotonic
     started = clock()
     before = state["report"]
-    log(f"Glitch cleanup ({cleanup['preset']}, score {before.get('score')})")
-    attempts = [try_cleanup(state, "whole body", [], cleanup, policy, evaluate, apply_steps, revert,
-                            "motion_eval_repair_cleanup", log)]
-    groups = get_body_groups((before or {}).get("roles"))
-    if attempts[0]["status"] == "rejected" and len(groups) > 1:
-        for index, (name, roles) in enumerate(groups):
-            attempts.append(try_cleanup(state, name, roles, cleanup, policy, evaluate, apply_steps, revert,
-                                        f"motion_eval_repair_cleanup_{index + 1}", log))
+    log(f"Cleanup ({cleanup['preset']}, score {before.get('score')})")
+    attempts = []
+    for stage in get_stages(cleanup):
+        attempts.extend(run_stage(state, stage, cleanup, policy, evaluate, apply_steps, revert, log))
     kept = any(attempt["status"] in ("accepted", "applied") for attempt in attempts)
     status = "accepted" if kept else ("rejected" if any(attempt["status"] == "rejected" for attempt in attempts)
                                       else "nothing")
-    reasons = [attempt["reason"] for attempt in attempts if attempt["status"] in ("accepted", "applied")]
+    reasons = [f"{attempt['label']}: {attempt['reason']}" for attempt in attempts
+               if attempt["status"] in ("accepted", "applied")]
     return {"name": "cleanup", "status": status, "reason": "; ".join(reasons) or attempts[-1]["reason"],
             "score_before": before.get("score"), "score_after": state["report"].get("score"),
             "merit_before": policy_module.get_report_merit(before),

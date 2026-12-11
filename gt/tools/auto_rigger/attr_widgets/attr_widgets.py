@@ -22,13 +22,14 @@ from gt.tools.auto_rigger.attr_widgets.attr_widget_ribbon_base import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_ribbon_generic import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_ribbon_quad_spine import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_socket import *
-from gt.tools.auto_rigger.attr_widgets.attr_widget_meta_human_face import *
+from gt.tools.auto_rigger.attr_widgets.attr_widget_face_meta import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_piston import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_anim_mass_references import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_group import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_new_scene import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_import_file import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_skin_weights import *
+from gt.tools.auto_rigger.attr_widgets.attr_widget_blend_shapes import AttrWidgetModuleBlendShapes
 from gt.tools.auto_rigger.attr_widgets.attr_widget_ngskin import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_shapes_snapshot import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_export_skeletal_mesh import *

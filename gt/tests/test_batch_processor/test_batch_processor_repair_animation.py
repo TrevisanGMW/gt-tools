@@ -194,6 +194,8 @@ class TestTaskRepairAnimation(unittest.TestCase):
     def test_cleanup_follows_settings(self):
         task = self.create_task()
         policy = task.build_policy()
+        self.assertEqual("max", task.get_cleanup())
+        task.settings.update(cleanup_enabled=False)
         self.assertIsNone(task.get_cleanup())
         self.assertFalse(task.cleans_out_of_scope(100, policy))
         task.settings.update(cleanup_enabled=True, cleanup_strength="strong")
@@ -237,7 +239,7 @@ class TestTaskRepairAnimation(unittest.TestCase):
         self.assertEqual([1, 10], manifest["takes"]["walk"]["frame_range"])
 
     def test_high_score_is_copied_unchanged(self):
-        task = self.create_task()
+        task = self.create_task(cleanup_enabled=False)
         returned, written, run_repairs = self.execute(task, baseline=build_report(95, "warning", check_score=50))
         self.assertEqual([], written)
         run_repairs.assert_not_called()
@@ -259,7 +261,7 @@ class TestTaskRepairAnimation(unittest.TestCase):
             self.execute(task, result=build_result("rejected", 40, 40, changed=False))
 
     def test_unpatched_file_can_stop(self):
-        task = self.create_task(unpatched_action=repair_animation.UNPATCHED_STOP)
+        task = self.create_task(cleanup_enabled=False, unpatched_action=repair_animation.UNPATCHED_STOP)
         with self.assertRaises(file_control.FileFiltered):
             self.execute(task, baseline=build_report(95, "warning"))
 
@@ -281,8 +283,8 @@ class TestTaskRepairAnimation(unittest.TestCase):
         report_path = os.path.join(self.temp_dir.name, "batch_report.json")
         with open(report_path, "w", encoding="utf-8") as stream:
             json.dump({"files": [dict(build_report(95, "warning"), source=self.input_path)]}, stream)
-        task = self.create_task(issue_source=repair_animation.ISSUE_SOURCE_REPORT, report_path=report_path,
-                                load_scene=True)
+        task = self.create_task(cleanup_enabled=False, issue_source=repair_animation.ISSUE_SOURCE_REPORT,
+                                report_path=report_path, load_scene=True)
         with patch.object(task, "load_scene") as load_scene:
             self.execute(task)
         load_scene.assert_not_called()

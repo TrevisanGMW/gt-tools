@@ -476,6 +476,27 @@ FIXES = [
         needs_nodes="optional nodes; without them every joint with a skeleton role",
         side_effects="Very sharp real motion (a hand hitting something) can be softened, more so with strong.",
     ),
+    FixDefinition(
+        key="noise_filter",
+        label="Noise Filter",
+        summary="Low-pass filters the world orientations (and moving translations, such as the root's) of "
+                "the joints with a zero-phase Butterworth filter, removing the fine shake that adds up along "
+                "limbs (trembling hands and feet) without delaying the motion. Rotations are filtered as "
+                "quaternions, so there are no Euler flips. Without nodes, every joint with a skeleton role.",
+        function=fixes.noise_filter,
+        parameters={
+            "cutoff": (8.0, "Cutoff frequency in Hz: motion faster than this is removed (lower = smoother)."),
+            "blend": (4, "Frames used to ramp the filter in and out at the span edges."),
+            "translate": (True, "Also filter moving translations (the root)."),
+            "space": ("world", "world: filter each joint's world orientation, so parent/child noise that cancels "
+                               "is not split up (smooth hands and feet); local: filter local rotations."),
+        },
+        presets={"strong": ({"cutoff": 6.0}, "Smoother: removes more shake, softens fast motion more.")},
+        checks=["jitter", "planted_foot_jitter"],
+        needs_nodes="optional nodes; without them every joint with a skeleton role",
+        side_effects="Fast real motion (impacts, snappy gestures) is softened; planted feet can slide a little "
+                     "(the cleanup repairs foot slide it causes).",
+    ),
 ]
 
 LADDERS = {

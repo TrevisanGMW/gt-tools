@@ -25,6 +25,7 @@ NODE_MODES = {
     "step_restore": "nodes",
     "twist_rebuild": "nodes",
     "glitch_cleanup": "nodes",
+    "noise_filter": "nodes",
 }
 # Joints a limit-check offender label stands for (child last). Roles a skeleton does not map are dropped.
 LABEL_ROLES = {

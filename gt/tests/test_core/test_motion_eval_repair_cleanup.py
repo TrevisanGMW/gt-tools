@@ -3,11 +3,16 @@
 import math
 import unittest
 
+from gt.core.motion_eval import math_utils
 from gt.core.motion_eval.repairs import auto_repair
+from gt.core.motion_eval.repairs import fixes
 from gt.core.motion_eval.repairs import cleanup as cleanup_module
 from gt.core.motion_eval.repairs import planner
 from gt.core.motion_eval.repairs import registry
+from gt.core.motion_eval.repairs import rotation_filter
 from gt.core.motion_eval.repairs import rotation_glitches
+from gt.core.motion_eval.repairs.scene import RepairScene
+from gt.tests.test_core import test_motion_eval_repairs as repair_tests
 
 AXIS = (0.0, 0.0, 1.0)
 
@@ -173,6 +178,84 @@ class TestGlitchSolver(unittest.TestCase):
             self.assertAlmostEqual(index * 4.0, get_angles([rebuilt[index]])[0], places=4)
 
 
+class TestRotationFilter(unittest.TestCase):
+    def test_vectors_lose_the_shake_but_keep_the_motion(self):
+        clean = [(math.sin(index * 0.1) * 10.0, 0.0, 0.0) for index in range(120)]
+        noisy = [(value[0] + (0.3 if index % 2 else -0.3), 0.0, 0.0) for index, value in enumerate(clean)]
+        filtered = rotation_filter.filter_vectors(noisy, 8.0, 30.0)
+        self.assertLess(max(abs(filtered[index][0] - clean[index][0]) for index in range(10, 110)), 0.1)
+
+    def test_filter_has_no_delay(self):
+        clean = [(math.sin(index * 0.1) * 10.0, 0.0, 0.0) for index in range(120)]
+        filtered = rotation_filter.filter_vectors(clean, 6.0, 30.0)
+        self.assertLess(max(abs(filtered[index][0] - clean[index][0]) for index in range(120)), 0.2)
+
+    def test_quaternions_lose_the_shake(self):
+        angles = build_smooth_motion()
+        noisy = [angle + (2.0 if index % 2 else -2.0) for index, angle in enumerate(angles)]
+        filtered = get_angles(rotation_filter.filter_quaternions(build_quaternions(noisy), 8.0, 30.0))
+        self.assertLess(max(abs(filtered[index] - angles[index]) for index in range(10, 110)), 0.5)
+
+    def test_blend_weights_ramp(self):
+        weights = rotation_filter.get_blend_weights(20, 5, 14, 3)
+        self.assertEqual(1.0, weights[10])
+        self.assertLess(weights[5], weights[6])
+        self.assertNotIn(3, weights)
+        self.assertNotIn(19, weights)
+        self.assertEqual(1.0, rotation_filter.get_blend_weights(20, -4, 19, 3)[0])
+
+
+def build_x_rotation(angle, position):
+    """Builds a local matrix rotated about X.
+
+    Args:
+        angle (float): Degrees.
+        position (tuple): Translation.
+
+    Returns:
+        list: Sixteen values.
+    """
+    half = math.radians(angle) * 0.5
+    return math_utils.compose_matrix(position, (math.sin(half), 0.0, 0.0, math.cos(half)))
+
+
+class TestNoiseFilterFix(unittest.TestCase):
+    def build_leg(self, noisy):
+        """Builds a leg; when noisy, the thigh shakes and the knee cancels the shake of its own bone.
+
+        Args:
+            noisy (bool): Add the shake.
+
+        Returns:
+            FakeKeyHost: Host.
+        """
+        host = repair_tests.build_leg_host(hips_step=0.0)
+        smooth = [20.0 * math.sin(frame * 0.2) for frame in range(repair_tests.FRAME_COUNT)]
+        noise = [(6.0 if frame % 2 else -6.0) if noisy else 0.0 for frame in range(repair_tests.FRAME_COUNT)]
+        host.local_frames[repair_tests.LEFT_THIGH] = [build_x_rotation(angle + shake, (10.0, -5.0, 0.0))
+                                                      for angle, shake in zip(smooth, noise)]
+        host.local_frames[repair_tests.LEFT_KNEE] = [build_x_rotation(-shake, (0.0, -40.0, 8.0)) for shake in noise]
+        return host
+
+    def test_world_filter_smooths_the_chain(self):
+        last = repair_tests.FRAME_COUNT - 1
+        clean = self.build_leg(False).sample_world_matrices([repair_tests.LEFT_FOOT], 0, last)[repair_tests.LEFT_FOOT]
+        host = self.build_leg(True)
+        scene = RepairScene(host=host, template=repair_tests.build_template())
+        nodes = [repair_tests.LEFT_THIGH, repair_tests.LEFT_KNEE]
+        fixes.noise_filter(scene, (0, last), nodes, {"cutoff": 6.0})
+        after = host.sample_world_matrices([repair_tests.LEFT_FOOT], 0, last)[repair_tests.LEFT_FOOT]
+        for frame in range(5, last - 4):
+            self.assertLess(math_utils.distance(math_utils.matrix_position(clean[frame]),
+                                                math_utils.matrix_position(after[frame])), 1.0)
+
+    def test_unknown_space_is_an_error(self):
+        host = self.build_leg(True)
+        scene = RepairScene(host=host, template=repair_tests.build_template())
+        with self.assertRaises(ValueError):
+            fixes.noise_filter(scene, (0, 10), [repair_tests.LEFT_KNEE], {"space": "screen"})
+
+
 class TestCleanupPass(unittest.TestCase):
     roles = {"left_hand": "|hand_l", "right_hand": "|hand_r", "left_foot": "|foot_l", "hips": "|hips"}
 
@@ -184,8 +267,8 @@ class TestCleanupPass(unittest.TestCase):
 
     def test_options(self):
         self.assertIsNone(cleanup_module.normalize_cleanup(None))
-        self.assertEqual({"preset": "strong", "params": {}, "max_drop": 1.0, "repair_drops": True},
-                         cleanup_module.normalize_cleanup("strong"))
+        self.assertEqual({"preset": "strong", "params": {}, "filter_params": {}, "max_drop": 1.0,
+                          "repair_drops": True}, cleanup_module.normalize_cleanup("strong"))
         with self.assertRaises(ValueError):
             cleanup_module.normalize_cleanup("wild")
 
@@ -215,6 +298,42 @@ class TestCleanupPass(unittest.TestCase):
         self.assertEqual(["default", "cleanup"], [record["name"] for record in result["profiles"]])
         self.assertTrue(result["changed"])
         self.assertEqual("strong", result["steps"][0]["preset"])
+        self.assertEqual(["glitch_cleanup", "noise_filter"], [step["fix"] for step in result["steps"]])
+        self.assertEqual(["motion_eval_repair_cleanup", "motion_eval_repair_filter"],
+                         [label for label, _ in scene.applied])
+
+    def test_preset_stages(self):
+        stages = cleanup_module.get_stages(cleanup_module.normalize_cleanup({"preset": "max",
+                                                                             "filter_params": {"cutoff": 5.0}}))
+        self.assertEqual([("glitch_cleanup", "strong"), ("noise_filter", "strong")],
+                         [(stage["fix"], stage["preset"]) for stage in stages])
+        self.assertEqual({"cutoff": 5.0}, stages[1]["params"])
+        default = cleanup_module.get_stages(cleanup_module.normalize_cleanup("default"))
+        self.assertEqual(["glitch_cleanup"], [stage["fix"] for stage in default])
+
+    def test_rejected_filter_keeps_the_glitch_stage(self):
+        scene = FakeCleanupScene(96, {}, self.roles)
+        apply_steps = scene.apply_steps
+
+        def apply_and_hurt(steps, label):
+            """Applies steps; the filter costs the left foot score.
+
+            Args:
+                steps (list): Steps.
+                label (str): Label.
+
+            Returns:
+                dict: Summary.
+            """
+            if steps[0]["fix"] == "noise_filter":
+                scene.part_changes = {"left_foot": -5}
+            return apply_steps(steps, label)
+
+        result = auto_repair.run_cleanup_only(scene.evaluate(), scene.evaluate, apply_and_hurt, scene.revert, {},
+                                              {"preset": "strong", "repair_drops": False})
+        labels = [label for label, _ in scene.applied]
+        self.assertIn("motion_eval_repair_cleanup", labels)
+        self.assertNotIn("motion_eval_repair_filter", labels)
 
     def test_no_cleanup_by_default(self):
         scene = FakeCleanupScene(100, {}, self.roles)
@@ -228,6 +347,10 @@ class TestCleanupPass(unittest.TestCase):
         after = build_report(85, checks=[{"key": "jitter", "score": 95, "weight": 1.0, "status": "passed"},
                                          {"key": "motion_hitches", "score": 85, "weight": 1.0, "status": "warning"}])
         self.assertEqual({"motion_hitches"}, cleanup_module.get_worse_checks(before, after))
+
+    def test_filter_fixes_are_registered(self):
+        self.assertEqual(6.0, registry.get_fix("noise_filter").merge_params({}, "strong")["cutoff"])
+        self.assertEqual("nodes", planner.get_node_mode("noise_filter"))
 
     def test_cleanup_fix_is_registered(self):
         definition = registry.get_fix("glitch_cleanup")

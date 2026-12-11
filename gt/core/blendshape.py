@@ -9,12 +9,210 @@ import maya.cmds as cmds
 import maya.mel as mel
 import logging
 import os
+import re
+import tempfile
 import gt.core.io as core_io
 
 # Logging Setup
 logging.basicConfig()
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
+
+BLENDSHAPE_PLACEMENTS = {"Automatic": "automatic", "Front of chain": "frontOfChain", "After": "after"}
+
+
+def resolve_blendshape_mesh(name):
+    """Resolves an exact mesh or single-mesh transform to its visible shape.
+
+    Args:
+        name (str): Mesh shape or transform name, optionally a full DAG path.
+
+    Returns:
+        str: Full path to the non-intermediate mesh.
+
+    Raises:
+        ValueError: If the name is missing, ambiguous, or unsuitable.
+    """
+    if not name or any(char in name for char in "*?[."):
+        raise ValueError(f'Expected an exact mesh name, received "{name}".')
+    matches = cmds.ls(name, long=True, objectsOnly=True) or []
+    if len(matches) == 1:
+        node = matches[0]
+        if cmds.nodeType(node) == "mesh" and not cmds.getAttr(f"{node}.intermediateObject"):
+            return node
+        shapes = cmds.listRelatives(node, shapes=True, noIntermediate=True, fullPath=True, type="mesh") or []
+        if len(shapes) == 1:
+            return shapes[0]
+    raise ValueError(f'Expected one polygon mesh for "{name}".')
+
+
+def _import_into_populated_node(base, node, path, placement_flags, replace_matching_shapes):
+    """Previews incoming targets and filters collisions using Maya's native shape format.
+
+    Args:
+        base (str): Destination mesh path.
+        node (str): Populated destination blendShape node.
+        path (str): Shape file to load.
+        placement_flags (dict): Maya deformer insertion flags.
+        replace_matching_shapes (bool): Allow existing target deltas to be updated.
+
+    Returns:
+        bool: Whether the file contained new named targets.
+    """
+    with tempfile.TemporaryDirectory() as directory:
+        staging = cmds.blendShape(base, **placement_flags)[0]
+        try:
+            cmds.setAttr(f"{staging}.envelope", 0)
+            cmds.setAttr(f"{staging}.deformationOrder", cmds.getAttr(f"{node}.deformationOrder"))
+            cmds.blendShape(staging, edit=True, ip=path, suppressDialog=True)
+            indices = cmds.getAttr(f"{staging}.weight", multiIndices=True) or []
+            if not indices:
+                raise ValueError(f'Maya could not read targets from "{path}" for "{base}".')
+            missing = []
+            matches = []
+            for index in indices:
+                alias = cmds.aliasAttr(f"{staging}.weight[{index}]", query=True)
+                if alias:
+                    if cmds.objExists(f"{node}.{alias}"):
+                        matches.append(alias)
+                    else:
+                        missing.append((0, index))
+            if matches:
+                action = "Replacing" if replace_matching_shapes else "Skipping"
+                logger.info(f'{action} matching targets on "{node}" from "{path}": {", ".join(matches)}')
+            if not missing and not (replace_matching_shapes and matches):
+                return False
+            if not replace_matching_shapes and len(missing) != len(indices):
+                path = os.path.join(directory, "missing_targets.shp")
+                cmds.blendShape(staging, edit=True, export=path, exportTarget=missing)
+        finally:
+            cmds.delete(staging)
+        cmds.blendShape(node, edit=True, ip=path, suppressDialog=True)
+        return bool(missing)
+
+
+def _get_or_create_blendshape(base, name, placement_flags):
+    """Finds a single-base deformer or creates one with the requested placement.
+
+    Args:
+        base (str): Resolved polygon shape.
+        name (str): Desired node name.
+        placement_flags (dict): Maya creation flags.
+
+    Returns:
+        tuple: Deformer name and whether it was created.
+    """
+    if not re.fullmatch(r":?(?:[A-Za-z_][A-Za-z_0-9]*:)*[A-Za-z_][A-Za-z_0-9]*", name):
+        raise ValueError(f'Invalid blend shape node name "{name}".')
+    if not cmds.objExists(name):
+        return cmds.blendShape(base, name=name, **placement_flags)[0], True
+    if cmds.nodeType(name) != "blendShape":
+        raise ValueError(f'"{name}" already exists and is not a blendShape node.')
+    geometry = cmds.blendShape(name, query=True, geometry=True) or []
+    if len(geometry) != 1 or base not in cmds.ls(geometry, long=True):
+        raise ValueError(f'"{name}" must deform only "{base}".')
+    return name, False
+
+
+def add_blendshape_source(
+    base_mesh, node_name, source, from_file=False, topology_check=True, placement="Automatic",
+    replace_matching_shapes=False,
+):
+    """Adds a mesh target or imports a native Maya shape file onto a named deformer.
+
+    Args:
+        base_mesh (str): Base mesh shape or transform.
+        node_name (str): Exact blendShape node to create or reuse.
+        source (str): Scene mesh name or absolute .shp file path.
+        from_file (bool): Import a Maya Shape Editor file.
+        topology_check (bool): Check topology when adding a scene mesh.
+        placement (str): Automatic, Front of chain, or After for new deformers.
+        replace_matching_shapes (bool): Permit Maya to replace matching deltas on a populated node.
+
+    Returns:
+        list: Newly added, fully qualified weight alias plugs in index order.
+    """
+    base = resolve_blendshape_mesh(base_mesh)
+    if from_file:
+        if not os.path.isabs(source) or not source.lower().endswith(".shp") or not os.path.isfile(source):
+            raise ValueError(f'Expected an existing absolute .shp file path, received "{source}".')
+    else:
+        mesh = resolve_blendshape_mesh(source)
+        if cmds.ls(mesh, uuid=True) == cmds.ls(base, uuid=True):
+            raise ValueError("The source and base resolve to the same mesh.")
+        if topology_check and cmds.polyEvaluate(mesh, vertex=True) != cmds.polyEvaluate(base, vertex=True):
+            raise ValueError(f'Vertex count differs for "{source}" and "{base_mesh}".')
+        alias = mesh.rsplit("|", 2)[-2].split(":")[-1]
+
+    if placement not in BLENDSHAPE_PLACEMENTS:
+        raise ValueError(f'Unknown deformer placement "{placement}".')
+    flags = {BLENDSHAPE_PLACEMENTS[placement]: True}
+    node, created = _get_or_create_blendshape(base, node_name, flags)
+    try:
+        weights = f"{node}.weight"
+        previous = set(cmds.getAttr(weights, multiIndices=True) or [])
+        if from_file:
+            if previous:
+                if not _import_into_populated_node(base, node, source, flags, replace_matching_shapes):
+                    return []
+            else:
+                cmds.blendShape(node, edit=True, ip=source, suppressDialog=True)
+        else:
+            if cmds.objExists(f"{node}.{alias}"):
+                raise ValueError(f'Target or attribute "{node}.{alias}" already exists.')
+            geometry_index = cmds.blendShape(node, query=True, geometryIndices=True)[0]
+            groups = cmds.getAttr(f"{node}.inputTarget[{geometry_index}].inputTargetGroup", multiIndices=True) or []
+            index = max(previous.union(groups), default=-1) + 1
+            cmds.blendShape(node, edit=True, target=(base, index, mesh, 1.0), topologyCheck=topology_check)
+            cmds.aliasAttr(alias, f"{weights}[{index}]")
+        added = sorted(set(cmds.getAttr(weights, multiIndices=True) or []) - previous)
+        if not added and from_file:
+            raise ValueError(f'No targets imported from "{source}". Check the base name and deformation order.')
+        plugs = []
+        for index in added:
+            weight = f"{weights}[{index}]"
+            alias = cmds.aliasAttr(weight, query=True)
+            plugs.append(f"{node}.{alias}" if alias else weight)
+        return plugs
+    except (ValueError, RuntimeError, OSError):
+        if created:
+            cmds.delete(node)
+        raise
+
+
+def add_weight_control(weight, control, default=0.0, minimum=None, maximum=None, keyable=True, hidden=False):
+    """Creates a same-named numeric animator channel and connects it to a weight.
+
+    Args:
+        weight (str): Fully qualified blend shape weight alias.
+        control (str): Object to receive a new attribute.
+        default (float): Initial and reset value.
+        minimum (float or None): Optional hard lower bound.
+        maximum (float or None): Optional hard upper bound.
+        keyable (bool): Make the channel keyable.
+        hidden (bool): Create a hidden attribute. Visible non-keyable attributes appear in the Channel Box.
+
+    Returns:
+        str: Newly created controller plug.
+    """
+    from gt.core import attr as core_attr
+
+    alias = weight.split(".", 1)[1]
+    plug = f"{control}.{alias}"
+    if not re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]*", alias) or cmds.objExists(plug):
+        raise ValueError(f'Cannot create animator attribute "{plug}".')
+    if not core_attr.add_attr(
+        control, alias, minimum=minimum, maximum=maximum, default=default, is_keyable=keyable, hidden=hidden,
+    ):
+        raise ValueError(f'Maya could not create "{plug}".')
+    try:
+        if not keyable and not hidden:
+            cmds.setAttr(plug, channelBox=True)
+        cmds.connectAttr(plug, weight)
+    except RuntimeError:
+        cmds.deleteAttr(plug)
+        raise
+    return plug
 
 
 def get_blendshape_node_from_target(node, shape=None):

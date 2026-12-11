@@ -12,6 +12,7 @@ from gt.tools.batch_processor.widgets.attr_widget_validation import ROW_COLUMNS
 from gt.tools.batch_processor.widgets.attr_widget_validation_animation import AttrWidgetAnimationValidationTask
 from gt.tools.batch_processor.widgets.attr_widget_validation_animation import JSON_FILE_FILTER
 from gt.tools.batch_processor.widgets.repair_animation_params_dialog import RepairParamsDialog
+from gt.tools.batch_processor.widgets.table_column_sizer import TableColumnSizer
 from gt.tools.batch_processor.widgets.table_height_handle import TableHeightHandle
 from gt.tools.batch_processor.tasks import task_repair_animation as task_module
 from gt.tools.anim_evaluator.anim_evaluator_widgets import DISABLED_STYLESHEET
@@ -90,9 +91,11 @@ CLEANUP_TOOLTIP = (
     "A body part is kept only when the score does not drop by more than 1 point and no check\n"
     "drops more than the Check Drop guard.\n"
     "Default: glitches of 15+ degrees, regions up to 1 second.\n"
-    "Strong: glitches of 10+ degrees, bigger regions up to 2 seconds (can soften sharp real impacts)."
+    "Strong: glitches of 10+ degrees, bigger regions up to 2 seconds (can soften sharp real impacts),\n"
+    "then a Noise Filter (8 Hz low-pass) removes the fine shake that adds up into flickering hands/feet.\n"
+    "Max: as Strong with a 6 Hz filter (smoothest; softens fast motion and snappy gestures more)."
 )
-CLEANUP_LABELS = {"default": "Default", "strong": "Strong"}
+CLEANUP_LABELS = {"default": "Default", "strong": "Strong", "max": "Max"}
 ACCEPTANCE_TOOLTIP = (
     "When a patched file is kept. With Revalidate on, each repair is scored and undone when it\n"
     "does not help, and the whole file must beat its original score; otherwise nothing is saved\n"
@@ -150,6 +153,7 @@ class AttrWidgetRepairAnimationTask(AttrWidgetAnimationValidationTask):
         self.time_limit_spin = None
         self.cleanup_combo = None
         self.repairs_table = None
+        self.repairs_column_sizer = None
         self.check_row_widgets = {}
         self.add_common_task_settings()
         self.add_preferences_section()
@@ -434,7 +438,7 @@ class AttrWidgetRepairAnimationTask(AttrWidgetAnimationValidationTask):
                                                   minimum=1, maximum=600, prefix="Minutes: ")
         self.fill_row_cells(stop_row)
         cleanup_row = self.add_labeled_layout("Cleanup", tooltip=CLEANUP_TOOLTIP, parent_layout=layout)
-        self.add_refreshing_checkbox(cleanup_row, "Glitch Cleanup", "cleanup_enabled", CLEANUP_TOOLTIP, False)
+        self.add_refreshing_checkbox(cleanup_row, "Glitch Cleanup", "cleanup_enabled", CLEANUP_TOOLTIP, True)
         self.cleanup_combo = self.add_value_combo_cell(cleanup_row, CLEANUP_LABELS, "cleanup_strength",
                                                        CLEANUP_TOOLTIP)
         self.fill_row_cells(cleanup_row)
@@ -498,14 +502,14 @@ class AttrWidgetRepairAnimationTask(AttrWidgetAnimationValidationTask):
         table.verticalHeader().setVisible(False)
         selection_modes = getattr(ui_qt.QtWidgets.QAbstractItemView, "SelectionMode", ui_qt.QtWidgets.QAbstractItemView)
         table.setSelectionMode(selection_modes.NoSelection)
-        header = table.horizontalHeader()
-        header.setSectionResizeMode(COLUMN_ENABLED, ui_qt.QtLib.QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(COLUMN_REPAIR, ui_qt.QtLib.QHeaderView.Stretch)
-        header.setSectionResizeMode(COLUMN_LIMIT, ui_qt.QtLib.QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(COLUMN_PARAMS, ui_qt.QtLib.QHeaderView.ResizeToContents)
         for row, check_key in enumerate(check_keys):
             label = getattr(presets.CHECKS_BY_KEY.get(check_key), "label", "") or check_key.replace("_", " ").title()
             self.add_check_row(table, row, check_key, label)
+        table.horizontalHeader().setToolTip("Drag a divider to resize the columns (saved with the task).\n"
+                                            "Double-click a divider to fit every column again.")
+        self.repairs_column_sizer = TableColumnSizer(table=table, task=self.task,
+                                                     state_key="repair_checks_column_widths",
+                                                     fill_column=COLUMN_REPAIR, parent=self)
         table.setMinimumHeight(220)
         return table
 
