@@ -179,7 +179,7 @@ class AttrWidgetModuleBaseCapture(AttrWidget):
 
         module_name = self.module.get_name()
         if not module_name:
-            module_name = self.module.get_module_class_name(remove_module_prefix=True)
+            module_name = self.module.get_display_name()
         _message = f'Editing Camera Data found in "{module_name}"'
         param_win = ui_input_window_text.InputWindowText(
             parent=self,

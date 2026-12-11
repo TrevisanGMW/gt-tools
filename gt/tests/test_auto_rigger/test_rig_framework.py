@@ -732,6 +732,38 @@ class TestRigFramework(unittest.TestCase):
         expected = "assets/source.ma"
         self.assertEqual(expected, result)
 
+    def test_module_get_display_name_from_class_name(self):
+        class ModuleBipedArmLeft(tools_rig_frm.ModuleGeneric):
+            pass
+
+        expected = "Biped Arm Left"
+        self.assertEqual(expected, ModuleBipedArmLeft.get_display_name())
+        expected = "Biped Arm"
+        self.assertEqual(expected, ModuleBipedArmLeft.get_display_name(remove_side=True))
+        expected = "Generic"
+        self.assertEqual(expected, tools_rig_frm.ModuleGeneric().get_display_name())
+
+    def test_module_get_display_name_override(self):
+        class ModuleFaceMetaHuman(tools_rig_frm.ModuleGeneric):
+            display_name = "Face MetaHuman"
+
+        expected = "Face MetaHuman"
+        self.assertEqual(expected, ModuleFaceMetaHuman.get_display_name())
+        self.assertEqual(expected, ModuleFaceMetaHuman().get_display_name())
+        self.assertEqual(expected, ModuleFaceMetaHuman().get_name())  # Default name when none is provided
+        expected = "FaceMetaHuman"  # Class identity is unchanged
+        self.assertEqual(expected, ModuleFaceMetaHuman().get_module_class_name(remove_module_prefix=True))
+
+    def test_module_get_display_name_override_not_inherited(self):
+        class ModuleFaceMetaHuman(tools_rig_frm.ModuleGeneric):
+            display_name = "Face MetaHuman"
+
+        class ModuleFaceMetaHumanLeft(ModuleFaceMetaHuman):
+            pass
+
+        expected = "Face Meta Human Left"
+        self.assertEqual(expected, ModuleFaceMetaHumanLeft.get_display_name())
+
     def test_module_set_proxies(self):
         a_1st_proxy = tools_rig_frm.Proxy(name="a_1st_proxy")
         a_2nd_proxy = tools_rig_frm.Proxy(name="a_2nd_proxy")

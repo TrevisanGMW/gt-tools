@@ -1477,6 +1477,9 @@ class ModuleGeneric:
     allow_parenting = True
     allow_multiple = True
     bypass_activation = False  # If True, this module cannot be activated/deactivated.
+    # Optional user-facing label (menus, attribute widget header). Only applies to the class that declares it,
+    # so subclasses and side variants keep their own class-derived labels. See "get_display_name".
+    display_name = None
 
     def __init__(self, name=None, prefix=None, suffix=None):
         """
@@ -1491,7 +1494,7 @@ class ModuleGeneric:
         """
         # Default Values
         self._project = None  # When assigned to a project. This becomes a reference to the project
-        self.name = self.get_module_class_name(remove_module_prefix=True, formatted=True)
+        self.name = self.get_display_name()
         self.uuid = core_uuid.generate_uuid(short=True, short_length=12)
         self.prefix = None
         self.suffix = None
@@ -2200,6 +2203,26 @@ class ModuleGeneric:
             _module_class_name = core_str.remove_suffix(input_string=_module_class_name, suffix="Right")
             _module_class_name = core_str.remove_suffix(input_string=_module_class_name, suffix="Left")
         return _module_class_name
+
+    @classmethod
+    def get_display_name(cls, remove_side=False):
+        """
+        Gets the user-facing name of this module type.
+        Uses the "display_name" class attribute when declared directly on this class, otherwise it falls back to
+        the formatted class name without the "Module" prefix. e.g. "ModuleBipedArm" -> "Biped Arm"
+        Args:
+            remove_side (bool, optional): If active, it will remove suffixes that match "Right", "Left"
+        Returns:
+            str: Display name for this module type.
+        """
+        _display_name = cls.__dict__.get("display_name")
+        if not _display_name or not isinstance(_display_name, str):
+            _class_name = core_str.remove_prefix(input_string=str(cls.__name__), prefix="Module")
+            _display_name = " ".join(core_str.camel_case_split(_class_name))
+        if remove_side:
+            _display_name = core_str.remove_suffix(input_string=_display_name, suffix="Right").strip()
+            _display_name = core_str.remove_suffix(input_string=_display_name, suffix="Left").strip()
+        return _display_name
 
     def get_description_name(self, add_class_len=2):
         """
@@ -4135,7 +4158,7 @@ class RigProject:
         print(_separator_line)
         for index, module in enumerate(_modules):
             formatted_index = f"{str(index).zfill(_index_width)}"
-            _line = f"{formatted_index}: {module.get_module_class_name(remove_module_prefix=True, formatted=True)}"
+            _line = f"{formatted_index}: {module.get_display_name()}"
             if get_name:
                 _line = f"{formatted_index}: {module.get_name()}"
             print(_line)

@@ -148,12 +148,12 @@ class AttrWidget(ui_qt.QtWidgets.QWidget):
         icon = ui_qt.QtGui.QIcon(self.module.icon)
         icon_label = ui_qt.QtWidgets.QLabel()
         icon_label.setPixmap(icon.pixmap(32, 32))
-        label_tooltip = self.module.get_module_class_name(remove_module_prefix=True, formatted=True, remove_side=True)
+        label_tooltip = self.module.get_display_name(remove_side=True)
         icon_label.setToolTip(label_tooltip)
         _layout.addWidget(icon_label)
 
         # Type (Module Class)
-        module_type = self.module.get_module_class_name(remove_module_prefix=True, formatted=True, remove_side=False)
+        module_type = self.module.get_display_name()
         _layout.addWidget(ui_qt.QtWidgets.QLabel(f"{module_type}"))
 
         # Name (User Custom)
@@ -1623,7 +1623,7 @@ class AttrWidget(ui_qt.QtWidgets.QWidget):
         """
         module_name = self.module.get_name()
         if not module_name:
-            module_name = self.module.get_module_class_name(remove_module_prefix=True)
+            module_name = self.module.get_display_name()
         param_win = ui_input_window_text.InputWindowText(
             parent=self,
             message=f'Editing Raw Data for the Module "{module_name}"',
@@ -1705,7 +1705,7 @@ class AttrWidget(ui_qt.QtWidgets.QWidget):
         if not is_checked:
             module_name = self.module.get_name()
             if not module_name:
-                module_name = self.module.get_module_class_name(remove_module_prefix=True)
+                module_name = self.module.get_display_name()
             message_box = ui_qt.QtWidgets.QMessageBox(self)
             message_box.setWindowTitle(f'Delete CodeData for "{str(module_name)}"?')
             _message = f'Are you sure you want to deactivate the CodeData for "{str(module_name)}"?\n'
@@ -1888,7 +1888,7 @@ class AttrWidget(ui_qt.QtWidgets.QWidget):
         """
         module_name = self.module.get_name()
         if not module_name:
-            module_name = self.module.get_module_class_name(remove_module_prefix=True)
+            module_name = self.module.get_display_name()
         _message = f'Editing Raw Dictionary Data for "{attr}" found in "{module_name}"'
         if dict_editor_tooltip:
             _message = f"{_message}\n{dict_editor_tooltip}"
@@ -1922,7 +1922,7 @@ class AttrWidget(ui_qt.QtWidgets.QWidget):
 
         module_name = self.module.get_name()
         if not module_name:
-            module_name = self.module.get_module_class_name(remove_module_prefix=True)
+            module_name = self.module.get_display_name()
         _message = f'Editing Python CodeData found in "{module_name}"'
         param_win = ui_input_window_text.InputWindowText(
             parent=self,

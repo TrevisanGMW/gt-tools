@@ -72,8 +72,8 @@ def get_module_attr_widgets(module):
         return tools_rig_attr_widget.AttrWidgetModuleBipedLeg
     if isinstance(module, tools_rig_modules.RigModules.Biped.ModuleBipedFingers):
         return tools_rig_attr_widget.AttrWidgetModuleBipedFinger
-    if isinstance(module, tools_rig_modules.RigModules.Biped.ModuleMetaHumanFace):
-        return tools_rig_attr_widget.AttrWidgetModuleMetaHumanFace
+    if isinstance(module, tools_rig_modules.RigModules.Biped.ModuleFaceMetaHuman):
+        return tools_rig_attr_widget.AttrWidgetModuleFaceMetaHuman
     if isinstance(module, tools_rig_modules.RigModules.Biped.ModuleAnimMassReferences):
         return tools_rig_attr_widget.AttrWidgetModuleAnimMassReferences
     if isinstance(module, tools_rig_modules.RigModules.General.ModuleChain):
@@ -111,6 +111,8 @@ def get_module_attr_widgets(module):
         return tools_rig_attr_widget.AttrWidgetModuleImportFile
     if isinstance(module, tools_rig_modules.RigModules.Utils.ModuleSkinWeights):
         return tools_rig_attr_widget.AttrWidgetModuleSkinWeights
+    if isinstance(module, tools_rig_modules.RigModules.Utils.ModuleBlendShapes):
+        return tools_rig_attr_widget.AttrWidgetModuleBlendShapes
     if isinstance(module, tools_rig_modules.RigModules.Utils.ModuleNGSkinWeights):
         return tools_rig_attr_widget.AttrWidgetModuleNGSkinWeights
     if isinstance(module, tools_rig_modules.RigModules.Utils.ModuleExportSkeletalMesh):
@@ -476,7 +478,7 @@ class RiggerController:
             if isinstance(module_name, list):
                 for unique_mod in module_name:
                     module_list = RigModules.get_unique_modules_dict().get(unique_mod)
-                    formatted_name = " ".join(core_str.camel_case_split(unique_mod))
+                    formatted_name = module_list[0].get_display_name(remove_side=True)
                     action_mod = ui_qt.QtLib.QtGui.QAction(formatted_name, icon=ui_qt.QtGui.QIcon(module_list[0].icon))
                     item_func = partial(
                         self.add_module_to_project_from_list, module_name=formatted_name, module_list=module_list
@@ -784,8 +786,7 @@ class RiggerController:
         question_icon = ui_qt.QtGui.QIcon(module_list[0].icon)
         message_box.setIconPixmap(question_icon.pixmap(64, 64))
         for mod in module_list:
-            formatted_name = core_str.remove_prefix(input_string=str(mod.__name__), prefix="Module")
-            formatted_name = " ".join(core_str.camel_case_split(formatted_name))
+            formatted_name = mod.get_display_name()
             message_box.addButton(formatted_name, ui_qt.QtLib.ButtonRoles.ActionRole)
         result = message_box.exec_()
         self.add_module_to_project(module=module_list[result])

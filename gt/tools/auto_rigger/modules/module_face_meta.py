@@ -1,5 +1,5 @@
 """
-Auto Rigger MetaHuman Face Module
+Auto Rigger Face MetaHuman Module
 """
 
 import gt.tools.auto_rigger.rig_framework as tools_rig_frm
@@ -16,14 +16,15 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 
-class ModuleMetaHumanFace(tools_rig_frm.ModuleGeneric):
+class ModuleFaceMetaHuman(tools_rig_frm.ModuleGeneric):
     __version__ = "1.0.0"
-    icon = ui_res_lib.Icon.rigger_module_facial_mh
+    icon = ui_res_lib.Icon.rigger_module_face_mh
+    display_name = "Face MetaHuman"
     allow_parenting = True
 
     def __init__(self, name="Face MH", prefix=None, suffix=None):
         """
-        Initialize a MetaHuman Face module.
+        Initialize a Face MetaHuman module.
 
         Args:
             name (str): Module name.
@@ -154,13 +155,13 @@ if __name__ == "__main__":
     importlib.reload(core_cnstr)
     importlib.reload(core_rigging)
 
-    a_face = ModuleMetaHumanFace()
+    a_face = ModuleFaceMetaHuman()
 
     a_head = mod_head.ModuleHead()
     head_uuid = a_head.head_proxy.get_uuid()
     a_face.set_parent_uuid(head_uuid)
     a_face.set_file_path(
-        file_path=r"R:\Rubicon\Plugins\GameFeatures\Game\Character\Common\Human\Bodies\Male\Rig\face_rig\face_rig_a.ma"
+        file_path=r"...\face_rig\face_rig_a.ma"
     )
     a_head.set_jaw_build_status(False)
     a_head.set_eyes_build_status(False)
