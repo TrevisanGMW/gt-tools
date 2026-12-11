@@ -451,7 +451,7 @@ class AnnotationSetupDialog(QtWidgets.QDialog):
         self.profile_name.setMaxLength(model.PROFILE_NAME_LENGTH)
         self.profile_name.setPlaceholderText(model.DEFAULT_PROFILE_NAME)
         self.profile_name.setToolTip(
-            "Describe what this custom calibration is for, e.g. 'Vending machine idles'.\n"
+            "Describe what this custom calibration is for, e.g. 'seated idles'.\n"
             "The name is saved with the profile and printed when Auto Annotate runs."
         )
         profile_form.addRow("Profile name", self.profile_name)
@@ -488,7 +488,7 @@ class AnnotationSetupDialog(QtWidgets.QDialog):
         self.pose_field.setToolTip(
             "Where each training range gets its pose label.\n"
             "This does not limit training to one pose: every labeled range you add becomes a cue.\n"
-            "Range names uses the range name (e.g. vending_machine) and appends it to detected range names.\n"
+            "Range names uses the range name (e.g. seated_pose) and appends it to detected range names.\n"
             "A schema field uses that field's populated values and writes them back when detected."
         )
         form.addRow("Pose label comes from", self.pose_field)

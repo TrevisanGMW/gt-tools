@@ -204,6 +204,25 @@ class TestTaskValidationPythonScript(unittest.TestCase):
         self.assertTrue(self.create_task("def broken(:").validate(self.project).errors)
         self.assertEqual([], self.create_task("validation.info('ok')").validate(self.project).errors)
 
+    def test_extension_filter_excludes_reports_from_source_discovery(self):
+        """Discovers every file by default and only the requested formats when configured."""
+        usd_path = os.path.join(self.temp_dir.name, "clip.USD")
+        report_path = os.path.join(self.temp_dir.name, "report.json")
+        for path in (usd_path, report_path):
+            with open(path, "w", encoding="utf-8"):
+                pass
+        task = self.create_task("", source_path=self.temp_dir.name)
+        self.assertCountEqual([self.input_path, usd_path, report_path], task.discover_source_files(self.project))
+        task.settings["extensions"] = ["usd", ".usda", ".usdc"]
+        self.assertEqual([usd_path], task.discover_source_files(self.project))
+
+    def test_extension_filter_bypasses_scene_load_for_incoming_files(self):
+        """Passes excluded incoming files through without opening a scene or running the script."""
+        task = self.create_task("raise RuntimeError('unexpected')", load_scene=True, extensions=[".usd"])
+        with self.assertRaises(task_base.TaskSkip) as skipped:
+            self.execute(task)
+        self.assertEqual(self.input_path, skipped.exception.work_item.current_path)
+
     def test_validate_reports_missing_external_file(self):
         """Requires the external script to exist."""
         task = self.create_task("", script_mode="External File", script_path=os.path.join(self.temp_dir.name, "x.py"))

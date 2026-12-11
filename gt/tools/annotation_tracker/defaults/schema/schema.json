@@ -84,7 +84,7 @@
           "label": "State",
           "options": ["none", "idle", "activity", "enter", "exit", "walk", "jog", "run", "sprint"],
           "required": true,
-          "description": "The primary motion state. Use activity for a deliberate non-locomotion action, such as operating a vending machine. Use idle for waiting, and interaction fields for the details of an action."
+          "description": "The primary motion state. Use activity for a deliberate non-locomotion action, such as pressing a button. Use idle for waiting, and interaction fields for the details of an action."
         },
         {
           "type": "enum",

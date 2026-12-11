@@ -236,6 +236,23 @@ class TestTrackerRunState(unittest.TestCase):
         state = self.scheduler._build_worker_run_state(self.final_job, self.final_job.tasks[0])
         self.assertTrue(state["validation_failed"])
 
+    def test_validation_totals_survive_replayed_events_and_successive_finalizers(self):
+        """Counts shared preflight work, independent workers and finalizer outcomes once."""
+        self.scheduler.run_seed["validation_counts"] = {"preflight": {"passed": 1}}
+        for job in self.regular:
+            counts = {"preflight": {"passed": 1}, job.id: {"failed": 1, "warning": 2}}
+            event = {"event": "run_state", "state": dict(job.runtime_state, validation_counts=counts)}
+            job.apply_event(event)
+            job.apply_event(event)
+        state = self.scheduler._build_worker_run_state(self.final_job, self.final_job.tasks[0])
+        self.assertEqual({"passed": 1, "failed": 2, "warning": 4}, run_state.total_validation_counts(state))
+        project = types.SimpleNamespace()
+        final_state = run_state.initialize(project, "example", seed=state)
+        run_state.record_validation(project, True)
+        self.final_job.apply_event({"event": "run_state", "state": final_state})
+        state = self.scheduler._build_worker_run_state(self.final_job, self.final_job.tasks[0])
+        self.assertEqual({"passed": 2, "failed": 2, "warning": 4}, run_state.total_validation_counts(state))
+
     def test_missing_worker_results_and_skipped_items_block(self):
         """Does not interpret successful exit alone as confirmed complete work."""
         self.regular[1].runtime_state = None
@@ -244,6 +261,45 @@ class TestTrackerRunState(unittest.TestCase):
         self.regular[0].tasks[0].skipped_items = 1
         state = self.scheduler._build_worker_run_state(self.final_job, self.final_job.tasks[0])
         self.assertTrue(state["tasks_incomplete"])
+
+    def test_run_once_validations_reach_report_without_regular_jobs(self):
+        """Carries validation outcomes between run-once workers that discover their own inputs."""
+        from gt.tools.batch_processor.tasks import task_report
+
+        project = batch_processor_model.BatchProcessorModel()
+        report = task_report.TaskSceneReport(settings={"report_metrics": ["validation"]})
+        project.tasks = [
+            task_validation.TaskValidationFileIntegrity(),
+            task_validation.TaskValidationMayaScene(),
+            report,
+        ]
+        definitions = [{"id": task.id, "name": task.display_name, "number": index}
+                       for index, task in enumerate(project.tasks, 1)]
+        job = tracker_model.TrackerJob("final", 1, "", definitions, is_finalization=True)
+        self.regular.clear()
+        for final_task, outcomes in zip(job.tasks, [("passed", "warning"), ("warning",)]):
+            seed = self.scheduler._build_worker_run_state(job, final_task)
+            state = run_state.initialize(project, "sample-run", seed=seed)
+            for outcome in outcomes:
+                run_state.record_validation(project, True, outcome)
+            run_state.record_task(project, project.get_task(final_task.id), "succeeded")
+            job.apply_event({"event": "run_state", "state": state})
+            final_task.status = tracker_constants.Status.COMPLETED
+
+        seed = self.scheduler._build_worker_run_state(job, job.tasks[-1])
+        run_state.initialize(project, "sample-run", seed=seed)
+        environment = run_state.get_environment_variables(project, report)
+        self.assertEqual("1", environment["batch-status-known"])
+        self.assertEqual("1", environment["batch-validation-passed"])
+        self.assertEqual("Passed | Passed: 1 | Failed: 0 | Warnings: 2",
+                         report.build_report_data([], project)["totals"][0]["text"])
+
+    def test_run_once_without_any_state_is_unknown(self):
+        """Keeps results unknown when neither the launcher nor a worker supplied state."""
+        self.regular.clear()
+        self.scheduler.run_seed = None
+        seed = self.scheduler._build_worker_run_state(self.final_job, self.final_job.tasks[0])
+        self.assertFalse(seed["known"])
 
     def test_successful_retry_retains_failure(self):
         """A retry cannot erase an earlier failed project result."""
@@ -289,6 +345,7 @@ class TestTrackerRunState(unittest.TestCase):
                 project_file="unused.batch", source_file="", final_task_id=final.id,
                 task_id=[], job_id="final", event_file=event_file, worker_id="3", total_jobs="2",
                 log_file="", task_time_log_file="", hold_open_seconds=0,
+                custom_variables_file="",
                 flag_running_tasks=False, flag_skipped_tasks=False,
             )
             with mock.patch.dict(os.environ, {run_state.WORKER_STATE_VARIABLE: json.dumps(seed)}), \

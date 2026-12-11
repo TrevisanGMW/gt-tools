@@ -500,16 +500,6 @@ if __name__ == "__main__":
     pass
     build_gui_fbx_exporter()
 
-    # # Export Model
-    # temp_file = 'C:\\Users\\guilherme.trevisan\\Desktop\\model.fbx'
-    # response = _export_fbx(temp_file, export_baked_animation=False)
-    # print(str(response))
-
-    # # Export Animation
-    # temp_file = 'C:\\Users\\guilherme.trevisan\\Desktop\\animation.fbx'
-    # response = _export_fbx(temp_file, export_baked_animation=True)
-    # print(str(response))
-
     # output = _export_fbx_file_dialog()
     # print(output)
 

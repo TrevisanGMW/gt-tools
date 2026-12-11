@@ -469,6 +469,7 @@ class TaskValidationPythonScript(task_base.BatchTask):
         """
         return {
             "source_path": "{previous-task-path}",
+            "extensions": [],
             "target_path": self.default_target_path_template,
             "script_mode": SCRIPT_MODE_INLINE,
             "script_text": "",
@@ -491,6 +492,20 @@ class TaskValidationPythonScript(task_base.BatchTask):
             "segment_name": "",
             "segment_color": "blue_light_sky",
         }
+
+    def discover_source_files(self, project, task_index=None):
+        """Finds the files selected for Python validation.
+
+        Args:
+            project (BatchProcessorModel): Project containing this task.
+            task_index (int, optional): Task index used to resolve the source path.
+
+        Returns:
+            list: Source paths matching the configured extensions.
+        """
+        files = super().discover_source_files(project, task_index=task_index)
+        extensions = self.settings.get("extensions")
+        return [path for path in files if task_base.has_supported_extension(path, extensions)]
 
     def get_script_mode(self):
         """Gets the active script mode.
@@ -666,9 +681,12 @@ class TaskValidationPythonScript(task_base.BatchTask):
             WorkItem: Original work item.
 
         Raises:
-            TaskSkip: The script asked to skip this file.
+            TaskSkip: The extension filter or script excluded this file.
             RuntimeError: The script crashed or reported issues and the task is set to fail.
         """
+        if not task_base.has_supported_extension(work_item.current_path, self.settings.get("extensions")):
+            message = f"Extension excluded from validation: {work_item.current_path}"
+            raise task_base.TaskSkip(message, work_item=work_item)
         if self.settings.get("load_scene", True):
             task_utils.load_source_scene(
                 work_item.current_path,
@@ -681,7 +699,7 @@ class TaskValidationPythonScript(task_base.BatchTask):
         self.print_report_summary(os.path.basename(work_item.current_path), reporter)
         if reporter.skip_reason:
             raise task_base.TaskSkip(reporter.skip_reason)
-        run_state.record_validation(project, not has_issues)
+        run_state.record_validation(project, not has_issues, outcome=report["status"])
         entry = {"source": work_item.current_path}
         entry.update(report)
         task_validation.write_task_validation_log(

@@ -325,7 +325,7 @@ class TestAutoAnnotation(unittest.TestCase):
         lean = {"speed": 0.0, "pelvis_height": 1.0, "torso_pitch": 20.0}
         neutral = dict(lean, torso_pitch=0.0)
         example = dict(
-            model.summarize_example([lean] * 20), threshold=0.1, minimum_frames=10, suffix="wall lean"
+            model.summarize_example([lean] * 20), threshold=0.1, minimum_frames=10, suffix="tilted stance"
         )
         profile = model.normalize_profile({
             "profile_version": model.PROFILE_VERSION, "pose_cues": ["torso_pitch"],
@@ -337,7 +337,7 @@ class TestAutoAnnotation(unittest.TestCase):
         }
         ranges = motion.generate_ranges(analysis, [(1, 49)], self.schema, profile, rules.RANGE_NAME_FIELD)
         self.assertEqual(
-            [("idle", 1, 29), ("idle_wall lean", 30, 49)],
+            [("idle", 1, 29), ("idle_tilted stance", 30, 49)],
             [(item["name"], item["start"], item["end"]) for item in ranges],
         )
         self.assertEqual("idle", ranges[1]["custom_data"]["state"])
@@ -345,17 +345,17 @@ class TestAutoAnnotation(unittest.TestCase):
 
     def test_training_can_use_named_activities_or_schema_fields(self):
         """Checks named ranges add custom examples and state is measured independently."""
-        item = {"name": "wall lean", "custom_data": {"stance": "stand", "state": "idle"}}
+        item = {"name": "tilted stance", "custom_data": {"stance": "stand", "state": "idle"}}
         field = model.get_schema_fields(self.schema, "frame_range")["stance"]
-        self.assertEqual(("wall lean", "idle"), model.get_training_labels(item, rules.RANGE_NAME_FIELD))
+        self.assertEqual(("tilted stance", "idle"), model.get_training_labels(item, rules.RANGE_NAME_FIELD))
         self.assertEqual(("stand", "idle"), model.get_training_labels(item, "stance", field))
         self.assertEqual(("", "walk"), model.get_training_labels({"name": "walk"}, rules.RANGE_NAME_FIELD))
-        generated = {"name": "activity_wall lean", "custom_data": {"state": "activity"}}
-        self.assertEqual(("wall lean", ""), model.get_training_labels(generated, rules.RANGE_NAME_FIELD))
+        generated = {"name": "activity_tilted stance", "custom_data": {"state": "activity"}}
+        self.assertEqual(("tilted stance", ""), model.get_training_labels(generated, rules.RANGE_NAME_FIELD))
 
     def test_trained_activity_assigns_state_on_stationary_frames(self):
         """Checks a trained activity is distinguished from idle and preserves travel."""
-        item = {"name": "vending machine", "custom_data": {"state": "activity"}}
+        item = {"name": "button press", "custom_data": {"state": "activity"}}
         activity = {"speed": 0.0, "torso_pitch": 20.0, "pelvis_height": 1.0}
         neutral = dict(activity, torso_pitch=0.0)
         travel = dict(activity, speed=1.0)
@@ -365,13 +365,13 @@ class TestAutoAnnotation(unittest.TestCase):
         profile = model.merge_profile_examples(
             {"profile_version": model.PROFILE_VERSION, "pose_cues": ["torso_pitch"],
              "rules": {"transition_mode": "off"}},
-            {"vending machine": [example]},
+            {"button press": [example]},
         )
         self.assertTrue(model.is_activity_example(item))
-        self.assertEqual(("vending machine", ""), model.get_training_labels(item, "stance"))
+        self.assertEqual(("button press", ""), model.get_training_labels(item, "stance"))
         spans = motion.generate_ranges(analysis, [(1, 60)], self.schema, profile, rules.RANGE_NAME_FIELD)
         self.assertEqual(["walk", "activity", "idle"], [row["custom_data"]["state"] for row in spans])
-        self.assertEqual("activity_vending machine", spans[1]["name"])
+        self.assertEqual("activity_button press", spans[1]["name"])
         baseline = motion.generate_ranges(analysis, [(1, 60)], self.schema, {}, rules.RANGE_NAME_FIELD)
         self.assertEqual(["walk", "enter", "idle"], [row["custom_data"]["state"] for row in baseline])
 
@@ -487,7 +487,7 @@ class TestAutoAnnotation(unittest.TestCase):
         """Builds a two-range payload and fake images for request-splitting tests."""
         ranges = [
             {"start": 1, "end": 20, "locked": False, "name": "idle", "custom_data": {"state": "idle"}},
-            {"start": 21, "end": 40, "locked": False, "name": "vending_machine", "custom_data": {"state": "activity"}},
+            {"start": 21, "end": 40, "locked": False, "name": "button_press", "custom_data": {"state": "activity"}},
         ]
         images = [(10, "image/png", "", "range_1 frames 1-20"), (30, "image/png", "", "range_2 frames 21-40")]
         settings = dict(model.DEFAULT_SETTINGS, vlm_mode="auto", vlm_local_auto_load=False)
@@ -509,7 +509,7 @@ class TestAutoAnnotation(unittest.TestCase):
         self.assertEqual(4, len(calls))
         range_two = next(call for call in calls if '"range_2"' in call[0])
         self.assertEqual([images[1]], range_two[1])
-        self.assertIn('"range_name": "vending_machine"', range_two[0])
+        self.assertIn('"range_name": "button_press"', range_two[0])
         self.assertIn('"previous_range": {"name": "idle"', range_two[0])
 
     def test_vlm_keeps_good_replies_when_one_request_fails(self):
@@ -761,7 +761,7 @@ class TestAutoAnnotation(unittest.TestCase):
         context_prompt, context_images = prompts[-1]
         self.assertEqual([], context_images)
         self.assertIn("Timeline", context_prompt)
-        self.assertIn("vending_machine", context_prompt)
+        self.assertIn("button_press", context_prompt)
         self.assertIn("stance=crouch", context_prompt)
         self.assertEqual("The character crouches.", payload["file_data"]["context"])
         self.assertEqual(2, result["applied"])
@@ -882,9 +882,9 @@ class TestAutoAnnotation(unittest.TestCase):
 
     def test_describe_profile_names_the_active_profile(self):
         """Checks the run summary tells built-in and custom profiles apart."""
-        profile = {"name": "Vending", "poses": {"vending_machine": [{"sample_count": 3, "features": {}}]}}
+        profile = {"name": "Example", "poses": {"button_press": [{"sample_count": 3, "features": {}}]}}
         self.assertIn("Built-in", model.describe_profile(profile, False))
-        self.assertIn("'Vending'", model.describe_profile(profile, True))
+        self.assertIn("'Example'", model.describe_profile(profile, True))
 
     def test_vlm_accepts_only_supported_empty_unlocked_fields(self):
         """Checks model output cannot replace manual values or locked data."""

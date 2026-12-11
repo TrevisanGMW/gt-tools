@@ -818,7 +818,8 @@ class TaskValidationAnimation(task_base.BatchTask):
         sys.stdout.flush()
         status = report.get("status")
         has_issues = status != checks_base.STATUS_PASSED
-        run_state.record_validation(project, status != checks_base.STATUS_FAILED)
+        outcome = "warning" if status == checks_base.STATUS_WARNING else None
+        run_state.record_validation(project, status != checks_base.STATUS_FAILED, outcome=outcome)
         task_validation.write_task_validation_log(
             task=self,
             step_output_dir=step_output_dir,

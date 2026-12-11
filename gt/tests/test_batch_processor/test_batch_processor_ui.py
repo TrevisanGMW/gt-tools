@@ -163,6 +163,37 @@ class TestBatchProcessorUi(unittest.TestCase):
         self.assertEqual(load_mode_position.y(), skip_position.y())
         self.assertEqual(detail_position.x(), report_name_position.x())
 
+    def test_report_variables_and_validation_fields_persist(self):
+        """Configures repeated variable rows and individual validation fields through Qt."""
+        task = task_report.TaskSceneReport()
+        self.model.set_custom_environment_variables({"sample-field": {"value": "1", "query": True}})
+        widget = attr_widget_report.AttrWidgetSceneReportTask(task=task, project=self.model)
+        self.addCleanup(widget.close)
+        widget.show_add_report_item_menu()
+        actions = {action.text(): action for action in widget.add_report_item_menu.actions()}
+        widget.add_report_item_menu.hide()
+        actions["Validation"].trigger()
+        actions["Environment Variable"].trigger()
+        actions["Environment Variable"].trigger()
+        last_row = widget.report_items_layout.itemAt(widget.report_items_layout.count() - 1).widget()
+        picker = last_row.findChild(ui_qt.QtWidgets.QComboBox)
+        self.assertGreaterEqual(picker.findText("{sample-field}"), 0)
+        picker.setCurrentText("{sample-field}")
+        title = next(field for field in last_row.findChildren(ui_qt.QtWidgets.QLineEdit)
+                     if field.accessibleName() == "Report title")
+        title.setText("Sample Field:")
+        last_row.findChild(ui_qt.QtWidgets.QCheckBox).click()
+        fields = widget.report_item_rows["validation"]["widget"].findChildren(ui_qt.QtWidgets.QCheckBox)
+        next(field for field in fields if field.text() == "Failed").click()
+        restored = task_report.TaskSceneReport.from_dict(task.to_dict())
+        self.assertEqual(2, len(restored.get_variable_items()))
+        self.assertEqual(1, len(restored.get_variable_items(enabled_only=True)))
+        self.assertEqual({"variable": "{sample-field}", "title": "Sample Field:", "enabled": False},
+                         restored.get_variable_items()[1])
+        self.assertEqual(["state", "passed", "warning"], restored.get_validation_fields())
+        last_row.findChild(ui_qt.QtWidgets.QPushButton).click()
+        self.assertEqual(1, len(task.get_variable_items()))
+
     @unittest.skipIf(ui_qt.QtTest is None, "PySide QtTest module is unavailable.")
     def test_task_rename_does_not_replace_widget_during_focus_change(self):
         """Ensures task-name focus loss updates the tree without deleting its widget."""

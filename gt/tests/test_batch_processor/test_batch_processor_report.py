@@ -45,6 +45,83 @@ class TestBatchProcessorReport(unittest.TestCase):
         result = tasks.get_task_class(constants.TaskType.SCENE_REPORT)
         self.assertEqual(expected, result)
 
+    def test_variable_only_report_captures_item_values_and_warns_for_missing_data(self):
+        """Writes distinct totals and file details with real runtime variable resolution."""
+        from gt.tools.batch_processor.batch_processor_item_context import execute_work_item
+
+        project = batch_processor_model.BatchProcessorModel()
+        project.tasks = [self.task]
+        project.set_custom_environment_variables({"sample-field": {"value": "3.1"}})
+        self.task.settings.update({
+            "report_metrics": [], "report_file_name": "results", "report_notes": "",
+            "report_detail_mode": task_report.REPORT_DETAIL_LIST_AND_TOTAL,
+            "report_variables": [
+                {"variable": "{sample-field}", "title": "Sample Field:"},
+                {"variable": "input-file", "title": "Source"},
+                {"variable": "missing", "title": "Missing"},
+                {"variable": "unused", "enabled": False},
+            ],
+        })
+        self.assertFalse(self.task.requires_scene_load())
+        self.assertFalse(self.task.validate(project).warnings)
+        warnings = []
+        for name in ("walk", "run"):
+            item = task_base.WorkItem(source_path=f"{name}.ma")
+            execute_work_item(self.task, item, project, self.temp_dir, {"report_warning": warnings.append})
+        with open(os.path.join(self.temp_dir, "results.txt"), encoding="utf-8") as report:
+            text = report.read()
+        self.assertIn("Sample Field : 3.1", text.splitlines())
+        self.assertNotIn("::", text)
+        self.assertIn("Source       : run, walk", text.splitlines())
+        self.assertIn("    Source: walk", text)
+        self.assertIn("    Missing: Unavailable", text)
+        self.assertNotIn("unused", text)
+        self.assertNotIn("No report items selected", text)
+        self.assertEqual(2, len(warnings))
+        self.assertTrue(all("{missing}" in message for message in warnings))
+
+    def test_validation_line_respects_each_independent_switch(self):
+        """Shows cumulative validation outcomes once, including zero and unrun states."""
+        project = batch_processor_model.BatchProcessorModel()
+        self.task.settings.update(report_metrics=["validation"], report_notes="")
+        run_state.initialize(project, "example")
+        summary = self.task.build_report_data([], project)["totals"][0]["text"]
+        self.assertEqual("Not run | Passed: 0 | Failed: 0 | Warnings: 0", summary)
+        for passed, outcome in [(True, "passed"), (True, "warning"), (False, "failed")]:
+            run_state.record_validation(project, passed, outcome=outcome)
+        self.assertEqual("Failed | Passed: 1 | Failed: 1 | Warnings: 1",
+                         self.task.build_report_data([], project)["totals"][0]["text"])
+        self.task.settings["report_item_settings"] = {"validation": {"state": False, "failed": False}}
+        self.assertEqual("Passed: 1 | Warnings: 1", self.task.build_report_data([], project)["totals"][0]["text"])
+        self.task.settings["report_item_settings"]["validation"].update(passed=False, warning=False)
+        self.assertEqual([], self.task.build_report_data([], project)["totals"])
+
+    def test_empty_variable_is_unavailable_but_zero_and_false_are_values(self):
+        """Keeps valid falsy query results and emits one warning per missing key per file."""
+        self.task.settings.update(report_metrics=[], report_variables=[
+            {"variable": "{zero}"}, {"variable": "flag"}, {"variable": "empty"},
+            {"variable": "empty", "title": "Second title"}, {"variable": "disabled", "enabled": False},
+        ])
+        project = mock.Mock()
+        project.get_environment_variables.return_value = {"zero": 0, "flag": False, "empty": ""}
+        entry = self.task.collect_entry("walk.ma", project=project)
+        self.assertEqual({"zero": "0", "flag": "False", "empty": "Unavailable"}, entry["environment"])
+        self.assertEqual(1, len(entry["warnings"]))
+        project.get_environment_variables.assert_called_once_with(task=self.task, include_braces=False)
+
+    def test_workers_share_preflight_validation_without_counting_it_twice(self):
+        """Merges report parts across workers while retaining their common validation history."""
+        project = batch_processor_model.BatchProcessorModel()
+        self.task.settings.update(report_metrics=["validation"], report_notes="", report_file_name="results")
+        seed = run_state.initialize(project, "example")
+        run_state.record_validation(project, True)
+        for name, outcome in [("first", "passed"), ("second", "warning")]:
+            run_state.initialize(project, "example", scope="worker", seed=seed)
+            run_state.record_validation(project, True, outcome)
+            self.task.execute(task_base.WorkItem(source_path=name), project, self.temp_dir, {"run_id": "example"})
+        with open(os.path.join(self.temp_dir, "results.txt"), encoding="utf-8") as report:
+            self.assertIn("Validation : Passed | Passed: 2 | Failed: 0 | Warnings: 1", report.read())
+
     def test_report_task_default_settings(self):
         expected = {
             "source_mode": task_base.SOURCE_MODE_PATH,
@@ -112,7 +189,7 @@ class TestBatchProcessorReport(unittest.TestCase):
 
         report_lines = task_report.build_report_lines(self.task.build_report_data(entries))
 
-        self.assertIn("Total Frames: 12", report_lines)
+        self.assertIn("Total Frames : 12", report_lines)
         self.assertNotIn("Files", [line.strip() for line in report_lines if line.strip() == "Files"])
 
     def test_build_report_lines_formats_timestamp_readably_by_default(self):
@@ -216,7 +293,7 @@ class TestBatchProcessorReport(unittest.TestCase):
 
         report_lines = task_report.build_report_lines(self.task.build_report_data(entries))
 
-        self.assertIn("Total Duration: 00:55:31.433", report_lines)
+        self.assertIn("Total Duration : 00:55:31.433", report_lines)
         self.assertIn("    Duration: 00:55:31.433", report_lines)
 
     def test_report_item_list_defaults_to_selected_metrics_for_legacy_tasks(self):
@@ -356,7 +433,7 @@ class TestBatchProcessorReport(unittest.TestCase):
         self.assertEqual(first_path, second_path)
         with open(second_path, "r", encoding="utf-8") as report_file:
             report_text = report_file.read()
-        self.assertIn("Total File Size: 2.00 KB", report_text)
+        self.assertIn("Total File Size : 2.00 KB", report_text)
 
     def test_parts_from_parallel_workers_merge_into_one_report(self):
         self.task.settings["report_metrics"] = ["file_size"]
@@ -376,7 +453,7 @@ class TestBatchProcessorReport(unittest.TestCase):
         with open(report_path, "r", encoding="utf-8") as report_file:
             report_text = report_file.read()
         self.assertIn("Files: 2", report_text)
-        self.assertIn("Total File Size: 3.00 KB", report_text)
+        self.assertIn("Total File Size : 3.00 KB", report_text)
 
     def test_reprocessing_a_file_replaces_its_part(self):
         parts_dir = os.path.join(self.temp_dir, "report_parts")

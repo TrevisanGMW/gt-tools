@@ -329,6 +329,15 @@ class SingleInstanceBatchRunner:
         """
         self.tracker.record_message("[OPERATION] - ({0}) - {1}".format(task.task_type, task.display_name))
 
+    def _report_task_warning(self, message):
+        """Records a nonfatal runtime warning in the single-instance tracker.
+
+        Args:
+            message (str): Warning reported by the active task.
+        """
+        self.tracker.record_warning()
+        self.tracker.record_message(f"[WARNING] {message}")
+
     def _run_task(self, project, task, work_items, step_output_dir):
         """Runs one task for all work items.
 
@@ -351,6 +360,7 @@ class SingleInstanceBatchRunner:
                 "work_items": list(work_items),
                 "run_id": self.run_id,
                 "report_message": self.tracker.record_message,
+                "report_warning": self._report_task_warning,
             }
             self.tracker.record_message(
                 "[INFO] - ({0}) - Processing aggregate task with {1} incoming file(s).".format(
@@ -391,6 +401,7 @@ class SingleInstanceBatchRunner:
                 "cleanup_report_parts": True,
                 "defer_kimodo_coordination_cleanup": True,
                 "report_message": self.tracker.record_message,
+                "report_warning": self._report_task_warning,
             }
             self.tracker.record_message(
                 "[INFO] - ({0}) - Processing {1}/{2}: {3}".format(

@@ -6,9 +6,11 @@ recorded even when later work or a retry succeeds.
 """
 
 import json
+import uuid
 
 
 WORKER_STATE_VARIABLE = "GT_BATCH_RUN_STATE"
+VALIDATION_OUTCOMES = ("passed", "failed", "warning")
 ENVIRONMENT_KEYS = (
     "batch-status-known", "batch-run-scope", "batch-run-id",
     "batch-tasks-failed", "batch-tasks-incomplete", "batch-validation-failed",
@@ -31,6 +33,7 @@ def new_state(run_id="", scope="worker"):
         "known": True, "run_id": run_id, "scope": scope,
         "tasks_failed": False, "tasks_incomplete": False,
         "validation_failed": False, "validation_checked": False,
+        "validation_counts": {},
         "completed_task_ids": [], "skipped_task_ids": [],
     }
 
@@ -51,6 +54,16 @@ def merge_states(states, run_id="", scope="worker"):
         if not isinstance(state, dict) or state.get("known") is not True:
             merged["known"] = False
             continue
+        # A worker repeatedly publishes cumulative snapshots, including its seed.
+        # Only independent producers add together. Replayed snapshots overlap.
+        counts = state.get("validation_counts", None if state.get("validation_checked") else {})
+        if counts is None:
+            merged["validation_counts"] = None
+        elif merged["validation_counts"] is not None:
+            for producer, outcomes in counts.items():
+                previous = merged["validation_counts"].setdefault(producer, {})
+                for outcome, count in outcomes.items():
+                    previous[outcome] = max(previous.get(outcome, 0), count)
         for key in ("tasks_failed", "tasks_incomplete", "validation_failed", "validation_checked"):
             merged[key] = merged[key] or state.get(key) is True
         merged["completed_task_ids"] = sorted(set(merged["completed_task_ids"]) |
@@ -82,6 +95,13 @@ def decode_state(value):
         if not isinstance(skipped, list) or any(not isinstance(value, str) for value in skipped):
             return None
         state["skipped_task_ids"] = skipped
+        counts = state.get("validation_counts")
+        if counts is not None and (not isinstance(counts, dict) or any(
+                not isinstance(outcomes, dict) or any(
+                    outcome not in VALIDATION_OUTCOMES or type(count) is not int or count < 0
+                    for outcome, count in outcomes.items()
+                ) for outcomes in counts.values())):
+            return None
         if state.get("scope") not in ("project", "worker") or not isinstance(state.get("run_id"), str):
             return None
         return state
@@ -103,6 +123,7 @@ def initialize(project, run_id, scope="project", seed=None):
     """
     state = merge_states([seed], run_id, scope) if seed is not None else new_state(run_id, scope)
     project._batch_run_state = state
+    project._validation_count_producer = uuid.uuid4().hex
     return state
 
 
@@ -130,17 +151,36 @@ def record_task(project, task, status):
             state["validation_failed"] = True
 
 
-def record_validation(project, passed):
+def record_validation(project, passed, outcome=None):
     """Records validation independently of the task's failure policy.
 
     Args:
         project (BatchProcessorModel): Owning project.
         passed (bool): Whether the actual checks completed without issues.
+        outcome (str, optional): Severity of this validation task's result for the input.
     """
     state = getattr(project, "_batch_run_state", None)
     if state is not None:
         state["validation_checked"] = True
         state["validation_failed"] = state["validation_failed"] or not passed
+        if state.get("validation_counts") is not None:
+            outcome = outcome or ("passed" if passed else "failed")
+            counts = state["validation_counts"].setdefault(project._validation_count_producer, {})
+            counts[outcome] = counts.get(outcome, 0) + 1
+
+
+def total_validation_counts(state):
+    """Totals independent validation results across workers and attempts.
+
+    Args:
+        state (dict): Merged run state.
+
+    Returns:
+        dict or None: Counts by severity, or None for legacy results without counts.
+    """
+    counts = state.get("validation_counts")
+    if counts is not None:
+        return {key: sum(values.get(key, 0) for values in counts.values()) for key in VALIDATION_OUTCOMES}
 
 
 def get_environment_variables(project, task=None):
