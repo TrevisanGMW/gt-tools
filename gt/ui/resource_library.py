@@ -402,6 +402,7 @@ class Icon:
     tool_render_calculator = get_icon_path(r"tool_render_calculator.svg")
     tool_startup_booster = get_icon_path(r"tool_startup_booster.svg")
     tool_startup_scripts = get_icon_path(r"tool_startup_scripts.svg")
+    tool_splash_manager = get_icon_path(r"tool_splash_manager.svg")
     tool_import_with_offset = get_icon_path(r"util_import_with_offset.svg")
     # Help
     tool_package_updater = get_icon_path(r"tool_check_for_updates.svg")
@@ -680,6 +681,7 @@ class Icon:
     ui_trash = get_icon_path(r"ui_trash.svg")
     ui_new = get_icon_path(r"ui_new.svg")
     ui_open = get_icon_path(r"ui_open.svg")
+    ui_refresh = get_icon_path(r"ui_refresh.svg")
     ui_relaunch_outside_maya = get_icon_path(r"ui_relaunch_outside_maya.svg")
     ui_maximize = get_icon_path(r"ui_maximize.svg")
     ui_window_minimize = get_icon_path(r"ui_window_minimize.svg")

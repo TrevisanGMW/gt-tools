@@ -6,6 +6,7 @@
 from gt.core.version import get_package_version
 import gt.ui.resource_library as ui_res_lib
 from gt.core.prefs import PackagePrefs
+from gt.tools.splash_manager.splash_manager_runtime import on_maya_startup
 from gt.ui.maya_menu import MayaMenu
 from gt.utils.dependency import is_auto_install_enabled
 import logging
@@ -53,6 +54,7 @@ def load_menu(*args):
     logger.debug(f"Args: {str(args)}")
     package_version = get_package_version() or "?.?.?"
 
+    on_maya_startup()
     menu = MayaMenu(MENU_NAME)
     # ------------------------------------ General / Tools ------------------------------------
     menu.add_sub_menu("General", icon=ui_res_lib.Icon.root_general, parent_to_root=True)
@@ -373,6 +375,12 @@ def load_menu(*args):
         command=IMPORT_TOOL + 'initialize_tool("render_calculator")',
         tooltip="Helps calculate how long it's going to take to render an image sequence.",
         icon=ui_res_lib.Icon.tool_render_calculator,
+    )
+    menu.add_menu_item(
+        label="Splash Manager",
+        command=IMPORT_TOOL + 'initialize_tool("splash_manager")',
+        tooltip="Choose and rotate startup artwork across Maya versions.",
+        icon=ui_res_lib.Icon.tool_splash_manager,
     )
     menu.add_menu_item(
         label="Startup Scripts",
