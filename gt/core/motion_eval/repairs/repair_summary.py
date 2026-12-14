@@ -63,6 +63,8 @@ def build_file_record(result, source_path, outcome, output_path="", reason="", f
         gain = score_after - score_before
     return {
         "source": str(source_path or ""),
+        "detected_template": result.get("detected_template") or "",
+        "evaluation_mode": (result.get("report") or {}).get("mode") or "",
         "name": os.path.basename(str(source_path or "")),
         "outcome": outcome,
         "reason": reason or result.get("reason", ""),
@@ -76,6 +78,11 @@ def build_file_record(result, source_path, outcome, output_path="", reason="", f
         "output": str(output_path or ""),
         "frame_range": list(frame_range or []),
         "attempts": list(result.get("attempts") or []),
+        "remaining_contacts": [
+            dict(event, check=entry["key"], report_only=bool(entry.get("report_only")))
+            for entry in (result.get("report") or {}).get("checks", [])
+            for event in entry.get("contact_events", [])
+        ],
         "skipped_checks": dict(result.get("skipped_checks") or {}),
         "steps": list(result.get("steps") or []),
         "profiles": list(result.get("profiles") or []),
@@ -169,6 +176,10 @@ def build_file_lines(record):
     """
     label = OUTCOME_LABELS.get(record.get("outcome"), record.get("outcome"))
     lines = [f"[{label}] {record.get('name')}  {format_score_change(record)}"]
+    if record.get("evaluation_mode") == "general":
+        lines.append("    General checks only. No skeleton mapped. Foot and support checks skipped.")
+    elif record.get("detected_template"):
+        lines.append(f"    Detected skeleton: {record['detected_template']}")
     rounds = record.get("profiles") or []
     if len(rounds) > 1 or record.get("timed_out"):
         text = ", ".join(f"{item['name']} {item.get('score_before')}->{item.get('score_after')}" for item in rounds)
@@ -179,6 +190,11 @@ def build_file_lines(record):
     for attempt in record.get("attempts") or []:
         if attempt.get("status") in ("rejected", "failed"):
             lines.append(f"    {attempt['status']}: {attempt['check']}: {attempt['label']} ({attempt.get('reason')})")
+    remaining = record.get("remaining_contacts") or []
+    if remaining:
+        examples = [f"{event['side']} {event['kind']} {event['frames'][0]}-{event['frames'][1]}"
+                    for event in remaining[:5]]
+        lines.append(f"    remaining contacts ({len(remaining)}): {', '.join(examples)}")
     if record.get("reason") and record.get("outcome") != OUTCOME_PATCHED:
         lines.append(f"    reason: {record['reason']}")
     if record.get("output"):
@@ -245,6 +261,8 @@ def build_manifest(records, template="", on_error="warn"):
         if record.get("outcome") not in (OUTCOME_PATCHED, OUTCOME_PREVIEW) or not record.get("steps"):
             continue
         entry = {"note": f"score {format_score_change(record)}", "steps": list(record["steps"])}
+        if record.get("detected_template"):
+            entry["template"] = record["detected_template"]
         if record.get("frame_range"):
             entry["frame_range"] = list(record["frame_range"])
         manifest_module.set_take(manifest, get_take_name(record.get("source")), entry)

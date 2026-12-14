@@ -58,6 +58,10 @@ class TestAnimEvaluatorDialogs(unittest.TestCase):
         report = {"roles": {"left_forearm": "|a", "left_hand": "|b"}}
         options = planner.get_repair_options(entry, report)
         dialog = RepairOptionsDialog(entry, options, report=report)
+        # Exercise the bridge preset explicitly, independent of the suggested ladder order.
+        bridge = next(index for index, option in enumerate(options)
+                      if option["fix"] == "span_bridge" and option["preset"] == "partial")
+        dialog.option_combo.setCurrentIndex(bridge)
         result = dialog.get_result()
         self.assertEqual("span_bridge", result["fix"])
         self.assertEqual("partial", result["preset"])

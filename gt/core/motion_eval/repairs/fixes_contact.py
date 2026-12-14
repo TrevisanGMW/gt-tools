@@ -283,7 +283,11 @@ def contact_settle(scene, frames, nodes, params):
     result = build_result(frames, [])
     result["plans"] = {}
     for leg, side in zip(legs, sides):
-        weights = contacts[side]["weights"]
+        analysis = checks_biped.classify_contacts(data)[side]
+        weights = list(contacts[side]["weights"])
+        for first, last in analysis["stances"]:
+            if last - first + 1 >= max(3, min_run) and min(contacts[side]["grounded"][first:last + 1]) >= 0.8:
+                weights[first:last + 1] = [max(weight, CONTACT_WEIGHT) for weight in weights[first:last + 1]]
         states = solvers.choose_contact_states(weights[span_start:span_end + 1], mode, min_run)
         side_start, side_end = span_start, span_end
         if params.get("hold", True):

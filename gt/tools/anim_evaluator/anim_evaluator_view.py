@@ -532,7 +532,7 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
             score = "" if entry.get("score") is None else str(entry["score"])
             item = ui_qt.QtWidgets.QTreeWidgetItem(
                 [
-                    entry.get("label", ""),
+                    entry.get("label", "") + (" (report only)" if entry.get("report_only") else ""),
                     score,
                     status,
                     str(entry.get("flagged_frames", "")),

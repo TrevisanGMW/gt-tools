@@ -441,7 +441,8 @@ class TestMotionEvalEvaluation(unittest.TestCase):
 
     def test_every_enabled_check_records_a_series(self):
         preset = self.biped_preset
-        for check_key in ("balance", "gait_asymmetry", "below_ground", "t_pose", "elbow_side_bend"):
+        for check_key in ("balance", "gait_asymmetry", "below_ground", "t_pose", "elbow_side_bend",
+                          "planted_foot_drift", "loss_of_support", "vertical_body_motion"):
             preset = presets.set_check_value(preset, check_key, "enabled", True)
         report = evaluation.evaluate_sample(build_sample(build_idle_positions()), preset, include_series=True)
         missing = [entry["key"] for entry in report["checks"] if not entry.get("chart")]

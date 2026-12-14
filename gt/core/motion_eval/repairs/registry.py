@@ -79,7 +79,50 @@ class FixDefinition:
         return merged
 
 
+BODY_LIMITS = {
+    "strength": (0.5, "Fraction of the requested pelvis adjustment, from zero to one."),
+    "max_body_ratio": (0.02, "Maximum pelvis offset as a fraction of leg length, capped at 0.05."),
+}
+SUPPORT_PARAMS = {
+    "side": ("auto", "Support side supplied by a contact event or an explicit left or right selection."),
+    "marker": ("auto", "Use the event marker or select foot, toe or heel."),
+    "pin_at": ("anchor", "Use the event anchor, still, start, end or average."),
+    "pin_height": (True, "Hold marker height as well as its floor-plane position."),
+    "blend_in": (3, "Entry frames inside the contact interval."),
+    "blend_out": (3, "Release frames inside the contact interval."),
+    "step_lift": (False, "Allow a step arc while releasing the pin."),
+    "max_extension": (0.997, "Maximum fraction of leg length during a support correction."),
+    "release_frames": (2, "Anticipate the reach limit by this many frames."),
+    "compensate": (False, "Use limited pelvis motion and solve both legs."),
+    **BODY_LIMITS,
+}
+
 FIXES = [
+    FixDefinition(
+        key="support_lock", label="Support Lock", function=fixes.support_lock,
+        summary="Anchor the supporting toe, heel or ankle through an interval.",
+        parameters=dict(SUPPORT_PARAMS), checks=["loss_of_support", "planted_foot_drift"],
+        needs_nodes="mapped side or explicit leg chain", side_effects="Inspect knee reach and foot roll.",
+        presets={"compensate": ({"compensate": True}, "Allow a small pelvis correction with both legs solved."),
+                 "still": ({"pin_at": "still"}, "Use the quietest marker position.")},
+    ),
+    FixDefinition(
+        key="weight_transfer", label="Weight Transfer", function=fixes.weight_transfer,
+        summary="Extend support through a brief gap until the receiving foot lands.",
+        parameters=dict(SUPPORT_PARAMS, use_landing=(False, "Ease into the landing position."),
+                        max_body_ratio=(0.02, "Maximum pelvis shift as a fraction of leg length, up to 0.08 on roll."),
+                        toe_release=(False, "Carry the toe correction into the measured swing.")),
+        presets={"roll": ({"toe_release": True, "max_body_ratio": 0.08}, "Hold the toe and ease into swing."),
+                 "landing": ({"use_landing": True}, "Anchor at the destination during the transfer.")},
+        checks=["loss_of_support"], needs_nodes="mapped support side",
+        side_effects="Review toe-off and the timing of the receiving foot.",
+    ),
+    FixDefinition(
+        key="pelvis_stabilize", label="Pelvis Stabilize", function=fixes.pelvis_stabilize,
+        summary="Ease vertical pelvis excursions with both ankle positions preserved.",
+        parameters=dict(BODY_LIMITS), checks=["vertical_body_motion"], needs_nodes="hips and both legs",
+        side_effects="May soften intentional body accents. Preview before use.",
+    ),
     FixDefinition(
         key="foot_lock",
         label="Foot Lock",
@@ -87,8 +130,9 @@ FIXES = [
                 "stay, the foot keeps its world rotation), blending in and out.",
         function=fixes.foot_lock,
         parameters={
-            "side": ("auto", '"left", "right", or "auto" (every foot planted during the span; report spans do '
-                             'not say which foot slid). Or give "nodes": [thigh, knee, foot].'),
+            "marker": ("auto", "Use the event marker or select foot, toe or heel."),
+            "side": ("auto", '"auto" follows the contact event or planted feet for legacy reports. '
+                             'Choose "left", "right", or supply [thigh, knee, foot].'),
             "blend": (None, "Requested equal entry/release lengths, fitted inside the issue interval."),
             "blend_in": (None, "Requested entry frames; default 0.4 seconds, shortened to fit the issue."),
             "blend_out": (None, "Requested release frames; default 0.533 seconds, shortened to fit the issue."),
@@ -105,7 +149,7 @@ FIXES = [
             "step_height": (0.3, "Lift height per unit of ground travel."),
             "step_max_height": (0.08, "Highest step lift as a fraction of leg length."),
             "lead_side": ("auto", '"auto" uses contact timing and motion, or choose "left" or "right".'),
-            "pin_at": ("average", '"average", "start", "end", or "still" (frame where the foot moves least).'),
+            "pin_at": ("average", "Choose average, start, end, still or the reported contact anchor (anchor)."),
             "pin_height": (False, "Also pin the height (planted-foot jitter); off keeps heel/toe roll."),
             "min_height": (None, "Lowest allowed foot height in scene units (fixes a sinking foot)."),
             "extend_contact": (False, "Retained for saved recipes; cannot expand a foot-lock issue interval."),
@@ -118,7 +162,7 @@ FIXES = [
             "start": ({"pin_at": "start"}, "Pin at the first frame (slide that starts late)."),
             "slide_only": ({"step_lift": False}, "Never lift the foot; every transition slides into place."),
         },
-        checks=["foot_slide", "planted_foot_jitter", "contact_flicker", "ground_penetration"],
+        checks=["foot_slide", "planted_foot_jitter", "contact_flicker", "ground_penetration", "planted_foot_drift"],
         needs_nodes="none (side auto), side, or nodes [thigh, knee, foot]",
         side_effects="Short or unsafe intervals are skipped. Easing cannot extend beyond the reported issue.",
     ),
@@ -164,6 +208,8 @@ FIXES = [
                 "(for drift of the whole body during a contact).",
         function=fixes.hips_follow,
         parameters={
+            "marker": ("auto", "Use the event marker or select foot, toe or heel."),
+            "max_offset": (0.02, "Maximum event-based compensation as a fraction of leg length."),
             "side": ("auto", '"left", "right", or "auto" (planted feet).'),
             "pin_at": ("average", 'Where the foot is held: "average", "start", "end", or "still".'),
             "blend": (8, "Frames over which the offset fades in and out."),
@@ -195,6 +241,7 @@ FIXES = [
                 "during the span, blending in and out.",
         function=fixes.ground_snap,
         parameters={
+            "support_aware": (True, "Prefer sole markers on the supporting leg during single support."),
             "mode": ("both", '"raise" fixes sinking, "lower" fixes floating, "both" does both.'),
             "floor": (None, "Floor height in scene units. Default: 10th percentile of the lowest contact "
                             "over the clip (same idea as the checks)."),
@@ -500,6 +547,23 @@ FIXES = [
 ]
 
 LADDERS = {
+    "planted_foot_drift": [
+        ("foot_lock", "default", "Hold the reported marker over the affected stance."),
+        ("foot_lock", "contact", "Use the full available stance for easing."),
+        ("foot_lock", "still", "Choose the most stable marker sample."),
+        ("support_lock", "compensate", "Allow a small pelvis correction with both feet constrained."),
+    ],
+    "loss_of_support": [
+        ("weight_transfer", "roll", "Release through the next observed swing."),
+        ("support_lock", "default", "Keep the supporting marker grounded."),
+        ("weight_transfer", "default", "Extend the outgoing support until landing."),
+        ("weight_transfer", "landing", "Ease into the outgoing foot's landing position."),
+        ("support_lock", "still", "Use the most stable contact position."),
+        ("support_lock", "compensate", "Move the pelvis within reach limits."),
+    ],
+    "vertical_body_motion": [
+        ("pelvis_stabilize", "default", "Preview a bounded vertical correction with both legs solved."),
+    ],
     "foot_slide": [
         ("foot_lock", "default", "First try: pin the planted foot over the reported span. If the take also "
                                  "flickers, add contact_settle steps on the flicker spans in the same patch."),

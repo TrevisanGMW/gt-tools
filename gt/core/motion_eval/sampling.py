@@ -9,6 +9,7 @@ anywhere and works the same in every host. The sample it builds is what the chec
 
 from .checks_base import MODE_BIPED, MODE_GENERAL
 from . import hosts
+from . import math_utils
 from . import templates
 from .hosts.maya_host import METERS_PER_LINEAR_UNIT  # noqa: F401 (kept for older imports)
 import logging
@@ -146,7 +147,72 @@ def resolve_template_in_scene(template, require_biped=False):
         dict: Resolution from templates.resolve_template_roles.
     """
     required = templates.REQUIRED_BIPED_ROLES if require_biped else []
-    return templates.resolve_template_roles(template, list_template_candidates(), required_roles=required)
+    paths = list_template_candidates()
+    resolution = templates.resolve_template_roles(template, paths, required_roles=required)
+    resolve_optional_heels(get_host(), template, paths, resolution["roles"])
+    return resolution
+
+
+def resolve_optional_heels(host, template, paths, roles):
+    """Infers optional rear contact markers for built-ins without storing scene names in templates.
+
+    Args:
+        host (SceneHost): Current host.
+        template (dict): Selected skeleton. Custom role mappings remain authoritative.
+        paths (list): Scene DAG paths.
+        roles (dict): Resolved roles to supplement in memory.
+    """
+    if template not in templates.BUILTIN_TEMPLATES.values():
+        return
+    parents = {path.rpartition("|")[0] for path in paths}
+    candidates = {}
+    for side in ("left", "right"):
+        foot, toe = roles.get(f"{side}_foot"), roles.get(f"{side}_toe")
+        if not foot or not toe or f"{side}_heel" in roles or toe.rpartition("|")[0] != foot:
+            continue
+        for path in paths:
+            if path.rpartition("|")[0] == foot and path not in parents and path not in roles.values():
+                candidates[path] = (side, foot, toe)
+    if not candidates:
+        return
+    joints = set(host.list_joints())
+    nodes = set()
+    for path, (_, foot, toe) in candidates.items():
+        if path in joints:
+            nodes.update((path, foot, toe))
+    if not nodes:
+        return
+    first = host.get_time_range("playback")[0]
+    matrices = host.sample_world_matrices(sorted(nodes), first, first)
+    points = {node: math_utils.matrix_position(values[0]) for node, values in matrices.items()}
+    matches = {}
+    for path, (side, foot, toe) in candidates.items():
+        if path in points and is_rear_marker(points[foot], points[toe], points[path]):
+            matches.setdefault(side, []).append(path)
+    for side, markers in matches.items():
+        if len(markers) == 1:
+            roles[f"{side}_heel"] = markers[0]
+
+
+def is_rear_marker(ankle, toe, candidate):
+    """Checks foot proportions in the marker triangle, independent of pose, units and up axis.
+
+    Args:
+        ankle (tuple): Ankle position.
+        toe (tuple): Front contact position.
+        candidate (tuple): Potential rear contact position.
+
+    Returns:
+        bool: True when the ankle projects between the markers, closer to the rear.
+    """
+    sole = math_utils.subtract(toe, candidate)
+    offset = math_utils.subtract(ankle, candidate)
+    length_squared = math_utils.dot(sole, sole)
+    if length_squared < 1e-12:
+        return False
+    fraction = math_utils.dot(sole, offset) / length_squared
+    height_squared = math_utils.dot(offset, offset) / length_squared - fraction ** 2
+    return 0.05 <= fraction <= 0.5 and 0.1 ** 2 <= height_squared <= 0.85 ** 2
 
 
 def list_animated_transforms():

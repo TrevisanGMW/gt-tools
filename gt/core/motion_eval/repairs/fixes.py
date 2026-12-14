@@ -28,6 +28,7 @@ from .fixes_body import airborne_arc
 from .fixes_body import leg_spread
 from .fixes_body import speed_clamp
 from .fixes_contact import contact_settle
+from .fixes_support import pelvis_stabilize, support_lock, weight_transfer
 from .fixes_data import bone_length_restore
 from .fixes_data import channel_restore
 from .fixes_feet import foot_floor_clamp
@@ -53,5 +54,5 @@ __all__ = [
     "hips_follow", "measure_leg", "pick_planted_legs", "resolve_legs", "solve_leg_window", "limit_clamp", "span_bridge",
     "span_smooth", "spike_clamp", "airborne_arc", "leg_spread", "speed_clamp", "bone_length_restore",
     "channel_restore", "step_restore", "twist_rebuild", "glitch_cleanup",
-    "noise_filter",
+    "noise_filter", "pelvis_stabilize", "support_lock", "weight_transfer",
 ]

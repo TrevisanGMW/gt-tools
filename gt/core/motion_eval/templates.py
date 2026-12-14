@@ -359,7 +359,7 @@ def find_role_matches(role_candidates, node_paths):
     return matches
 
 
-def resolve_template_roles(template, node_paths, required_roles=None):
+def resolve_template_roles(template, node_paths, required_roles=None, require_unique=False):
     """Resolves template roles to scene nodes.
 
     When several characters match (different namespaces or prefixes), the group
@@ -369,6 +369,7 @@ def resolve_template_roles(template, node_paths, required_roles=None):
         template (dict): Skeleton template.
         node_paths (list): Candidate scene node paths (for example every joint).
         required_roles (list, optional): Roles reported as missing when unresolved.
+        require_unique (bool): Warn about competing complete mappings or duplicate joint paths.
 
     Returns:
         dict: {"roles": {role: path}, "group": str, "missing_required": list,
@@ -390,7 +391,11 @@ def resolve_template_roles(template, node_paths, required_roles=None):
     if group_scores:
         ranked_groups = sorted(group_scores.items(), key=lambda item: (-item[1], item[0]))
         chosen_group = ranked_groups[0][0]
-        if len(ranked_groups) > 1 and ranked_groups[1][1] == ranked_groups[0][1]:
+        if require_unique and any(
+                group != chosen_group and all(group in role_matches.get(role, {}) for role in required_roles)
+                for group in group_scores):
+            warnings.append("More than one character has the required skeleton roles.")
+        elif len(ranked_groups) > 1 and ranked_groups[1][1] == ranked_groups[0][1]:
             warnings.append(
                 f'Several characters match this template equally; using "{format_group(chosen_group)}".'
             )
@@ -398,6 +403,12 @@ def resolve_template_roles(template, node_paths, required_roles=None):
     for role_key, matches in role_matches.items():
         if chosen_group in matches:
             roles[role_key] = matches[chosen_group]
+    if require_unique:
+        # Two roots can have identical joint names even without namespaces.
+        selected = {path.split("|")[-1].lower() for path in roles.values()}
+        matches = {path for path in node_paths if path.split("|")[-1].lower() in selected}
+        if len(matches) > len(selected):
+            warnings.append("Mapped joint names are not unique within the character namespace.")
     missing_required = [role for role in required_roles if role not in roles]
     missing_optional = [role for role in ROLE_KEYS if role not in roles and role not in required_roles]
     return {
@@ -425,11 +436,12 @@ def format_group(group_key):
     return label or "<no prefix>"
 
 
-def detect_builtin_template(node_paths):
+def detect_builtin_template(node_paths, require_unique=False):
     """Finds the built-in template that best matches the scene.
 
     Args:
         node_paths (list): Scene joint paths.
+        require_unique (bool): Reject competing matches when automatically editing a scene.
 
     Returns:
         tuple: (template_key or None, resolution dict or None).
@@ -438,10 +450,12 @@ def detect_builtin_template(node_paths):
     best_resolution = None
     best_count = 0
     for template_key in get_builtin_template_keys():
-        resolution = resolve_template_roles(BUILTIN_TEMPLATES[template_key], node_paths)
+        resolution = resolve_template_roles(BUILTIN_TEMPLATES[template_key], node_paths, require_unique=require_unique)
         resolved_count = len(resolution["roles"])
         if resolution["missing_required"]:
             continue
+        if require_unique and (best_key or resolution["warnings"]):
+            return None, None
         if resolved_count > best_count:
             best_key, best_resolution, best_count = template_key, resolution, resolved_count
     return best_key, best_resolution

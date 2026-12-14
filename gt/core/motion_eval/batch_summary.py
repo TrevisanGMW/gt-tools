@@ -39,6 +39,7 @@ def build_batch_entry(report, source_path):
                 "events": entry.get("events", 0),
                 "spans": entry.get("spans") or [],
                 "offenders": entry.get("offenders") or [],
+                **{key: entry[key] for key in ("contact_events", "report_only", "more_spans") if key in entry},
             }
         )
     return {

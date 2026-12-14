@@ -41,6 +41,7 @@ import os
 import shutil
 import sys
 
+SKELETON_AUTO = "auto"
 ISSUE_SOURCE_EVALUATE = "evaluate"
 ISSUE_SOURCE_REPORT = "report"
 ISSUE_SOURCE_VALUES = [ISSUE_SOURCE_EVALUATE, ISSUE_SOURCE_REPORT]
@@ -59,6 +60,8 @@ PARTS_DIRECTORY_PREFIX = "_repair_animation_parts"
 SUMMARY_FILE_NAME = "repair_summary.txt"
 REPORT_FILE_NAME = "repair_report.json"
 MANIFEST_FILE_NAME = "repair_patches.json"
+COMPARISON_SUFFIX = "_before_after.png"
+BATCH_COMPARISON_FILE_NAME = "repair_batch_comparison.png"
 FILE_REPORT_SUFFIX = "_repair.json"
 REPORT_SCORE_TOLERANCE = 1
 VALIDATE_ONLY_KEYS = (
@@ -75,7 +78,7 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
 
     task_type = constants.TaskType.ANIMATION_REPAIR
     default_display_name = "Repair Animation"
-    default_target_path_template = task_base.BatchTask.default_target_path_template
+    default_target_path_template = "{project-dir}/{task-dir}/{task-idx-padded}_{task-sanitized-name}"
     default_task_path_template = default_target_path_template
     icon = ui_res_lib.Icon.batch_task_repair_animation
     category = "Animation"
@@ -94,8 +97,15 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
         settings = super().get_default_settings()
         for key in VALIDATE_ONLY_KEYS:
             settings.pop(key, None)
+        settings["preset"]["mode"] = checks_base.MODE_BIPED
+        settings["preset"]["checks"].update({
+            "planted_foot_drift": {"enabled": True, "parameters": {"report_only": False, "min_drift_seconds": 0.08}},
+            "loss_of_support": {"enabled": True, "parameters": {"report_only": False}},
+            "vertical_body_motion": {"enabled": True, "parameters": {"report_only": True}},
+        })
         settings.update({
             "source_path": "{previous-task-path}",
+            "skeleton_source": SKELETON_AUTO,
             "target_path": self.default_target_path_template,
             "output_mode": task_base.OUTPUT_MODE_TARGET,
             "overwrite": False,
@@ -108,6 +118,8 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
             "report_flagged_only": True,
             "patch_failed": True,
             "patch_warning": True,
+            "acceptance_mode": "hybrid",
+            "repair_high_confidence": True,
             "skip_above_enabled": True,
             "skip_above_score": 90,
             "skip_below_enabled": False,
@@ -115,7 +127,7 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
             "repair_checks": {},
             "strategy": policy_module.STRATEGY_ONE_AT_A_TIME,
             "try_fallbacks": True,
-            "max_attempts": 3,
+            "max_attempts": 5,
             "fallback_profiles": list(profiles_module.DEFAULT_CHAIN),
             "target_score": 95,
             "time_limit_enabled": True,
@@ -135,6 +147,8 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
             "repair_summary_batch": True,
             "repair_report_batch": True,
             "repair_report_per_file": False,
+            "repair_comparison_graph": False,
+            "repair_comparison_graph_batch": False,
             "export_manifest": False,
             "delete_parts": True,
             "issue_source_collapsed": False,
@@ -153,7 +167,8 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
         task_base.BatchTask._normalize_common_settings(self, incoming_settings=incoming_settings)
         for key in VALIDATE_ONLY_KEYS:
             self.settings.pop(key, None)
-        if self.settings.get("skeleton_source") not in validation_animation.SKELETON_SOURCE_VALUES:
+        valid_sources = [SKELETON_AUTO] + validation_animation.SKELETON_SOURCE_VALUES
+        if self.settings.get("skeleton_source") not in valid_sources:
             self.settings["skeleton_source"] = validation_animation.SKELETON_NONE
         if self.settings.get("issue_source") not in ISSUE_SOURCE_VALUES:
             self.settings["issue_source"] = ISSUE_SOURCE_EVALUATE
@@ -170,6 +185,24 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
             self.settings["cleanup_strength"] = cleanup_module.CLEANUP_PRESETS[0]
 
     # ------------------------------------------------ Policy ------------------------------------------------
+    def load_skeleton_template(self, project):
+        """Resolves Auto against the current scene without changing the saved selection.
+
+        Args:
+            project (BatchProcessorModel): Active project.
+
+        Returns:
+            dict or None: Matched skeleton, or None for general evaluation.
+        """
+        if self.settings.get("skeleton_source") != SKELETON_AUTO:
+            return super().load_skeleton_template(project)
+        from gt.core.motion_eval import sampling, templates
+
+        key, _resolution = templates.detect_builtin_template(sampling.list_template_candidates(), require_unique=True)
+        if not key:
+            return None
+        return templates.get_builtin_template(key)
+
     def build_policy(self):
         """Builds the repair policy from the task settings.
 
@@ -184,12 +217,14 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
             strategy = policy_module.STRATEGY_ALL_AT_ONCE
         return policy_module.resolve_policy({
             "checks": settings.get("repair_checks") or {},
+            "acceptance_mode": settings.get("acceptance_mode", "score") if self.revalidates() else "score",
+            "repair_high_confidence": self.revalidates() and bool(settings.get("repair_high_confidence")),
             "statuses": statuses,
             "skip_above": settings.get("skip_above_score") if settings.get("skip_above_enabled") else None,
             "skip_below": settings.get("skip_below_score") if settings.get("skip_below_enabled") else None,
             "strategy": strategy,
             "try_fallbacks": settings.get("try_fallbacks", True),
-            "max_attempts": settings.get("max_attempts", 3),
+            "max_attempts": settings.get("max_attempts", 5),
             "min_step_gain": settings.get("min_step_gain", 1),
             "min_gain": settings.get("min_gain", 1),
             "max_check_drop": settings.get("max_check_drop") if settings.get("check_drop_guard") else None,
@@ -298,7 +333,13 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
 
         for error in presets.validate_preset(preset):
             result.add_error(f"Repair Animation preset: {error}")
-        if self.get_mode() == checks_base.MODE_BIPED:
+        if self.get_mode() == checks_base.MODE_GENERAL:
+            result.add_warning(
+                "Repair Animation has no skeleton: only repairs that work on reported joints (pops, jitter, "
+                "hitches) can run. Choose a skeleton for foot, ground, and limb repairs."
+            )
+        elif self.settings.get("skeleton_source") != SKELETON_AUTO:
+            # Auto detection needs the worker's open scene, unavailable during project validation.
             try:
                 template = self.load_skeleton_template(project)
             except (IOError, OSError, ValueError) as exception:
@@ -306,11 +347,6 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
                 return result
             for error in templates.validate_template(template, require_biped=True):
                 result.add_error(f"Repair Animation skeleton: {error}")
-        else:
-            result.add_warning(
-                "Repair Animation has no skeleton: only repairs that work on reported joints (pops, jitter, "
-                "hitches) can run. Choose a skeleton for foot, ground, and limb repairs."
-            )
         for error in policy_module.validate_policy(self.build_policy()):
             result.add_error(f"Repair Animation: {error}")
         for error in profiles_module.validate_chain(self.build_profile_chain()):
@@ -488,7 +524,7 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
             return "no entry in the source report"
         if self.cleans_out_of_scope(entry.get("score"), policy):
             return ""
-        in_scope, reason = policy_module.check_file_scope(entry.get("score"), entry.get("status"), policy)
+        in_scope, reason, policy = policy_module.scope_report(entry, policy)
         if not in_scope:
             return f"report {reason}"
         if not self.settings.get("report_flagged_only", True):
@@ -503,19 +539,58 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
         """Checks whether any repair report is written.
 
         Returns:
-            bool: True when a summary, JSON report, or manifest is on.
+            bool: True when a report, graph or manifest is enabled.
         """
-        return any(self.settings.get(key) for key in ("repair_summary_batch", "repair_report_batch",
-                                                       "repair_report_per_file", "export_manifest"))
+        return (self.has_batch_report_outputs() or bool(self.settings.get("repair_report_per_file"))
+                or self.comparison_enabled())
+
+    def comparison_enabled(self, batch=False):
+        """Checks whether the requested comparison has both evaluations available.
+
+        Args:
+            batch (bool, optional): Check whole-batch output instead of per-file output.
+
+        Returns:
+            bool: True when comparison output and revalidation are enabled.
+        """
+        key = "repair_comparison_graph_batch" if batch else "repair_comparison_graph"
+        return self.revalidates() and bool(self.settings.get(key))
+
+    def write_comparison(self, project, work_item, before, after):
+        """Writes the two verified summary timelines in one per-file PNG.
+
+        Args:
+            project (BatchProcessorModel): Active project.
+            work_item (WorkItem): Input file and relative folder.
+            before (dict): Initial evaluation.
+            after (dict): Evaluation of the retained result.
+        """
+        if not self.comparison_enabled():
+            return
+        from gt.core.motion_eval import outputs, report_graphs
+
+        try:
+            root = self.resolve_setting_path(project, "report_output_path")
+            if not root or not os.path.isabs(root):
+                return
+            directory = os.path.join(root, task_base.get_work_item_relative_dir(work_item) or "")
+            os.makedirs(directory, exist_ok=True)
+            name = f"{outputs.get_file_prefix(work_item.current_path)}{COMPARISON_SUFFIX}"
+            path = os.path.join(directory, name)
+            if not report_graphs.render_comparison_chart(before, after, path):
+                raise IOError(f"Could not save {path}")
+            sys.stdout.write(f"  Repair comparison: {path}\n")
+        except Exception as exception:
+            sys.stdout.write(f"  Unable to write repair comparison: {exception}\n")
 
     def has_batch_report_outputs(self):
         """Checks whether a whole-batch repair output is written.
 
         Returns:
-            bool: True when the summary, batch JSON, or manifest is on.
+            bool: True when any whole-batch report, graph or manifest is enabled.
         """
-        return any(self.settings.get(key) for key in ("repair_summary_batch", "repair_report_batch",
-                                                       "export_manifest"))
+        keys = ("repair_summary_batch", "repair_report_batch", "export_manifest")
+        return self.comparison_enabled(batch=True) or any(self.settings.get(key) for key in keys)
 
     def get_parts_dir(self, report_root):
         """Gets the temporary parts folder inside the report folder.
@@ -539,7 +614,7 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
             str: Built-in key, Custom Skeleton path, or "".
         """
         source = self.settings.get("skeleton_source") or validation_animation.SKELETON_NONE
-        if source == validation_animation.SKELETON_NONE:
+        if source in (SKELETON_AUTO, validation_animation.SKELETON_NONE):
             return ""
         if source == validation_animation.SKELETON_CUSTOM:
             return self.resolve_setting_path(project, "custom_skeleton_path")
@@ -629,6 +704,16 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
                 manifest_path = os.path.join(report_root, MANIFEST_FILE_NAME)
                 manifest_module.save_manifest(manifest, manifest_path)
                 written.append(manifest_path)
+            if self.comparison_enabled(batch=True):
+                from gt.core.motion_eval import report_graphs
+
+                path = os.path.join(report_root, BATCH_COMPARISON_FILE_NAME)
+                try:
+                    if not report_graphs.render_batch_comparison(repair_summary.sort_records(records), path):
+                        raise IOError(f"Could not save {path}")
+                    written.append(path)
+                except Exception as exception:
+                    sys.stdout.write(f"  Unable to write batch repair comparison: {exception}\n")
             if cleanup and self.settings.get("delete_parts", True):
                 task_report.cleanup_report_parts(parts_dir, run_id)
         if cleanup and self.settings.get("delete_parts", True):
@@ -767,18 +852,19 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
             if stale_reason:
                 return self.finish_unpatched(work_item, step_output_dir, stale_reason, project, context)
         baseline = self.get_baseline(project, report_entry, item_label)
-        in_scope, reason = policy_module.check_file_scope(baseline.get("score"), baseline.get("status"), policy)
+        in_scope, reason, policy = policy_module.scope_report(baseline, policy)
         if not in_scope and self.cleans_out_of_scope(baseline.get("score"), policy):
             result = self.run_repairs(project, work_item, baseline, policy, allowed_checks=None, cleanup_only=True)
-            return self.finish_repair(work_item, project, step_output_dir, output_path, result, context)
+            return self.finish_repair(work_item, project, step_output_dir, output_path, result, context, baseline)
         if not in_scope:
+            self.write_comparison(project, work_item, baseline, baseline)
             record = self.build_unpatched_record(work_item, baseline, reason)
             return self.finish_unpatched(work_item, step_output_dir, reason, project, context, record=record)
         allowed_checks = None
         if report_entry is not None and self.settings.get("report_flagged_only", True):
             allowed_checks = policy_module.get_flagged_checks(report_entry)
         result = self.run_repairs(project, work_item, baseline, policy, allowed_checks)
-        return self.finish_repair(work_item, project, step_output_dir, output_path, result, context)
+        return self.finish_repair(work_item, project, step_output_dir, output_path, result, context, baseline)
 
     @staticmethod
     def build_unpatched_record(work_item, baseline, reason):
@@ -793,7 +879,8 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
             dict: File record.
         """
         summary = {"score": baseline.get("score"), "status": baseline.get("status")}
-        result = {"status": "nothing", "reason": reason, "baseline": summary, "final": summary, "changed": False}
+        result = {"status": "nothing", "reason": reason, "baseline": summary, "final": summary,
+                  "changed": False, "report": baseline}
         sys.stdout.write(f"Repair Animation [not patched] {os.path.basename(work_item.current_path)}: {reason}\n")
         return repair_summary.build_file_record(result, work_item.current_path, repair_summary.OUTCOME_UNPATCHED)
 
@@ -813,6 +900,12 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
         """
         if self.revalidates() or report_entry is None:
             baseline = self.evaluate_current_scene(project, include_series=False)
+            if self.settings.get("skeleton_source") == SKELETON_AUTO:
+                if baseline.get("mode") == checks_base.MODE_BIPED:
+                    sys.stdout.write(f"  Auto skeleton matched {baseline['template']} for {item_label}.\n")
+                else:
+                    sys.stdout.write(f"  Warning: no unique built-in skeleton matched {item_label}. "
+                                     "Only general checks ran. Foot repairs require a mapped skeleton.\n")
             self.print_report_summary(item_label, baseline)
             if report_entry is not None:
                 self.compare_with_report(report_entry, baseline)
@@ -930,10 +1023,15 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
                                                   target_score=self.get_target_score(),
                                                   time_limit=self.get_time_limit(), allowed_checks=allowed_checks,
                                                   log=log, cleanup=self.get_cleanup())
+        if self.settings.get("skeleton_source") == SKELETON_AUTO and template:
+            from gt.core.motion_eval import templates
+
+            result["detected_template"] = next(key for key, value in templates.BUILTIN_TEMPLATES.items()
+                                               if value == template)
         result["frame_range"] = scene_module.get_playback_range()
         return result
 
-    def finish_repair(self, work_item, project, step_output_dir, output_path, result, context):
+    def finish_repair(self, work_item, project, step_output_dir, output_path, result, context, baseline=None):
         """Writes a patched file, or handles a file whose repairs were not kept.
 
         Args:
@@ -943,6 +1041,7 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
             output_path (str): Planned output path.
             result (dict): Repair loop result.
             context (dict): Runtime context.
+            baseline (dict, optional): Initial evaluation for graph comparison.
 
         Returns:
             WorkItem: Output work item.
@@ -952,6 +1051,8 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
         """
         item_label = os.path.basename(work_item.current_path)
         kept = result["status"] in ("accepted", "unverified") and result.get("changed")
+        if baseline:
+            self.write_comparison(project, work_item, baseline, result.get("report") if kept else baseline)
         if not kept:
             outcome = repair_summary.OUTCOME_REJECTED if result["status"] == "rejected" else \
                 repair_summary.OUTCOME_UNPATCHED
@@ -1075,7 +1176,7 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
         """
         policy = self.build_policy()
         baseline = self.evaluate_current_scene(project, include_series=False)
-        in_scope, reason = policy_module.check_file_scope(baseline.get("score"), baseline.get("status"), policy)
+        in_scope, reason, policy = policy_module.scope_report(baseline, policy)
         cleanup_only = not in_scope and self.cleans_out_of_scope(baseline.get("score"), policy)
         if not in_scope and not cleanup_only:
             return {"status": "nothing", "reason": reason, "baseline": {"score": baseline.get("score")},

@@ -6,6 +6,7 @@ Every fix has the signature ``fix(scene, frames, nodes, params)`` (see fixes.py)
 
 from .. import math_utils
 from . import solvers
+from . import lock_timing
 from . import transform_math
 from .fixes_common import FLOOR_PERCENTILE
 from .fixes_common import add_key_result
@@ -14,7 +15,7 @@ from .fixes_common import creates_hitch
 from .fixes_common import get_parent_matrices
 
 LEG_ROLES = ("{side}_up_leg", "{side}_leg", "{side}_foot")
-DEFAULT_CONTACT_ROLES = ("left_foot", "right_foot", "left_toe", "right_toe")
+DEFAULT_CONTACT_ROLES = ("left_foot", "right_foot", "left_toe", "right_toe", "left_heel", "right_heel")
 PLANTED_HEIGHT_RATIO = 0.08
 CONTACT_DRIFT_RATIO = 0.06
 
@@ -356,11 +357,21 @@ def hips_follow(scene, frames, nodes, params):
     anchor = str(params.get("pin_at") or "average").lower()
     blend = max(0, int(params.get("blend", 8)))
     window_start, window_end = start_frame - blend, end_frame + blend
+    marker = params.get("marker", "foot")
     feet = [leg[2] for leg in legs]
+    if marker in ("heel", "toe"):
+        feet = [scene.resolve_node(f"{side}_{marker}") for side in ("left", "right")
+                if any(leg[2] == scene.roles.get(f"{side}_foot") for leg in legs)]
+        if not feet:
+            raise ValueError("Hips Follow requires a mapped marker for the selected leg.")
     matrices, parents = scene.sample([body] + feet, window_start, window_end)
     frame_count = window_end - window_start + 1
     span_start, span_end = blend, blend + end_frame - start_frame
     weights = solvers.build_blend_weights(frame_count, span_start, span_end, blend)
+    maximum = None
+    if params.get("_contact"):
+        weights = lock_timing.bounded_weights(frame_count, 3, 3)
+        maximum = measure_leg(scene, legs[0])["leg_length"] * max(0.0, float(params["max_offset"]))
     drifts = []
     for foot in feet:
         positions = scene.get_positions(matrices[foot])
@@ -374,6 +385,8 @@ def hips_follow(scene, frames, nodes, params):
             continue
         span_index = min(span_end, max(span_start, index))
         drift = [sum(foot_drift[span_index][axis] for foot_drift in drifts) / len(drifts) for axis in range(3)]
+        if maximum is not None:
+            weight *= min(1.0, maximum / max(1e-9, math_utils.length(drift)))
         position = math_utils.subtract(math_utils.matrix_position(matrices[body][index]),
                                        math_utils.scale(drift, weight))
         keyed_frames.append(window_start + index)
@@ -415,6 +428,22 @@ def ground_snap(scene, frames, nodes, params):
     matrices, parents = scene.sample([body] + [path for path in contacts if path != body], window_start, window_end)
     frame_count = window_end - window_start + 1
     lowest = [min(matrices[path][index][12 + up_index] for path in contacts) for index in range(frame_count)]
+    # A rising swing marker must not pull the body off a planted support.
+    if scene.roles and not params.get("contacts") and params.get("support_aware", True):
+        from .fixes_contact import build_motion_data
+        from ..contacts import classify_contacts
+
+        data = build_motion_data(scene)
+        if all(data.has_role(f"{side}_foot") for side in ("left", "right")):
+            support = classify_contacts(data)["support"]
+            for index in range(frame_count):
+                sample = window_start + index - data.start_frame
+                if 0 <= sample < len(support) and support[sample] in ("left", "right"):
+                    side = support[sample]
+                    paths = [scene.roles.get(f"{side}_{part}") for part in ("foot", "toe", "heel")]
+                    values = [matrices[path][index][12 + up_index] for path in paths if path in contacts]
+                    if values:
+                        lowest[index] = min(values)
     offsets = solvers.build_ground_offsets(lowest, float(floor), str(params.get("mode") or "both"),
                                            int(params.get("smooth", 2)), int(params.get("envelope", 0) or 0))
     weights = solvers.build_blend_weights(frame_count, blend, blend + end_frame - start_frame, blend)

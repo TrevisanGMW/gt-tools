@@ -621,6 +621,70 @@ Keep checks host-agnostic:
 
 ## 10. Repairs (patching reported problems)
 
+### Contact checks and local verification
+
+New **Repair Animation** tasks default to **Auto - Detect per file**. After loading each scene, the
+worker matches the existing built-in skeletons. With an ankle and toe mapped, a unique terminal
+joint under the ankle can supply the heel marker if its geometry fits. Inferred markers exist only
+in the scene mapping. Custom mappings remain authoritative. When no unique skeleton match is
+available the task runs General checks only, with a notice in the log and comparison graph.
+Select **Custom Skeleton** for other joint names. Saved explicit choices, including **None**, remain
+unchanged. The task records the matched skeleton for each repaired take in exported manifests.
+
+New **Repair Animation** tasks use Hybrid acceptance with revalidation, up to five attempts per check
+and **Repair High-Confidence Issues** enabled. With a skeleton selected, the inline preset scores
+**Planted Foot Drift** (minimum drift duration 0.08 seconds) and **Loss of Support**. **Vertical Body
+Motion** stays advisory. Standalone evaluator presets start with these checks disabled and **Report
+Only** selected. External presets retain their own settings.
+
+Under **Reports** ? **Before / After**, both options start off and require **Revalidate**.
+They can be enabled independently or together. Saved per-file selections are preserved.
+
+- **Per File Graph** saves `<file>_before_after.png` with aligned Validate Animation summaries,
+  scores and flagged frames. Skipping evaluation produces no per-file graph.
+- **Whole Batch Graph** saves `repair_batch_comparison.png` in the report folder. It compares
+  each file's scores, change and outcome. The mean includes only paired evaluations. Very large
+  runs show up to 1,200 rows, with all comparable files counted in the totals.
+
+A dry run shows the candidate that would be kept. Rejected edits retain the original score.
+The graphs include file names. They do not include a joint inventory.
+
+- **Planted Foot Drift** measures the displacement of a single toe, heel or ankle during a stance.
+  **Maximum Drift** defaults to 0.015 leg lengths. **Allow Foot Pivot** prefers a stable sole marker.
+- **Loss of Support** examines brief gaps and support-foot motion during a passing step.
+  **Support Lock** holds the selected marker. **Weight Transfer** extends that hold through a gap.
+  The **roll** preset requires a quiet toe anchor, a receiving foot on the floor and a measured toe
+  lift. It releases the offset into swing and can shift the pelvis by up to 8% of leg length to keep
+  the target reachable. The opposite ankle stays constrained. Ignored frames block the transfer.
+  Locks that would snap a previously quiet foot back into place are skipped.
+- **Vertical Body Motion** measures pelvis excursions after allowing for leg extension and foot roll.
+  **Pelvis Stabilize** uses a bounded vertical correction with both ankle positions constrained.
+
+In the **Acceptance** section of **Repair Animation**, enable **Revalidate** and select the desired mode.
+
+| Mode | Acceptance rule for contact events |
+| --- | --- |
+| Score Improvement | Uses the configured file and step score gains. This is the scripted policy default. |
+| Issue Improvement | Requires at least 20% less marker error, checks neighboring frames and applies the check drop guard. |
+| Hybrid | Applies the local checks and requires non-decreasing overall merit. |
+
+**Repair High-Confidence Issues** allows events with confidence of at least 0.90 through the
+passed-file and high-score filters. The low-score limit and disabled repairs still apply. Review
+the proposed changes with **Dry Run**. The repair report lists unresolved events in
+`remaining_contacts`. Confidence describes the detector evidence and needs calibration on your clips.
+
+For scripted verification, pass `include_contact_metrics=True` to both baseline and follow-up
+evaluations. Use `evaluation.strip_series(report)` before exporting a compact report.
+The per-check `contact_events` list records the side, marker, anchor, stance and offending frames.
+Each planned step stores its bounded correction interval in `frames` and the source evidence in
+`contact`. Earlier reports continue to use span-based planning.
+
+The ground estimate uses sampled joint heights. Moving platforms and prop support can require manual
+review. Validate thresholds against walking, pivots, jumps, seated transitions and intentional shuffles
+before using a tuned preset across a library.
+
+### Patch manifests
+
 `repairs` applies small, targeted fixes to the frames a check flagged. A **patch manifest**
 (JSON) lists the steps for each take; a step names a fix (or a custom script) and the frame
 span to repair, usually a span from the report (`checks[].spans`, `checks[].offenders`).

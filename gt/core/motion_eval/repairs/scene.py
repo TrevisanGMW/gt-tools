@@ -66,6 +66,7 @@ class RepairScene:
                 resolution = templates.resolve_template_roles(self.template, self.node_paths,
                                                               required_roles=[])
                 self._roles = dict(resolution.get("roles") or {})
+                sampling.resolve_optional_heels(self.host, self.template, self.node_paths, self._roles)
                 self.warnings.extend(resolution.get("warnings") or [])
         return self._roles
 

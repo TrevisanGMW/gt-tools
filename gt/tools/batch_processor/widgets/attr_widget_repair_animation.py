@@ -111,6 +111,8 @@ REPORTS_TOOLTIP = (
 class AttrWidgetRepairAnimationTask(AttrWidgetAnimationValidationTask):
     """Attribute widget for the Repair Animation task."""
 
+    auto_skeleton_key = task_module.SKELETON_AUTO
+
     def __init__(self, parent=None, task=None, project=None, refresh_parent_func=None, *args, **kwargs):
         """Initializes the widget.
 
@@ -663,7 +665,7 @@ class AttrWidgetRepairAnimationTask(AttrWidgetAnimationValidationTask):
         row = self.add_labeled_layout("Revalidate", tooltip=ACCEPTANCE_TOOLTIP, parent_layout=layout)
         self.add_refreshing_checkbox(
             row, "Revalidate", "revalidate",
-            "Score the file again after repairing and keep only repairs that raise the score.\n"
+            "Evaluate the result and retain repairs that pass the chosen acceptance mode.\n"
             "Off: apply the repairs all at once without checking them (not recommended).", True,
         )
         self.revalidate_widgets = [
@@ -673,6 +675,20 @@ class AttrWidgetRepairAnimationTask(AttrWidgetAnimationValidationTask):
                                                      "kept (0 = it must not drop).", prefix="Step Gain: "),
         ]
         self.fill_row_cells(row)
+        mode_row = self.add_labeled_layout("Acceptance Mode", parent_layout=layout,
+                                           tooltip="How revalidation decides which corrections to keep.")
+        mode_combo = self.add_refreshing_combo(
+            mode_row, policy_module.ACCEPTANCE_MODES, "acceptance_mode",
+            "Score Improvement uses the configured gain. Issue Improvement requires a verified contact improvement "
+            "and regression guards. Hybrid also requires a non-decreasing clip score.", span=2,
+        )
+        confident = self.add_refreshing_checkbox(
+            mode_row, "Repair High-Confidence Issues", "repair_high_confidence",
+            "Allow contact events with at least 90% confidence in passed clips and above the high-score limit. "
+            "Requires revalidation.", False,
+        )
+        self.revalidate_widgets.extend([mode_combo, confident])
+        self.fill_row_cells(mode_row)
         guard_row = self.add_labeled_layout("Guard", tooltip="Protect the checks that were fine.",
                                             parent_layout=layout)
         guard_checkbox = self.add_refreshing_checkbox(
@@ -735,6 +751,18 @@ class AttrWidgetRepairAnimationTask(AttrWidgetAnimationValidationTask):
             tooltip=REPORTS_TOOLTIP,
             parent_layout=layout,
         )
+        graphs = self.add_checkbox_row(
+            "Before / After",
+            [
+                ("Per File Graph", "repair_comparison_graph",
+                 "Save both evaluation timelines in one PNG per file. Requires Revalidate.", False),
+                ("Whole Batch Graph", "repair_comparison_graph_batch",
+                 f"{task_module.BATCH_COMPARISON_FILE_NAME} compares scores across files. Requires Revalidate.", False),
+            ],
+            tooltip="Choose either or both comparison graphs.",
+            parent_layout=layout,
+        )
+        self.revalidate_widgets.extend(graphs.values())
         self.add_checkbox_row(
             "Options",
             [

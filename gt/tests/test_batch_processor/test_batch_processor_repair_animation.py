@@ -148,14 +148,130 @@ class TestTaskRepairAnimation(unittest.TestCase):
         self.assertNotIn("save_scene", task.settings)
         self.assertFalse(task.settings["write_score"])
 
+    def test_repair_contact_defaults(self):
+        """Keeps the biped defaults and sanitized output when a new task is reloaded."""
+        from gt.core.motion_eval import presets
+
+        task = batch_processor_tasks.create_task_from_dict(self.create_task().to_dict())
+        self.assertIn("{task-sanitized-name}", task.settings["target_path"])
+        self.assertEqual("hybrid", task.build_policy()["acceptance_mode"])
+        self.assertEqual(5, task.build_policy()["max_attempts"])
+        self.assertTrue(task.build_policy()["repair_high_confidence"])
+        checks = presets.resolve_preset(task.settings["preset"])["checks"]
+        for key in ("loss_of_support", "planted_foot_drift", "vertical_body_motion"):
+            self.assertTrue(checks[key]["enabled"])
+            self.assertEqual(key == "vertical_body_motion", checks[key]["parameters"]["report_only"])
+
+    def test_comparison_output(self):
+        """Saves a single combined PNG and respects disabled revalidation."""
+        task = self.create_task(repair_comparison_graph=True)
+        self.assertTrue(task.comparison_enabled())
+        self.assertFalse(task.comparison_enabled(batch=True))
+        self.execute(task, result=build_result("accepted", 40, 70))
+        graphs = [name for name in os.listdir(self.report_dir) if name.endswith(repair_animation.COMPARISON_SUFFIX)]
+        self.assertEqual(1, len(graphs))
+        with open(os.path.join(self.report_dir, graphs[0]), "rb") as stream:
+            self.assertEqual(b"\x89PNG", stream.read(4))
+        task.settings["revalidate"] = False
+        self.assertFalse(task.comparison_enabled())
+        task.settings.update(revalidate=True, repair_comparison_graph=False)
+        self.assertFalse(task.comparison_enabled())
+
+    def test_graph_defaults(self):
+        """Disables both graph types by default and preserves a saved per-file choice."""
+        task = self.create_task()
+        self.assertFalse(task.comparison_enabled())
+        self.assertFalse(task.comparison_enabled(batch=True))
+        self.execute(task, result=build_result("accepted", 40, 70))
+        self.assertFalse(any(name.endswith(".png") for name in os.listdir(self.report_dir)))
+        task.settings["repair_comparison_graph"] = True
+        loaded = batch_processor_tasks.create_task_from_dict(task.to_dict())
+        self.assertTrue(loaded.comparison_enabled())
+        self.assertFalse(loaded.comparison_enabled(batch=True))
+
+    def test_batch_graph_without_other_outputs(self):
+        """Rebuilds a single graph from multiple workers' records without JSON or text output."""
+        from gt.core.motion_eval import report_graphs
+
+        task = self.create_task(repair_comparison_graph_batch=True, repair_report_batch=False,
+                                repair_summary_batch=False)
+        self.assertTrue(task.has_batch_report_outputs())
+        self.assertFalse(task.comparison_enabled())
+        graph = os.path.join(self.report_dir, repair_animation.BATCH_COMPARISON_FILE_NAME)
+        with patch.object(report_graphs, "render_batch_comparison",
+                          wraps=report_graphs.render_batch_comparison) as render:
+            for index, name in enumerate(("walk.ma", "idle.ma")):
+                item = task_base.WorkItem(source_path=os.path.join(self.temp_dir.name, name))
+                record = {"name": name, "source": item.current_path, "score_before": 40, "score_after": 70,
+                          "outcome": "patched"}
+                task.write_reports(self.project, item, record, {"run_id": "run-a", "item_index": index})
+            self.assertEqual(2, len(render.call_args.args[0]))
+        with open(graph, "rb") as stream:
+            self.assertEqual(b"\x89PNG", stream.read(4))
+        files = [name for name in os.listdir(self.report_dir) if os.path.isfile(os.path.join(self.report_dir, name))]
+        self.assertEqual([repair_animation.BATCH_COMPARISON_FILE_NAME], files)
+        task.settings["revalidate"] = False
+        self.assertFalse(task.has_report_outputs())
+
+    def test_both_graphs(self):
+        """Allows both charts on the same run."""
+        task = self.create_task(repair_comparison_graph=True, repair_comparison_graph_batch=True)
+        self.execute(task, result=build_result("accepted", 40, 70))
+        self.assertEqual(2, len([name for name in os.listdir(self.report_dir) if name.endswith(".png")]))
+
     def test_saved_task_keeps_its_settings(self):
         task = self.create_task(skip_above_score=80, repair_checks={"jitter": {"enabled": False}})
         loaded = batch_processor_tasks.create_task_from_dict(task.to_dict())
         self.assertEqual(80, loaded.settings["skip_above_score"])
         self.assertEqual({"jitter": {"enabled": False}}, loaded.settings["repair_checks"])
 
-    def test_default_settings_validate_with_a_skeleton_warning(self):
-        result = self.create_task().validate(self.project)
+    def test_auto_skeleton_validates_before_loading_files(self):
+        """Keeps auto detection enabled through serialization without inspecting the UI scene."""
+        task = batch_processor_tasks.create_task_from_dict(self.create_task().to_dict())
+        self.assertEqual("auto", task.settings["skeleton_source"])
+        self.assertEqual("biped", task.settings["preset"]["mode"])
+        with patch("gt.core.motion_eval.sampling.list_template_candidates") as candidates:
+            result = task.validate(self.project)
+        candidates.assert_not_called()
+        self.assertEqual([], result.errors)
+        self.assertFalse(any("no skeleton" in warning for warning in result.warnings))
+
+    def test_auto_skeleton_per_file(self):
+        """Matches built-in roles per scene and falls back to General for unmapped files."""
+        from gt.core.motion_eval import runner, sampling, templates
+
+        task = self.create_task()
+        mannequin = templates.get_builtin_template("unreal_mannequin")
+        nodes = [f"|rig|hero:{names[0]}" for names in mannequin["roles"].values()]
+        other = [node.replace("hero:", "other:") for node in nodes]
+        human = templates.get_builtin_template("maya_humanik")
+        human_nodes = [names[0] for names in human["roles"].values()]
+        scenes = [nodes, [], nodes + other, nodes + human_nodes, human_nodes]
+        with patch.object(sampling, "list_template_candidates", side_effect=scenes), \
+                patch.object(runner, "evaluate_open_scene", return_value={}) as evaluate:
+            for expected in (mannequin, None, None, None, human):
+                task.evaluate_current_scene(self.project, include_series=False)
+                self.assertEqual(expected, evaluate.call_args.kwargs["template"])
+                self.assertEqual("biped" if expected else "general", evaluate.call_args.args[0]["mode"])
+                self.assertEqual("auto", task.settings["skeleton_source"])
+
+    def test_auto_declines_competing_characters(self):
+        """Avoids choosing one rig solely because it has more optional joints."""
+        from gt.core.motion_eval import templates
+
+        template = templates.get_builtin_template("unreal_mannequin")
+        scene = [f"|rig|{names[0]}" for names in template["roles"].values()]
+        partial = [f"|second|other:{template['roles'][key][0]}" for key in templates.REQUIRED_BIPED_ROLES]
+        self.assertEqual((None, None), templates.detect_builtin_template(scene + partial, require_unique=True))
+        duplicates = scene + ["|second|pelvis"]
+        self.assertEqual((None, None), templates.detect_builtin_template(duplicates, require_unique=True))
+        self.assertEqual("unreal_mannequin", templates.detect_builtin_template(duplicates)[0])
+
+    def test_explicit_none_validates_with_a_skeleton_warning(self):
+        """Preserves intentional General-only selections."""
+        task = self.create_task(skeleton_source="none")
+        self.assertIsNone(task.load_skeleton_template(self.project))
+        result = task.validate(self.project)
         self.assertEqual([], result.errors)
         self.assertTrue(any("no skeleton" in warning for warning in result.warnings))
 
@@ -231,10 +347,14 @@ class TestTaskRepairAnimation(unittest.TestCase):
 
     def test_manifest_lists_kept_steps(self):
         task = self.create_task(export_manifest=True)
-        self.execute(task, result=build_result("accepted", 40, 70))
+        result = build_result("accepted", 40, 70)
+        result["detected_template"] = "maya_humanik"
+        self.execute(task, result=result)
         with open(os.path.join(self.report_dir, repair_animation.MANIFEST_FILE_NAME), "r", encoding="utf-8") as stream:
             manifest = json.load(stream)
         self.assertEqual("motion_eval_patches", manifest["schema"])
+        self.assertEqual("", manifest["template"])
+        self.assertEqual("maya_humanik", manifest["takes"]["walk"]["template"])
         self.assertEqual("foot_lock", manifest["takes"]["walk"]["steps"][0]["fix"])
         self.assertEqual([1, 10], manifest["takes"]["walk"]["frame_range"])
 

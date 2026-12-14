@@ -214,6 +214,7 @@ class CheckResult:
         self.offenders = dict(offenders or {})
         self.skip_reason = skip_reason
         self.event_count = event_count
+        self.contact_events = []
         self.series = []
         self.chart = None
 

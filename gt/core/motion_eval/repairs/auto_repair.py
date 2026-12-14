@@ -149,6 +149,7 @@ def build_attempt(check_key, option, steps, status, before=None, after=None, rea
         "params": dict(option.get("params") or {}),
         "steps": [planner.describe_step(step) for step in steps],
         "step_count": len(steps),
+        "contact_events": [step["contact"] for step in steps if step.get("contact")],
         "status": status,
         "score_before": (before or {}).get("score"),
         "score_after": (after or {}).get("score"),
@@ -303,6 +304,8 @@ class AutoRepair:
         if not self.kept:
             tried = [attempt for attempt in self.attempts if attempt["status"] != ATTEMPT_FAILED]
             reason = "no repair improved the score" if tried else "no repair could be applied"
+            if tried and self.policy.get("acceptance_mode", "score") != "score":
+                reason = "no candidate passed local and whole-clip verification"
             if not self.attempts:
                 reason = "no repair is available for the flagged checks"
             return self.build_result(STATUS_REJECTED if self.attempts else STATUS_NOTHING, reason, skipped)
@@ -330,6 +333,7 @@ class AutoRepair:
                 return
             option = options[0]
             tried_options.add(option["key"])
+            entry = policy_module.eligible_entry(entry, self.policy)
             steps = planner.build_steps(entry, option["fix"], option["preset"], params=option["params"],
                                         report=self.current)
             signature = get_steps_signature(check_key, steps)
@@ -368,8 +372,8 @@ class AutoRepair:
             self.attempts.append(build_attempt(check_key, option, steps, ATTEMPT_APPLIED, self.current,
                                                reason="applied without revalidation", summary=summary))
             return True
-        accepted, reason = policy_module.judge_result(
-            self.current, after, self.policy, self.policy["min_step_gain"] if min_gain is None else min_gain)
+        threshold = self.policy["min_step_gain"] if min_gain is None else min_gain
+        accepted, reason = policy_module.judge_result(self.current, after, self.policy, threshold, steps=steps)
         status = ATTEMPT_ACCEPTED if accepted else ATTEMPT_REJECTED
         self.attempts.append(build_attempt(check_key, option, steps, status, self.current, after, reason,
                                            summary))
@@ -423,6 +427,7 @@ class AutoRepair:
                 skipped[check_key] = "no available repair"
                 continue
             option = check_options[0]
+            entry = policy_module.eligible_entry(entry, self.policy)
             check_steps = planner.build_steps(entry, option["fix"], option["preset"], params=option["params"],
                                               report=report)
             if check_steps:
@@ -467,7 +472,7 @@ class AutoRepair:
                     self.attempts.append(build_attempt(check_key, option, check_steps, ATTEMPT_APPLIED,
                                                        self.current, summary=summary))
                 continue
-            accepted, reason = policy_module.judge_result(self.current, after, self.policy, 0)
+            accepted, reason = policy_module.judge_result(self.current, after, self.policy, 0, steps=steps)
             status = ATTEMPT_ACCEPTED if accepted else ATTEMPT_REJECTED
             for check_key, option, check_steps in planned:
                 self.attempts.append(build_attempt(check_key, option, check_steps, status, self.current, after,
@@ -518,11 +523,12 @@ class AutoRepair:
         for check_key, option, check_steps in planned:
             self.attempts.append(build_attempt(check_key, option, check_steps, ATTEMPT_APPLIED, self.baseline,
                                                summary=summary))
-        if all_steps_failed(summary):
+        if all_steps_failed(summary) or nothing_keyed(summary):
             self.revert(label)
             for attempt in self.attempts:
                 attempt["status"] = ATTEMPT_FAILED
-            return self.build_result(STATUS_REJECTED, "every repair step failed", skipped)
+            reason = "every repair step failed" if all_steps_failed(summary) else "nothing was changed"
+            return self.build_result(STATUS_REJECTED, reason, skipped)
         self.kept.append({"label": label, "steps": steps})
         after = self.evaluate()
         if after is not None:
@@ -541,8 +547,9 @@ class AutoRepair:
         """
         if self.current is self.baseline:
             return self.build_result(STATUS_UNVERIFIED, "applied without revalidation", skipped)
+        steps = [step for kept in self.kept for step in kept["steps"]]
         accepted, reason = policy_module.judge_result(self.baseline, self.current, self.policy,
-                                                      self.policy["min_gain"])
+                                                      self.policy["min_gain"], steps=steps)
         if accepted:
             for attempt in self.attempts:
                 if attempt["status"] == ATTEMPT_APPLIED:

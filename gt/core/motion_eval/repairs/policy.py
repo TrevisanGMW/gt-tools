@@ -40,6 +40,7 @@ overall score is stuck at 0 because the file has many issues.
 import copy
 
 from . import planner
+from . import contact_quality
 from . import registry
 
 STRATEGY_ONE_AT_A_TIME = "one_at_a_time"
@@ -49,7 +50,11 @@ STRATEGIES = (STRATEGY_ONE_AT_A_TIME, STRATEGY_STAGED, STRATEGY_ALL_AT_ONCE)
 RUNG_AUTO = "auto"
 FILE_STATUSES = ("failed", "warning")
 CHECK_DEFAULTS = {"enabled": True, "rung": RUNG_AUTO, "max_score": 100, "params": {}}
+ACCEPTANCE_MODES = {"score": "Score Improvement", "issue": "Issue Improvement", "hybrid": "Hybrid"}
 DEFAULT_POLICY = {
+    "acceptance_mode": "score",
+    "repair_high_confidence": False,
+    "confidence_only": False,
     "checks": {},
     "statuses": list(FILE_STATUSES),
     "skip_above": 90,
@@ -161,6 +166,8 @@ def resolve_policy(policy=None):
                                            registry.LADDERS]
     resolved["checks"] = dict((key, resolve_check_policy(resolved, key)) for key in check_keys)
     resolved["statuses"] = [str(status).lower() for status in resolved.get("statuses") or []]
+    if resolved["acceptance_mode"] not in ACCEPTANCE_MODES:
+        resolved["acceptance_mode"] = "score"
     if resolved["strategy"] not in STRATEGIES:
         resolved["strategy"] = STRATEGY_ONE_AT_A_TIME
     resolved["try_fallbacks"] = bool(resolved.get("try_fallbacks"))
@@ -239,6 +246,47 @@ def check_file_scope(score, status, policy):
     return True, ""
 
 
+def scope_report(report, policy):
+    """Restricts a high-score exception to high-confidence contact events.
+
+    Args:
+        report (dict): Current evaluation.
+        policy (dict): Resolved policy.
+
+    Returns:
+        tuple: In scope, reason, and policy scoped to this file.
+    """
+    score, status = report.get("score"), report.get("status")
+    accepted, reason = check_file_scope(score, status, policy)
+    if accepted or not policy.get("repair_high_confidence") or score is None:
+        return accepted, reason, policy
+    if policy["skip_below"] is not None and score < policy["skip_below"]:
+        return False, reason, policy
+    if status != "passed" and status not in policy["statuses"]:
+        return False, reason, policy
+    restricted = dict(policy, confidence_only=True)
+    if any(check_entry_scope(entry, restricted)[0] for entry in report.get("checks", [])):
+        return True, "", restricted
+    return False, reason, policy
+
+
+def eligible_entry(entry, policy):
+    """Filters automatic plans to supported events at the required confidence.
+
+    Args:
+        entry (dict): One report check.
+        policy (dict): Resolved policy.
+
+    Returns:
+        dict: Entry with eligible events only.
+    """
+    if "contact_events" not in entry:
+        return entry
+    minimum = 0.9 if policy.get("confidence_only") else 0.0
+    return dict(entry, contact_events=[event for event in entry["contact_events"]
+                                       if not event.get("review") and event.get("confidence", 0.0) >= minimum])
+
+
 def check_entry_scope(entry, policy, allowed_checks=None):
     """Decides whether one check of a report is patched.
 
@@ -252,6 +300,11 @@ def check_entry_scope(entry, policy, allowed_checks=None):
         tuple: (in_scope, reason).
     """
     check_key = entry.get("key", "")
+    if entry.get("report_only"):
+        return False, "report only"
+    if policy.get("confidence_only") or "contact_events" in entry:
+        if not eligible_entry(entry, policy).get("contact_events"):
+            return False, "needs review or lacks confident contact evidence"
     if allowed_checks is not None and check_key not in allowed_checks:
         return False, "not flagged in the source report"
     check = policy["checks"].get(check_key)
@@ -262,7 +315,9 @@ def check_entry_scope(entry, policy, allowed_checks=None):
     if not planner.is_patchable_entry(entry, get_check_statuses(policy)):
         return False, "nothing to repair"
     score = entry.get("score")
-    if check["max_score"] is not None and score is not None and score >= check["max_score"]:
+    local = entry.get("contact_events") and (policy.get("confidence_only") or policy["acceptance_mode"] != "score")
+    if (check["max_score"] is not None and score is not None and score >= check["max_score"]
+            and not (local and check["max_score"] == 100)):
         return False, f"check score {score} is at or above {check['max_score']}"
     return True, ""
 
@@ -349,7 +404,7 @@ def get_check_scores(report):
     """
     scores = {}
     for entry in (report or {}).get("checks") or []:
-        if entry.get("status") in (None, "disabled") or entry.get("score") is None:
+        if entry.get("report_only") or entry.get("status") in (None, "disabled") or entry.get("score") is None:
             continue
         scores[entry.get("key")] = entry["score"]
     return scores
@@ -432,7 +487,7 @@ def format_score(report):
     return f"{score} ({merit:g})"
 
 
-def judge_result(before, after, policy, min_gain):
+def judge_result(before, after, policy, min_gain, steps=None):
     """Decides whether a patched result is kept.
 
     The gain is measured on the unclamped merit (get_report_merit), so repairs still count while
@@ -442,6 +497,7 @@ def judge_result(before, after, policy, min_gain):
         before (dict): Report before the patch.
         after (dict): Report after the patch.
         policy (dict): Resolved policy (for max_check_drop).
+        steps (list, optional): Planned corrections with per-event measurement context.
         min_gain (float): Overall score gain needed (0 keeps results that did not drop).
 
     Returns:
@@ -452,7 +508,15 @@ def judge_result(before, after, policy, min_gain):
         return False, "a score is missing"
     old_text, new_text = format_score(before), format_score(after)
     gain = new_merit - old_merit
-    if gain < min_gain:
+    mode = policy.get("acceptance_mode", "score")
+    local_reason = ""
+    if mode != "score" and steps:
+        measured, improved, local_reason = contact_quality.compare(before, after, steps)
+        if measured and not improved:
+            return False, local_reason
+        if improved and all(step.get("contact") for step in steps):
+            min_gain = 0 if mode == "hybrid" else gain
+    if gain + 1e-8 < min_gain:
         if gain < 0:
             return False, f"score dropped {old_text} -> {new_text}"
         return False, f"score {old_text} -> {new_text} gained less than {min_gain}"
@@ -461,7 +525,8 @@ def judge_result(before, after, policy, min_gain):
         worst = drops[0]
         return False, (f"{worst['key']} dropped {worst['before']} -> {worst['after']} "
                        f"(more than {policy['max_check_drop']})")
-    return True, f"score {old_text} -> {new_text}"
+    message = f"score {old_text} -> {new_text}"
+    return True, f"{message}, {local_reason}" if local_reason else message
 
 
 def get_flagged_checks(report):
@@ -474,4 +539,5 @@ def get_flagged_checks(report):
         set: Check keys.
     """
     return set(entry.get("key") for entry in (report or {}).get("checks") or []
-               if entry.get("status") in planner.PATCHABLE_STATUSES)
+               if not entry.get("report_only") and (entry.get("status") in planner.PATCHABLE_STATUSES
+                                                   or entry.get("contact_events")))

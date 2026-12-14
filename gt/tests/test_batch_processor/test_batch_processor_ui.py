@@ -286,6 +286,12 @@ class TestBatchProcessorUi(unittest.TestCase):
                 editor = self.view.get_task_widget()
                 self.assertIs(task, editor.task)
                 self.assertTrue(editor.isVisible())
+                if task is repair_task:
+                    combos = editor.findChildren(ui_qt.QtWidgets.QComboBox)
+                    skeleton = next(combo for combo in combos if combo.findData("maya_humanik") >= 0)
+                    self.assertEqual("auto", skeleton.currentData())
+                    self.assertEqual("biped", editor.preset_editor.get_mode())
+                    self.assertTrue(task.settings["preset"]["checks"]["loss_of_support"]["enabled"])
 
     def test_project_context_menus_append_with_a_task_selected(self):
         """Blank space and the project row show task actions but only enable Paste and Import."""

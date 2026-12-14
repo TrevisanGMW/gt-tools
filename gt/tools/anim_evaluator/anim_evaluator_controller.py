@@ -421,7 +421,8 @@ class AnimEvaluatorController:
             return
         if chosen is actions["repair"]:
             option = options[0]
-            self.run_repair_steps(planner.build_steps(entry, option["fix"], option["preset"], report=report),
+            self.run_repair_steps(planner.build_steps(entry, option["fix"], option["preset"],
+                                                      report=report, include_review=True),
                                   f"{entry['label']}: {option['label']}")
         elif chosen is actions["repair_options"]:
             self.repair_with_options(entry, options)
@@ -444,7 +445,7 @@ class AnimEvaluatorController:
             self.view.set_status("The repair needs at least one joint.", "warning")
             return
         steps = planner.build_steps(entry, choice["fix"], choice["preset"], params=choice["params"],
-                                    report=self.model.last_report, nodes=choice["nodes"])
+                                    report=self.model.last_report, nodes=choice["nodes"], include_review=True)
         label = planner.get_option_label(choice["fix"], choice["preset"])
         self.run_repair_steps(steps, f"{entry['label']}: {label} (custom)")
 

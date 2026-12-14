@@ -4,6 +4,7 @@ from .. import math_utils
 from . import lock_shaping
 from . import lock_timing
 from . import solvers
+from . import support_solvers
 from .fixes_common import HITCH_JUMP_FACTOR  # noqa: F401 (kept importable from here)
 from .fixes_common import HITCH_MIN_JUMP  # noqa: F401
 from .fixes_common import add_key_result
@@ -222,7 +223,21 @@ def apply_foot_lock(scene, legs, frames, params):
                             "reason": "insufficient transition frames"} for leg in legs]
         return result
     nodes = list(dict.fromkeys(node for leg in legs for node in leg))
-    matrices, parents = scene.sample(nodes, first, last)
+    marker = params.get("marker", "foot")
+    if marker == "auto":
+        marker = (params.get("_contact") or {}).get("marker", "foot")
+    if marker not in ("foot", "toe", "heel"):
+        raise ValueError("Foot marker must be foot, toe or heel.")
+    marker_paths = {}
+    for leg in legs:
+        foot = leg[2]
+        marker_paths[foot] = foot
+        if marker != "foot":
+            side = next((name for name in ("left", "right") if scene.roles.get(f"{name}_foot") == foot), None)
+            if side is None:
+                raise ValueError("A toe or heel lock requires a mapped support foot.")
+            marker_paths[foot] = scene.resolve_node(f"{side}_{marker}")
+    matrices, parents = scene.sample(list(dict.fromkeys(nodes + list(marker_paths.values()))), first, last)
     up_index = solvers.get_axis_index(scene.get_up_axis())
     leader = leading_leg(scene, legs, matrices, up_index, str(params.get("lead_side") or "auto").lower())
     for leg_index, leg in enumerate(legs):
@@ -230,9 +245,13 @@ def apply_foot_lock(scene, legs, frames, params):
         offset = 0 if len(legs) == 1 else (-(stagger // 2) if leg_index == leader else (stagger + 1) // 2)
         weights = lock_timing.bounded_weights(count, entry, release, offset)
         positions = scene.get_positions(matrices[foot])
-        targets = solvers.build_pin_targets(
-            positions, 0, count - 1, scene.get_up_axis(), bool(params.get("pin_height")),
-            params.get("min_height"), str(params.get("pin_at") or "average").lower())
+        if marker != "foot" or params.get("pin_at") == "anchor":
+            markers = scene.get_positions(matrices[marker_paths[foot]])
+            targets = support_solvers.marker_targets(positions, markers, first, params, scene.get_up_axis())
+        else:
+            targets = solvers.build_pin_targets(
+                positions, 0, count - 1, scene.get_up_axis(), bool(params.get("pin_height")),
+                params.get("min_height"), str(params.get("pin_at") or "average").lower())
         hips = scene.get_positions(matrices[thigh])
         knees = scene.get_positions(matrices[knee])
         leg_lengths = [math_utils.distance(hip, knee_position) + math_utils.distance(knee_position, ankle)
@@ -289,6 +308,11 @@ def apply_foot_lock(scene, legs, frames, params):
         if (proposed_metrics[0] > max(original_metrics[0] * 1.05, original_metrics[0] + travel_allowance) + 1e-6
                 or proposed_metrics[1] > max(original_metrics[1] * 1.05, original_metrics[1] + step_allowance) + 1e-6):
             record.update(status="skipped", reason="would increase foot travel or peak displacement")
+            result["warnings"].append(f"Foot lock skipped for {foot}: {record['reason']}.")
+            continue
+        if params.get("_contact") and support_solvers.release_snap(
+                positions, proposed, leg_lengths[0], scene.host.get_fps()):
+            record.update(status="skipped", reason="would snap a planted foot back into place")
             result["warnings"].append(f"Foot lock skipped for {foot}: {record['reason']}.")
             continue
         if creates_hitch(positions, proposed, leg_lengths[0]) or creates_hitch(knees, proposed_knees, leg_lengths[0]):

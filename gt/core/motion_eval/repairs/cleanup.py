@@ -131,7 +131,7 @@ def build_cleanup_steps(report, stage, roles):
     return [step]
 
 
-def judge_cleanup(before, after, cleanup, policy):
+def judge_cleanup(before, after, cleanup, policy, protected_steps=None):
     """Decides whether a cleanup is kept.
 
     Args:
@@ -139,6 +139,7 @@ def judge_cleanup(before, after, cleanup, policy):
         after (dict): Report after.
         cleanup (dict): Normalized cleanup options.
         policy (dict): Resolved policy (for max_check_drop).
+        protected_steps (list, optional): Contact repairs retained before cleanup.
 
     Returns:
         tuple: (accepted, reason).
@@ -147,6 +148,20 @@ def judge_cleanup(before, after, cleanup, policy):
     if old_merit is None or new_merit is None:
         return False, "a score is missing"
     text = f"score {policy_module.format_score(before)} -> {policy_module.format_score(after)}"
+    if policy.get("acceptance_mode", "score") != "score":
+        from . import contact_quality
+
+        reason = contact_quality.regression(contact_quality.entries_by_key(before),
+                                            contact_quality.entries_by_key(after))
+        if reason:
+            return False, reason
+        for step in protected_steps or []:
+            event = step.get("contact")
+            if event:
+                previous = contact_quality.marker_error(before, event)
+                current = contact_quality.marker_error(after, event)
+                if previous is None or current is None or current > previous + 0.002:
+                    return False, f"cleanup degraded {event['side']} {event['marker']} contact"
     if old_merit - new_merit > cleanup["max_drop"]:
         return False, f"{text} dropped more than {cleanup['max_drop']:g}"
     drops = policy_module.find_check_drops(before, after, policy["max_check_drop"])
@@ -273,13 +288,13 @@ def try_cleanup(state, name, roles, stage, cleanup, policy, evaluate, apply_step
         state["steps"] = state["steps"] + steps
         state["labels"] = state["labels"] + [label]
         return build_cleanup_attempt(name, stage, steps, "applied", before, None, "not revalidated", summary)
-    accepted, reason = judge_cleanup(before, after, cleanup, policy)
+    accepted, reason = judge_cleanup(before, after, cleanup, policy, state["steps"])
     repair_steps, repair_labels = [], []
     if not accepted and cleanup["repair_drops"]:
         after, repair_steps, repair_labels = repair_worse_checks(before, after, policy, evaluate, apply_steps,
                                                                  revert, label, log)
         if repair_steps:
-            accepted, reason = judge_cleanup(before, after, cleanup, policy)
+            accepted, reason = judge_cleanup(before, after, cleanup, policy, state["steps"])
             reason = f"{reason}, after {len(repair_steps)} repair step(s)"
     log(f"  {stage['title']} {name}: {'kept' if accepted else 'reverted'} ({reason})")
     if not accepted:

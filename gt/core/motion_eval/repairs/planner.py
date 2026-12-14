@@ -64,7 +64,8 @@ REPAIR_STAGES = (
     ("poses", ("knee_hyperextension", "elbow_hyperextension", "knee_side_bend", "elbow_side_bend", "wrist_bend",
                "forearm_twist", "leg_twist", "spine_twist", "head_turn", "limb_intersection")),
     ("noise", ("jitter",)),
-    ("feet", ("ground_penetration", "contact_flicker", "planted_foot_jitter", "foot_slide")),
+    ("feet", ("ground_penetration", "contact_flicker", "loss_of_support", "planted_foot_jitter",
+              "foot_slide", "planted_foot_drift", "vertical_body_motion")),
 )
 # Order used when several repairs run: the stages above, flattened.
 CHECK_ORDER = tuple(check_key for _, stage_checks in REPAIR_STAGES for check_key in stage_checks)
@@ -247,6 +248,9 @@ def get_repair_options(entry, report=None, statuses=PATCHABLE_STATUSES):
     """
     options = []
     for rung in registry.get_ladder(entry.get("key", "")):
+        if rung["fix"] == "weight_transfer" and rung["preset"] == "roll":
+            if not any(event.get("transfer_frames") for event in entry.get("contact_events") or []):
+                continue
         if get_unavailable_reason(entry, rung["fix"], report, statuses):
             continue
         option = dict(rung)
@@ -337,7 +341,90 @@ def get_entry_spans(entry):
     return list(entry.get("spans") or []) + list(entry.get("more_spans") or [])
 
 
-def build_steps(entry, fix_key, preset_name="", params=None, report=None, nodes=None):
+CONTACT_FIXES = ("foot_lock", "support_lock", "weight_transfer", "pelvis_stabilize", "hips_follow")
+
+
+def contact_steps(entry, fix_key, preset_name, params, report, include_review):
+    """Plans per-side corrections within the reported contact and evaluation range.
+
+    Args:
+        entry (dict): Scored findings.
+        fix_key (str): Registered fix.
+        preset_name (str): Selected variant.
+        params (dict): Explicit overrides.
+        report (dict): Evaluation limits.
+        include_review (bool): Permit an animator-selected review event.
+
+    Returns:
+        list: Steps with an explicit marker, anchor and edit window.
+    """
+    steps = []
+    padding = max(3, round(0.2 * float(report.get("fps") or 30.0)))
+    for event in entry["contact_events"]:
+        if event.get("review") and not include_review:
+            continue
+        side = event["side"]
+        if params.get("side", "auto") not in ("auto", side):
+            continue
+        low, high = event["contact_frames"]
+        clip_start, clip_end = report.get("frame_range") or [low, high]
+        start, end = event["frames"]
+        roll = fix_key == "weight_transfer" and (preset_name == "roll" or params.get("toe_release"))
+        if roll:
+            if not event.get("transfer_frames"):
+                continue
+            low, high = event["transfer_frames"]
+            if low < clip_start or high > clip_end:
+                continue
+        elif event.get("transfer_only") and not include_review:
+            continue
+        elif preset_name != "contact":
+            low, high = max(low, start - padding), min(high, end + padding)
+        elif entry["key"] == "planted_foot_drift":
+            # Bound a full-stance fallback by adjacent findings on the same foot.
+            for neighbor in entry["contact_events"]:
+                if neighbor["side"] != side:
+                    continue
+                left, right = neighbor["frames"]
+                if right < start:
+                    low = max(low, right + 1)
+                if left > end:
+                    high = min(high, left - 1)
+        bounds = [max(low, clip_start), min(high, clip_end)]
+        if bounds[0] > start or bounds[1] < end:
+            continue
+        settings = dict(params)
+        if fix_key != "pelvis_stabilize":
+            settings["side"] = side
+            if settings.get("marker", "auto") == "auto":
+                settings["marker"] = event["marker"]
+        if fix_key == "foot_lock":
+            settings.setdefault("step_lift", False)
+            if entry["key"] == "planted_foot_drift":
+                settings.setdefault("max_extension", 0.997)
+                settings.setdefault("release_frames", max(1, round(0.067 * float(report.get("fps") or 30))))
+            settings.setdefault("blend_in", max(2, start - bounds[0] - 1))
+            settings.setdefault("blend_out", max(2, bounds[1] - end - 1))
+            if preset_name in ("default", ""):
+                settings.setdefault("pin_at", "anchor")
+        if fix_key == "hips_follow":
+            settings["blend"] = 0
+        context = dict(event)
+        if roll:
+            settings["marker"] = "toe"
+            context["anchor_frame"] = event["toe_anchor"]
+        if settings.get("marker"):
+            context["marker"] = settings["marker"]
+        context["anchor_frame"] = max(bounds[0], min(bounds[1], context["anchor_frame"]))
+        step = {"fix": fix_key, "frames": bounds, "nodes": [], "params": settings,
+                "check": entry["key"], "contact": context}
+        if preset_name and preset_name != registry.DEFAULT_PRESET:
+            step["preset"] = preset_name
+        steps.append(step)
+    return steps
+
+
+def build_steps(entry, fix_key, preset_name="", params=None, report=None, nodes=None, include_review=False):
     """Builds the patch steps that run a fix over every reported span of a check entry.
 
     Args:
@@ -346,11 +433,16 @@ def build_steps(entry, fix_key, preset_name="", params=None, report=None, nodes=
         preset_name (str): Preset name (empty = default).
         params (dict, optional): Parameters that override the preset.
         report (dict, optional): Report (for its roles).
+        include_review (bool): Include review-only events for explicit interactive use.
         nodes (list, optional): Nodes to use instead of the reported offenders.
 
     Returns:
         list: Steps ({"fix", "preset", "frames", "nodes", "params", "check"}).
     """
+    if entry.get("report_only") and not include_review:
+        return []
+    if entry.get("contact_events") is not None and fix_key in CONTACT_FIXES and not nodes:
+        return contact_steps(entry, fix_key, preset_name, params or {}, report or {}, include_review)
     node_mode = get_node_mode(fix_key)
     if nodes is None:
         if node_mode == "nodes":

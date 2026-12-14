@@ -15,116 +15,16 @@ from .checks_base import (
     worst_per_frame,
 )
 from . import math_utils
+from .contacts import (  # Re-export contact helpers for existing callers.
+    FLOOR_PERCENTILE, SIDES, classify_contacts, compute_contacts, contact_event, get_contact_joint_paths,
+    stance_marker,
+)
 import math
 
-SIDES = ("left", "right")
 LEG_ROLES = [f"{side}_{part}" for side in SIDES for part in ("up_leg", "leg", "foot")]
 FIRM_CONTACT_NEIGHBORHOOD = 2
 PLANTED_SWING_SPEED = 1.2
-# Low height percentile used as each contact joint's floor. High enough that a brief sink
-# below the ground does not become the floor itself, low enough for clips with long air time.
-FLOOR_PERCENTILE = 0.1
-
-
 # ------------------------------------------------ Contacts ------------------------------------------------
-def get_contact_joint_paths(data, side):
-    """Gets the joints used to detect ground contact for one foot.
-
-    Args:
-        data (MotionData): Sampled motion.
-        side (str): "left" or "right".
-
-    Returns:
-        list: Available foot, toe, and heel node paths.
-    """
-    paths = []
-    for part in ("foot", "toe", "heel"):
-        path = data.get_role_path(f"{side}_{part}")
-        if path:
-            paths.append(path)
-    return paths
-
-
-def compute_contacts(data):
-    """Estimates per-foot ground contact from the foot, toe, and heel joints.
-
-    Grounding is height based: a joint close to its floor height (its low
-    percentile height) is grounded regardless of speed, so sliding feet stay
-    grounded and can be measured. The combined weight additionally fades out
-    joints that move much faster than the character, which suits gait timing.
-
-    Args:
-        data (MotionData): Sampled motion.
-
-    Returns:
-        dict: Per side {
-            "grounded": list (height-only weight of the lowest joint),
-            "weights": list (height and speed weight),
-            "best_joint": list (lowest joint path per frame),
-            "joint_grounded": dict (path to height-only weights),
-            "joints": list,
-            "planted_heights": dict (path to typical grounded height),
-        }
-    """
-    if "contacts" in data.cache:
-        return data.cache["contacts"]
-    reference = data.get_reference_length()
-    height_end = float(data.settings.get("contact_height_ratio", 0.06)) * reference
-    height_start = height_end / 6.0
-    minimum_base_speed = float(data.settings.get("contact_min_base_speed", 0.5)) * reference
-    character_speeds = data.get_character_speeds()
-    contacts = {}
-    for side in SIDES:
-        joint_paths = get_contact_joint_paths(data, side)
-        joint_positions = {path: data.get_positions(path) for path in joint_paths}
-        floors = {
-            path: math_utils.percentile([position[1] for position in positions], FLOOR_PERCENTILE)
-            for path, positions in joint_positions.items()
-        }
-        joint_speeds = {path: math_utils.speeds(positions, data.fps) for path, positions in joint_positions.items()}
-        joint_grounded = {path: [] for path in joint_paths}
-        grounded, weights, best_joint = [], [], []
-        for index in range(data.frame_count):
-            base_speed = max(character_speeds[index], minimum_base_speed)
-            speed_start = 0.25 * base_speed
-            speed_end = 2.50 * base_speed
-            best_grounded, best_weight = 0.0, 0.0
-            best_path = joint_paths[0] if joint_paths else None
-            for path in joint_paths:
-                height = joint_positions[path][index][1] - floors[path]
-                height_weight = 1.0 - math_utils.smoothstep(
-                    (height - height_start) / max(1e-9, height_end - height_start)
-                )
-                speed_air = math_utils.smoothstep(
-                    (joint_speeds[path][index] - speed_start) / max(1e-9, speed_end - speed_start)
-                )
-                joint_grounded[path].append(height_weight)
-                if height_weight > best_grounded:
-                    best_grounded, best_path = height_weight, path
-                best_weight = max(best_weight, min(height_weight, 1.0 - speed_air))
-            grounded.append(best_grounded)
-            weights.append(best_weight)
-            best_joint.append(best_path)
-        planted_heights = {}
-        for path in joint_paths:
-            planted = [
-                joint_positions[path][index][1]
-                for index in range(data.frame_count)
-                if joint_grounded[path][index] >= 0.5
-            ]
-            planted_heights[path] = math_utils.median(planted) if planted else floors[path]
-        contacts[side] = {
-            "grounded": grounded,
-            "weights": weights,
-            "best_joint": best_joint,
-            "joint_grounded": joint_grounded,
-            "joints": joint_paths,
-            "planted_heights": planted_heights,
-        }
-    data.cache["contacts"] = contacts
-    return contacts
-
-
 def is_firmly_planted(weights, index, plant_weight):
     """Checks firm contact around a frame, excluding heel-strike and toe-off corners.
 
@@ -192,6 +92,36 @@ def get_planted_flags(data, side, plant_weight, swing_speed):
     return flags
 
 
+def record_plant_runs(result, data, side, indexes, series, kind):
+    """Attaches an explicit marker and the containing stance to each planted issue.
+
+    Args:
+        result (CheckResult): Destination check.
+        data (MotionData): Sampled biped.
+        side (str): Foot side.
+        indexes (list): Filtered frame indexes.
+        series (list): Normalized errors per frame.
+        kind (str): Slide or jitter.
+    """
+    result.flag_many(indexes, f"{side} foot")
+    stances = iter(classify_contacts(data)[side]["stances"])
+    stance = next(stances, None)
+    for first, last in math_utils.indexes_to_spans(indexes):
+        while stance and stance[1] < first:
+            stance = next(stances, None)
+        bounds = stance if stance and stance[0] <= first and last <= stance[1] else (first, last)
+        marker = stance_marker(data, side, max(0, first - 1), last)
+        magnitude = max(series[first:last + 1])
+        if kind == "slide":
+            magnitude /= data.fps
+        contact = compute_contacts(data)[side]
+        confidence = min(contact["grounded"][first:last + 1])
+        event = contact_event(data, side, (first, last), bounds, marker, magnitude,
+                              confidence, kind, max(bounds[0], first - 1))
+        event["severity"] = "high" if magnitude > 0.03 else "moderate" if magnitude > 0.015 else "low"
+        result.contact_events.append(event)
+
+
 def check_foot_slide(data, parameters):
     """Flags planted feet that slide along the ground.
 
@@ -208,17 +138,21 @@ def check_foot_slide(data, parameters):
     limit = parameters["slide_speed"] * reference / data.fps
     for side in SIDES:
         planted = get_planted_flags(data, side, parameters["plant_weight"], parameters["swing_speed"])
+        analysis = classify_contacts(data, swing_speed=parameters["swing_speed"])[side]
         candidates = []
         slide_speeds = [None] * data.frame_count
         for index in range(1, data.frame_count):
-            if not planted[index]:
+            adjacent = planted[index - 1] or (index + 1 < data.frame_count and planted[index + 1])
+            if not planted[index] and not (adjacent and analysis["planted"][index]
+                                           and contacts[side]["grounded"][index] >= parameters["plant_weight"]):
                 continue
-            positions = data.get_positions(contacts[side]["best_joint"][index])
+            positions = data.get_role_positions(f"{side}_{analysis['marker'][index]}")
             step = math_utils.planar_distance(positions[index], positions[index - 1])
             slide_speeds[index] = step * data.fps / reference
             if step > limit:
                 candidates.append(index)
-        result.flag_many(math_utils.filter_minimum_run(candidates, parameters["min_run"]), f"{side} foot")
+        indexes = math_utils.filter_minimum_run(candidates, parameters["min_run"])
+        record_plant_runs(result, data, side, indexes, slide_speeds, "slide")
         result.add_series(f"{side} foot (planted)", slide_speeds)
     result.set_chart("leg lengths per second", parameters["slide_speed"], "Slide Speed")
     return result
@@ -245,17 +179,23 @@ def check_planted_foot_jitter(data, parameters):
             path: math_utils.jitter_residuals(data.get_positions(path), parameters["half_window"])
             for path in side_contacts["joints"]
         }
-        planted_residuals = [
-            residuals_by_joint[side_contacts["best_joint"][index]][index] if planted[index] else None
-            for index in range(data.frame_count)
-        ]
+        planted_residuals = [None] * data.frame_count
+        for first, last in math_utils.find_runs(planted):
+            marker = stance_marker(data, side, first, last)
+            residuals = residuals_by_joint[data.get_role_path(f"{side}_{marker}")]
+            planted_residuals[first:last + 1] = residuals[first:last + 1]
         flagged = [
             index for index, residual in enumerate(planted_residuals) if residual is not None and residual > limit
         ]
-        result.flag_many(math_utils.filter_minimum_run(flagged, parameters["min_run"]), f"{side} foot")
+        indexes = math_utils.filter_minimum_run(flagged, parameters["min_run"])
+        ratios = [value / reference if value is not None else None for value in planted_residuals]
+        previous = len(result.contact_events)
+        record_plant_runs(result, data, side, indexes, ratios, "jitter")
+        for event in result.contact_events[previous:]:
+            event["half_window"] = parameters["half_window"]
         result.add_series(
             f"{side} foot (planted)",
-            [None if residual is None else residual / reference for residual in planted_residuals],
+            ratios,
         )
     result.set_chart("ratio of leg length", parameters["residual_ratio"], "Noise Limit")
     return result
@@ -308,7 +248,12 @@ def check_floating(data, parameters):
     """
     result = CheckResult()
     maximum_frames = max(1, int(round(parameters["max_air_seconds"] * data.fps)))
-    for start, end in math_utils.find_runs(get_airborne_flags(data)):
+    airborne = get_airborne_flags(data)
+    bridge = round(data.fps * parameters.get("bridge_seconds", 0.0))
+    for first, last in math_utils.find_runs([not value for value in airborne]):
+        if first > 0 and last + 1 < data.frame_count and last - first + 1 <= bridge:
+            airborne[first:last + 1] = [True] * (last - first + 1)
+    for start, end in math_utils.find_runs(airborne):
         if end - start + 1 > maximum_frames:
             result.flag_many(range(start, end + 1), "both feet")
             result.details.append(f"Airborne for {(end - start + 1) / data.fps:.2f}s.")
@@ -697,7 +642,7 @@ def check_airborne_gravity(data, parameters):
     result = CheckResult()
     hips = data.get_role_positions("hips")
     gravity = data.get_meters_to_units(GRAVITY_METERS_PER_SECOND_SQUARED)
-    airborne = get_airborne_flags(data, contact_limit=0.2)
+    airborne = get_airborne_flags(data, contact_limit=parameters.get("air_contact_limit", 0.2))
     for start, end in math_utils.find_runs(airborne):
         if end - start + 1 < parameters["min_air_frames"]:
             continue
@@ -809,6 +754,8 @@ BIPED_CHECKS = [
         description="Both feet off the ground for longer than a plausible jump.",
         function=check_floating,
         parameters=[
+            ParameterSpec("bridge_seconds", "Bridge Contact (s)", 0.0, 0.0, 0.1,
+                          "Join hovering intervals separated by momentary contact."),
             ParameterSpec("max_air_seconds", "Max Air Time", 0.9, 0.05, 60.0,
                           "Longest allowed airborne stretch, in seconds."),
         ],
@@ -885,6 +832,8 @@ BIPED_CHECKS = [
         description="Jumps whose vertical hips motion does not follow gravity (needs correct scene units).",
         function=check_airborne_gravity,
         parameters=[
+            ParameterSpec("air_contact_limit", "Air Contact Limit", 0.2, 0.05, 0.5,
+                          "Increase toward 0.5 to include shallower airborne gaps when measuring gravity."),
             ParameterSpec("min_air_frames", "Min Air Frames", 5, 3, 600, "Shortest airborne stretch evaluated."),
             ParameterSpec("tolerance", "Tolerance", 0.4, 0.0, 10.0,
                           "Allowed difference from gravity, as a fraction of gravity."),
