@@ -265,6 +265,28 @@ class TestBatchProcessorUi(unittest.TestCase):
         tree.setCurrentItem(self.view.project_item)
         self.assertIsInstance(self.view.get_task_widget(), attr_widget_project.AttrWidgetProject)
 
+    def test_switch_from_repair_animation_to_input_files(self):
+        """Replacing the repair table leaves the selected task's editor visible."""
+        repair_task = self.model.add_task_by_type(batch_processor_constants.TaskType.ANIMATION_REPAIR)
+        self.view.refresh_tree(self.model)
+        controller = batch_processor_controller.BatchProcessorController.__new__(
+            batch_processor_controller.BatchProcessorController
+        )
+        controller.model = self.model
+        controller.view = self.view
+        self.view.controller = controller
+        self.view.task_tree.itemSelectionChanged.connect(controller.update_details)
+        self.view.show()
+
+        with mock.patch.object(sys, "excepthook") as exception_hook:
+            for task in (repair_task, self.task, repair_task, self.task):
+                self.assertTrue(self.view.select_task_by_id(task.id))
+                self.application.processEvents()
+                exception_hook.assert_not_called()
+                editor = self.view.get_task_widget()
+                self.assertIs(task, editor.task)
+                self.assertTrue(editor.isVisible())
+
     def test_project_context_menus_append_with_a_task_selected(self):
         """Blank space and the project row show task actions but only enable Paste and Import."""
         controller = batch_processor_controller.BatchProcessorController.__new__(

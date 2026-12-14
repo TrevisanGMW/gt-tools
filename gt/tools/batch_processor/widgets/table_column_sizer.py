@@ -1,6 +1,7 @@
 """User-resizable table columns that fit cell widgets, fill the table width, and are saved with the task."""
 
 from gt.ui import qt_import as qt
+from gt.ui import qt_utils
 
 COLUMN_GAP = 8
 
@@ -151,6 +152,7 @@ class TableColumnSizer(qt.QtCore.QObject):
         Returns:
             bool: Whether the event is consumed.
         """
-        if watched is self.table.viewport() and event.type() == qt.QtCore.QEvent.Resize:
+        # Only the viewport is filtered, and it can receive events during table teardown.
+        if event.type() == qt.QtCore.QEvent.Resize and qt_utils.is_qt_object_valid(self.table):
             self.apply_widths()
         return super().eventFilter(watched, event)
