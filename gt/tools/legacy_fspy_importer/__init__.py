@@ -31,7 +31,7 @@ def launch_tool():
     Launch user interface and create any necessary connections for the tool to function.
     Entry point for when using the tool fSpy Importer.
     """
-    from gt.tools.fspy_importer import fspy_importer
+    from gt.tools.legacy_fspy_importer import fspy_importer
     fspy_importer.script_version = __version__
     fspy_importer.build_gui_fspy_importer()
 

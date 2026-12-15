@@ -358,12 +358,6 @@ def load_menu(*args):
     # ------------------------------------ Miscellaneous ------------------------------------
     menu.add_sub_menu("Miscellaneous", icon=ui_res_lib.Icon.root_miscellaneous, parent_to_root=True)
     menu.add_menu_item(
-        label="fSpy Importer",
-        command=IMPORT_TOOL + 'initialize_tool("fspy_importer")',
-        tooltip="Imports the JSON data exported out of fSpy (Camera Matching software).",
-        icon=ui_res_lib.Icon.tool_fspy_importer,
-    )
-    menu.add_menu_item(
         label="Maya to Discord",
         command=IMPORT_TOOL + 'initialize_tool("maya_to_discord")',
         tooltip="Send images and videos (playblasts) from Maya to Discord using a "
@@ -593,6 +587,12 @@ def load_menu(*args):
     if package_prefs.is_legacy_menu_visible():
         menu.add_sub_menu("Legacy", icon=ui_res_lib.Icon.root_rigging, parent_to_root=True)
         menu.add_divider(parent="Legacy", divider_label="General")
+        menu.add_menu_item(
+            label="fSpy Importer",
+            command=IMPORT_TOOL + 'initialize_tool("legacy_fspy_importer")',
+            tooltip="Imports the JSON data exported out of fSpy (Camera Matching software).",
+            icon=ui_res_lib.Icon.tool_fspy_importer,
+        )
         menu.add_menu_item(
             label="Render Checklist",
             command=IMPORT_TOOL + 'initialize_tool("legacy_render_checklist")',
