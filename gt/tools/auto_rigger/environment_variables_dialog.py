@@ -14,8 +14,8 @@ BUILT_IN_ENVIRONMENT_VARIABLE_DESCRIPTIONS = {
     "desktop-dir": "Current user's Desktop folder.",
     "tests-data-dir": "Test data folder packaged with gt-tools.",
     "scene-dir": "Folder containing the current Maya scene, when saved.",
-    "project-dir": "Resolved root folder for the current rig project.",
-    "project-file-dir": "Folder containing the saved rig project file.",
+    "project-dir": "Folder containing the saved .rig file, unless overridden in project preferences.",
+    "package-tools-dir": "Tools directory in the active GT-Tools package.",
     "year": "Current year using four digits.",
     "month": "Current month using two digits.",
     "day": "Current day of the month using two digits.",
@@ -32,7 +32,7 @@ REFERENCES_TOOLTIP = (
     "Scanned: project settings and every module's stored data, including proxy "
     "attributes, paths, and module code. Uses through {project-dir} are listed as "
     "indirect, for example a module path using {project-dir} when the project "
-    "directory is built from {project-file-dir}.\n\n"
+    "directory uses {home-dir}.\n\n"
     "Not detected:\n"
     "• Built-in behavior that uses a value without a token in the project, such "
     "as a module resolving a default path internally.\n"
