@@ -9,17 +9,17 @@
         },
         "2": {
             "C_hips_JNT": 0.081697157,
-            "L_hand_JNT": 0.08762006300000001,
+            "L_hand_JNT": 0.087620063,
             "L_upperLeg_JNT": 0.493065149,
             "L_upperLegTwist01_JNT": 0.081697157,
             "L_upperLegTwist02_JNT": 0.255920474
         },
         "3": {
-            "C_hips_JNT": 0.011936585578392968,
-            "L_upperLeg_JNT": 0.5443677402345818,
-            "L_upperLegTwist01_JNT": 0.16040659490186418,
-            "L_upperLegTwist02_JNT": 0.2829381597993384,
-            "L_upperLegTwist03_JNT": 0.00035091948582273105
+            "C_hips_JNT": 0.011936585,
+            "L_upperLeg_JNT": 0.544367743,
+            "L_upperLegTwist01_JNT": 0.160406594,
+            "L_upperLegTwist02_JNT": 0.282938159,
+            "L_upperLegTwist03_JNT": 0.000350919
         },
         "4": {
             "L_upperLegTwist01_JNT": 1.0
@@ -48,28 +48,28 @@
             "L_upperLegTwist01_JNT": 1.0
         },
         "10": {
-            "C_hips_JNT": 0.08282617408417241,
-            "L_upperLeg_JNT": 0.48412165252585065,
-            "L_upperLegTwist01_JNT": 0.13912467904683612,
-            "L_upperLegTwist02_JNT": 0.27687748688944297,
-            "L_upperLegTwist03_JNT": 0.017050007453697866
+            "C_hips_JNT": 0.082826174,
+            "L_upperLeg_JNT": 0.48412165399999996,
+            "L_upperLegTwist01_JNT": 0.139124679,
+            "L_upperLegTwist02_JNT": 0.276877486,
+            "L_upperLegTwist03_JNT": 0.017050007
         },
         "11": {
-            "C_hips_JNT": 0.051989012698139464,
-            "L_upperLeg_JNT": 0.5246509297289604,
-            "L_upperLegTwist01_JNT": 0.19094610977241688,
-            "L_upperLegTwist02_JNT": 0.22907965314644757,
-            "L_upperLegTwist03_JNT": 0.0033342946540354658
+            "C_hips_JNT": 0.051989012,
+            "L_upperLeg_JNT": 0.524650932,
+            "L_upperLegTwist01_JNT": 0.190946109,
+            "L_upperLegTwist02_JNT": 0.229079653,
+            "L_upperLegTwist03_JNT": 0.003334294
         },
         "12": {
             "L_upperLegTwist01_JNT": 1.0
         },
         "13": {
-            "C_hips_JNT": 0.10349096381573857,
-            "L_upperLeg_JNT": 0.531371771483175,
-            "L_upperLegTwist01_JNT": 0.10368545993915411,
-            "L_upperLegTwist02_JNT": 0.2614487127801746,
-            "L_upperLegTwist03_JNT": 3.0919817577264637e-06
+            "C_hips_JNT": 0.103490963,
+            "L_upperLeg_JNT": 0.5313717749999999,
+            "L_upperLegTwist01_JNT": 0.103685459,
+            "L_upperLegTwist02_JNT": 0.261448712,
+            "L_upperLegTwist03_JNT": 3.091e-06
         },
         "14": {
             "C_hips_JNT": 0.093053701,
@@ -300,7 +300,7 @@
         "88": {
             "R_lowerLeg_JNT": 0.023684412,
             "R_lowerLegTwist01_JNT": 0.023364802,
-            "L_lowerLeg_JNT": 0.47431269500000006,
+            "L_lowerLeg_JNT": 0.474312695,
             "L_lowerLegTwist01_JNT": 0.446650826,
             "L_lowerLegTwist02_JNT": 0.031987265
         },
@@ -320,7 +320,7 @@
         "92": {
             "R_lowerLeg_JNT": 0.004805987,
             "L_upperLeg_JNT": 0.022035542,
-            "L_lowerLeg_JNT": 0.47959485500000004,
+            "L_lowerLeg_JNT": 0.479594855,
             "L_lowerLegTwist01_JNT": 0.454778029,
             "L_lowerLegTwist02_JNT": 0.038785587
         },
@@ -352,14 +352,14 @@
         "100": {
             "R_lowerLeg_JNT": 0.012179999,
             "L_upperLeg_JNT": 0.037623888,
-            "L_lowerLeg_JNT": 0.451866197,
+            "L_lowerLeg_JNT": 0.45186619899999997,
             "L_lowerLegTwist01_JNT": 0.433633818,
-            "L_lowerLegTwist02_JNT": 0.064696098
+            "L_lowerLegTwist02_JNT": 0.064696096
         },
         "101": {
             "R_lowerLeg_JNT": 0.024088649,
             "L_upperLeg_JNT": 0.03409557,
-            "L_lowerLeg_JNT": 0.45095068800000004,
+            "L_lowerLeg_JNT": 0.450950688,
             "L_lowerLegTwist01_JNT": 0.431532768,
             "L_lowerLegTwist02_JNT": 0.059332325
         },
@@ -450,7 +450,7 @@
             "L_lowerLeg_JNT": 1.0
         },
         "128": {
-            "L_lowerLeg_JNT": 0.8402501780000001,
+            "L_lowerLeg_JNT": 0.840250178,
             "L_foot_JNT": 0.001125818,
             "L_lowerLegTwist01_JNT": 0.011210942,
             "L_lowerLegTwist02_JNT": 0.146287314,
@@ -492,16 +492,16 @@
             "L_lowerLegTwist03_JNT": 0.013770094
         },
         "134": {
-            "L_lowerLeg_JNT": 0.6093017670000002,
+            "L_lowerLeg_JNT": 0.609301767,
             "L_foot_JNT": 0.007738104,
             "L_lowerLegTwist01_JNT": 0.048317553,
             "L_lowerLegTwist02_JNT": 0.326903651,
             "L_lowerLegTwist03_JNT": 0.007738925
         },
         "135": {
-            "R_lowerLeg_JNT": 0.003914495,
+            "R_lowerLeg_JNT": 0.003914494,
             "R_lowerLegTwist02_JNT": 0.003430235,
-            "L_lowerLeg_JNT": 0.775595835,
+            "L_lowerLeg_JNT": 0.7755958359999999,
             "L_lowerLegTwist01_JNT": 0.01533366,
             "L_lowerLegTwist02_JNT": 0.201725775
         },
@@ -555,9 +555,9 @@
             "L_lowerLegTwist03_JNT": 0.026616868
         },
         "143": {
-            "L_lowerLeg_JNT": 0.693354769,
+            "L_lowerLeg_JNT": 0.6933547700000001,
             "L_foot_JNT": 0.045947867,
-            "L_lowerLegTwist01_JNT": 0.003940035,
+            "L_lowerLegTwist01_JNT": 0.003940034,
             "L_lowerLegTwist02_JNT": 0.210792358,
             "L_lowerLegTwist03_JNT": 0.045964971
         },
@@ -601,15 +601,15 @@
         },
         "154": {
             "R_lowerLeg_JNT": 0.00162487,
-            "L_lowerLeg_JNT": 0.8855189529999999,
+            "L_lowerLeg_JNT": 0.885518953,
             "L_foot_JNT": 0.012016524,
             "L_lowerLegTwist02_JNT": 0.088823799,
             "L_lowerLegTwist03_JNT": 0.012015854
         },
         "155": {
-            "L_lowerLeg_JNT": 0.894680697,
+            "L_lowerLeg_JNT": 0.894680698,
             "L_foot_JNT": 0.010549273,
-            "L_ball_JNT": 0.00103379,
+            "L_ball_JNT": 0.001033789,
             "L_lowerLegTwist02_JNT": 0.083189611,
             "L_lowerLegTwist03_JNT": 0.010546629
         },
@@ -628,7 +628,7 @@
             "L_lowerLegTwist03_JNT": 0.00991337
         },
         "158": {
-            "L_lowerLeg_JNT": 0.7901398709999999,
+            "L_lowerLeg_JNT": 0.790139871,
             "L_foot_JNT": 0.027520099,
             "L_lowerLegTwist01_JNT": 0.001999751,
             "L_lowerLegTwist02_JNT": 0.152813237,
@@ -649,14 +649,14 @@
             "L_lowerLegTwist03_JNT": 0.31536744
         },
         "161": {
-            "L_lowerLeg_JNT": 0.34231864500000014,
+            "L_lowerLeg_JNT": 0.342318645,
             "L_foot_JNT": 0.326579284,
             "L_ball_JNT": 0.001182077,
             "L_lowerLegTwist02_JNT": 0.002743677,
             "L_lowerLegTwist03_JNT": 0.327176317
         },
         "162": {
-            "L_lowerLeg_JNT": 0.39577677200000005,
+            "L_lowerLeg_JNT": 0.395776772,
             "L_foot_JNT": 0.331424183,
             "L_ball_JNT": 0.002607605,
             "L_lowerLegTwist02_JNT": 0.002442659,
@@ -664,7 +664,7 @@
         },
         "163": {
             "L_lowerLeg_JNT": 0.320962901,
-            "L_foot_JNT": 0.4665939629999999,
+            "L_foot_JNT": 0.46659396299999983,
             "L_ball_JNT": 0.007418918,
             "L_lowerLegTwist02_JNT": 0.00468089,
             "L_lowerLegTwist03_JNT": 0.200343328
@@ -677,35 +677,35 @@
             "L_lowerLegTwist03_JNT": 0.197367482
         },
         "165": {
-            "L_lowerLeg_JNT": 0.45114317100000006,
+            "L_lowerLeg_JNT": 0.451143171,
             "L_foot_JNT": 0.301377742,
             "L_ball_JNT": 0.00094367,
             "L_lowerLegTwist02_JNT": 0.000950568,
             "L_lowerLegTwist03_JNT": 0.245584849
         },
         "166": {
-            "L_lowerLeg_JNT": 0.3768579449999999,
+            "L_lowerLeg_JNT": 0.376857945,
             "L_foot_JNT": 0.310528605,
             "L_ball_JNT": 0.000563463,
             "L_lowerLegTwist02_JNT": 0.001052559,
             "L_lowerLegTwist03_JNT": 0.310997428
         },
         "167": {
-            "L_lowerLeg_JNT": 0.34211218600000015,
+            "L_lowerLeg_JNT": 0.3421121860000001,
             "L_foot_JNT": 0.326628521,
             "L_ball_JNT": 0.001218282,
             "L_lowerLegTwist02_JNT": 0.002824851,
             "L_lowerLegTwist03_JNT": 0.32721616
         },
         "168": {
-            "L_lowerLeg_JNT": 0.33307749600000003,
+            "L_lowerLeg_JNT": 0.333077496,
             "L_foot_JNT": 0.332601465,
             "L_ball_JNT": 0.000571479,
             "L_lowerLegTwist02_JNT": 0.000672067,
             "L_lowerLegTwist03_JNT": 0.333077493
         },
         "169": {
-            "L_lowerLeg_JNT": 0.3328844080000001,
+            "L_lowerLeg_JNT": 0.332884408,
             "L_foot_JNT": 0.332180615,
             "L_ball_JNT": 0.000818127,
             "L_lowerLegTwist02_JNT": 0.001232444,
@@ -713,7 +713,7 @@
         },
         "170": {
             "L_lowerLeg_JNT": 0.280397965,
-            "L_foot_JNT": 0.45190104899999994,
+            "L_foot_JNT": 0.451901049,
             "L_ball_JNT": 0.0015045,
             "L_lowerLegTwist02_JNT": 0.000869287,
             "L_lowerLegTwist03_JNT": 0.265327199
@@ -727,41 +727,41 @@
         },
         "172": {
             "L_lowerLeg_JNT": 0.181274761,
-            "L_foot_JNT": 0.6684475549999999,
+            "L_foot_JNT": 0.668447555,
             "L_ball_JNT": 0.001823013,
             "L_lowerLegTwist02_JNT": 0.000833213,
             "L_lowerLegTwist03_JNT": 0.147621458
         },
         "173": {
             "L_lowerLeg_JNT": 0.267016996,
-            "L_foot_JNT": 0.4862414869999999,
+            "L_foot_JNT": 0.486241487,
             "L_ball_JNT": 0.000414424,
             "L_lowerLegTwist02_JNT": 0.000256725,
             "L_lowerLegTwist03_JNT": 0.246070368
         },
         "174": {
-            "L_lowerLeg_JNT": 0.33330988399999995,
+            "L_lowerLeg_JNT": 0.333309884,
             "L_foot_JNT": 0.332671793,
             "L_ball_JNT": 0.000325253,
             "L_lowerLegTwist02_JNT": 0.000383188,
             "L_lowerLegTwist03_JNT": 0.333309882
         },
         "175": {
-            "L_lowerLeg_JNT": 0.33294748700000015,
+            "L_lowerLeg_JNT": 0.332947487,
             "L_foot_JNT": 0.332212933,
             "L_ball_JNT": 0.00075447,
             "L_lowerLegTwist02_JNT": 0.001137625,
             "L_lowerLegTwist03_JNT": 0.332947485
         },
         "176": {
-            "L_lowerLeg_JNT": 0.33334326400000003,
+            "L_lowerLeg_JNT": 0.333343264,
             "L_foot_JNT": 0.332858345,
             "L_ball_JNT": 0.000260412,
             "L_lowerLegTwist02_JNT": 0.000194717,
             "L_lowerLegTwist03_JNT": 0.333343262
         },
         "177": {
-            "L_lowerLeg_JNT": 0.3333968769999999,
+            "L_lowerLeg_JNT": 0.333396877,
             "L_foot_JNT": 0.332544902,
             "L_ball_JNT": 0.000341727,
             "L_lowerLegTwist02_JNT": 0.000319619,
@@ -1043,8 +1043,8 @@
         "261": {
             "C_hips_JNT": 1.6e-07,
             "R_upperLeg_JNT": 9.71e-07,
-            "R_upperLegTwist01_JNT": 0.9999983650000001,
-            "R_upperLegTwist02_JNT": 5.04e-07
+            "R_upperLegTwist01_JNT": 0.999998366,
+            "R_upperLegTwist02_JNT": 5.03e-07
         },
         "262": {
             "R_upperLegTwist01_JNT": 1.0
@@ -1052,16 +1052,16 @@
         "263": {
             "C_hips_JNT": 0.081697044,
             "R_upperLeg_JNT": 0.493066379,
-            "R_hand_JNT": 0.08761963500000003,
+            "R_hand_JNT": 0.087619635,
             "R_upperLegTwist01_JNT": 0.081697045,
             "R_upperLegTwist02_JNT": 0.255919897
         },
         "264": {
-            "C_hips_JNT": 0.011936781397030298,
-            "R_upperLeg_JNT": 0.5443667677927297,
-            "R_upperLegTwist01_JNT": 0.16040787888231084,
-            "R_upperLegTwist02_JNT": 0.28293765358036216,
-            "R_upperLegTwist03_JNT": 0.00035091834756711493
+            "C_hips_JNT": 0.01193678,
+            "R_upperLeg_JNT": 0.544366774,
+            "R_upperLegTwist01_JNT": 0.160407877,
+            "R_upperLegTwist02_JNT": 0.282937652,
+            "R_upperLegTwist03_JNT": 0.000350917
         },
         "265": {
             "C_hips_JNT": 1.09e-07,
@@ -1094,18 +1094,18 @@
             "R_upperLegTwist01_JNT": 1.0
         },
         "271": {
-            "C_hips_JNT": 0.0828258038383879,
-            "R_upperLeg_JNT": 0.48412005054529944,
-            "R_upperLegTwist01_JNT": 0.13912796023277255,
-            "R_upperLegTwist02_JNT": 0.27687626341103444,
-            "R_upperLegTwist03_JNT": 0.017049921972505683
+            "C_hips_JNT": 0.082825803,
+            "R_upperLeg_JNT": 0.484120053,
+            "R_upperLegTwist01_JNT": 0.13912796,
+            "R_upperLegTwist02_JNT": 0.276876263,
+            "R_upperLegTwist03_JNT": 0.017049921
         },
         "272": {
-            "C_hips_JNT": 0.05198865635563219,
-            "R_upperLeg_JNT": 0.5246489479868698,
-            "R_upperLegTwist01_JNT": 0.19094916529277514,
-            "R_upperLegTwist02_JNT": 0.22907896044219306,
-            "R_upperLegTwist03_JNT": 0.00333426992252981
+            "C_hips_JNT": 0.051988656,
+            "R_upperLeg_JNT": 0.52464895,
+            "R_upperLegTwist01_JNT": 0.190949165,
+            "R_upperLegTwist02_JNT": 0.22907896,
+            "R_upperLegTwist03_JNT": 0.003334269
         },
         "273": {
             "C_hips_JNT": 2.42e-07,
@@ -1116,17 +1116,17 @@
         },
         "274": {
             "C_hips_JNT": 0.100813671,
-            "R_upperLeg_JNT": 0.517627705,
+            "R_upperLeg_JNT": 0.517627706,
             "R_upperLegTwist01_JNT": 0.101003136,
-            "R_upperLegTwist02_JNT": 0.254685081,
-            "R_upperLegTwist03_JNT": 0.025870407000000015
+            "R_upperLegTwist02_JNT": 0.25468508,
+            "R_upperLegTwist03_JNT": 0.025870407
         },
         "275": {
-            "C_hips_JNT": 0.093053478,
-            "R_upperLeg_JNT": 0.5531693090000002,
-            "R_upperLegTwist01_JNT": 0.093053478,
-            "R_upperLegTwist02_JNT": 0.251407188,
-            "R_upperLegTwist03_JNT": 0.009316547
+            "C_hips_JNT": 0.093053477,
+            "R_upperLeg_JNT": 0.553169314,
+            "R_upperLegTwist01_JNT": 0.093053477,
+            "R_upperLegTwist02_JNT": 0.251407186,
+            "R_upperLegTwist03_JNT": 0.009316546
         },
         "276": {
             "C_hips_JNT": 1.33e-07,
@@ -1164,9 +1164,9 @@
             "R_upperLeg_JNT": 1.0
         },
         "284": {
-            "C_hips_JNT": 1.26e-07,
-            "R_upperLeg_JNT": 0.9999993189999999,
-            "R_upperLegTwist01_JNT": 1.26e-07,
+            "C_hips_JNT": 1.25e-07,
+            "R_upperLeg_JNT": 0.9999993209999999,
+            "R_upperLegTwist01_JNT": 1.25e-07,
             "R_upperLegTwist02_JNT": 4.15e-07,
             "R_upperLegTwist03_JNT": 1.4e-08
         },
@@ -1395,7 +1395,7 @@
         },
         "353": {
             "R_upperLeg_JNT": 0.022035581,
-            "R_lowerLeg_JNT": 0.4795949499999999,
+            "R_lowerLeg_JNT": 0.47959494999999985,
             "R_foot_JNT": 9e-08,
             "R_lowerLegTwist01_JNT": 0.454775238,
             "R_lowerLegTwist02_JNT": 0.038788008,
@@ -1434,14 +1434,14 @@
         },
         "358": {
             "R_upperLeg_JNT": 2.93e-07,
-            "R_lowerLeg_JNT": 0.99999573,
+            "R_lowerLeg_JNT": 0.999995731,
             "R_lowerLegTwist01_JNT": 3.379e-06,
-            "R_lowerLegTwist02_JNT": 5.04e-07,
+            "R_lowerLegTwist02_JNT": 5.03e-07,
             "L_lowerLeg_JNT": 9.4e-08
         },
         "359": {
             "R_upperLeg_JNT": 1.4e-08,
-            "R_lowerLeg_JNT": 0.9999978979999999,
+            "R_lowerLeg_JNT": 0.999997898,
             "R_lowerLegTwist01_JNT": 2.062e-06,
             "R_lowerLegTwist02_JNT": 2.3e-08,
             "L_lowerLeg_JNT": 3e-09
@@ -1455,21 +1455,21 @@
         },
         "361": {
             "R_upperLeg_JNT": 0.037623619,
-            "R_lowerLeg_JNT": 0.4518668460000001,
+            "R_lowerLeg_JNT": 0.45186684800000004,
             "R_foot_JNT": 9.7e-08,
             "R_lowerLegTwist01_JNT": 0.433631242,
-            "R_lowerLegTwist02_JNT": 0.064698177,
+            "R_lowerLegTwist02_JNT": 0.064698175,
             "R_lowerLegTwist03_JNT": 9.7e-08,
             "L_lowerLeg_JNT": 0.012179922
         },
         "362": {
-            "R_upperLeg_JNT": 0.034095297,
-            "R_lowerLeg_JNT": 0.4509514909999999,
-            "R_foot_JNT": 2e-09,
-            "R_lowerLegTwist01_JNT": 0.431529849,
-            "R_lowerLegTwist02_JNT": 0.059334701,
-            "R_lowerLegTwist03_JNT": 1.01e-07,
-            "L_lowerLeg_JNT": 0.024088559
+            "R_upperLeg_JNT": 0.034095296,
+            "R_lowerLeg_JNT": 0.45095149700000015,
+            "R_foot_JNT": 1e-09,
+            "R_lowerLegTwist01_JNT": 0.431529848,
+            "R_lowerLegTwist02_JNT": 0.0593347,
+            "R_lowerLegTwist03_JNT": 1e-07,
+            "L_lowerLeg_JNT": 0.024088558
         },
         "363": {
             "R_upperLeg_JNT": 0.0032037,
@@ -1594,7 +1594,7 @@
             "L_lowerLeg_JNT": 0.013060453
         },
         "393": {
-            "R_lowerLeg_JNT": 0.6145046769999999,
+            "R_lowerLeg_JNT": 0.614504677,
             "R_foot_JNT": 3.09e-07,
             "R_lowerLegTwist01_JNT": 0.043646386,
             "R_lowerLegTwist02_JNT": 0.316219502,
@@ -1603,28 +1603,27 @@
             "L_lowerLegTwist02_JNT": 0.012086692
         },
         "394": {
-            "R_lowerLeg_JNT": 0.54353306,
+            "R_lowerLeg_JNT": 0.543533061,
             "R_foot_JNT": 0.013768072,
             "R_lowerLegTwist01_JNT": 0.069632078,
             "R_lowerLegTwist02_JNT": 0.359296478,
-            "R_lowerLegTwist03_JNT": 0.013770311,
-            "L_lowerLeg_JNT": 1e-09
+            "R_lowerLegTwist03_JNT": 0.013770311
         },
         "395": {
-            "R_lowerLeg_JNT": 0.6093017700000001,
+            "R_lowerLeg_JNT": 0.60930177,
             "R_foot_JNT": 0.00773837,
             "R_lowerLegTwist01_JNT": 0.048317453,
             "R_lowerLegTwist02_JNT": 0.326903216,
             "R_lowerLegTwist03_JNT": 0.007739191
         },
         "396": {
-            "R_lowerLeg_JNT": 0.7755945909999999,
-            "R_foot_JNT": 1.91e-07,
-            "R_lowerLegTwist01_JNT": 0.015333773,
-            "R_lowerLegTwist02_JNT": 0.201726405,
-            "R_lowerLegTwist03_JNT": 1.91e-07,
-            "L_lowerLeg_JNT": 0.003914571,
-            "L_lowerLegTwist02_JNT": 0.003430278
+            "R_lowerLeg_JNT": 0.7755945970000002,
+            "R_foot_JNT": 1.9e-07,
+            "R_lowerLegTwist01_JNT": 0.015333772,
+            "R_lowerLegTwist02_JNT": 0.201726404,
+            "R_lowerLegTwist03_JNT": 1.9e-07,
+            "L_lowerLeg_JNT": 0.00391457,
+            "L_lowerLegTwist02_JNT": 0.003430277
         },
         "397": {
             "R_lowerLeg_JNT": 0.77198641,
@@ -1642,12 +1641,12 @@
             "L_lowerLeg_JNT": 0.005180933
         },
         "399": {
-            "R_lowerLeg_JNT": 0.8822908710000001,
-            "R_foot_JNT": 0.011548358,
-            "R_lowerLegTwist01_JNT": 3e-09,
-            "R_lowerLegTwist02_JNT": 0.092996566,
-            "R_lowerLegTwist03_JNT": 0.011547731,
-            "L_lowerLeg_JNT": 0.001616471
+            "R_lowerLeg_JNT": 0.882290876,
+            "R_foot_JNT": 0.011548357,
+            "R_lowerLegTwist01_JNT": 2e-09,
+            "R_lowerLegTwist02_JNT": 0.092996565,
+            "R_lowerLegTwist03_JNT": 0.01154773,
+            "L_lowerLeg_JNT": 0.00161647
         },
         "400": {
             "R_lowerLeg_JNT": 0.8919323819999999,
@@ -1680,9 +1679,9 @@
             "R_lowerLegTwist03_JNT": 0.026616935
         },
         "404": {
-            "R_lowerLeg_JNT": 0.693354769,
+            "R_lowerLeg_JNT": 0.6933547700000001,
             "R_foot_JNT": 0.045947867,
-            "R_lowerLegTwist01_JNT": 0.003940035,
+            "R_lowerLegTwist01_JNT": 0.003940034,
             "R_lowerLegTwist02_JNT": 0.210792358,
             "R_lowerLegTwist03_JNT": 0.045964971
         },
@@ -1756,37 +1755,37 @@
             "R_lowerLegTwist03_JNT": 0.01111131
         },
         "419": {
-            "R_lowerLeg_JNT": 0.788245194,
-            "R_foot_JNT": 0.028817547,
-            "R_ball_JNT": 2.583e-06,
-            "R_lowerLegTwist01_JNT": 0.001990583,
-            "R_lowerLegTwist02_JNT": 0.152117486,
-            "R_lowerLegTwist03_JNT": 0.028826607
+            "R_lowerLeg_JNT": 0.7882452,
+            "R_foot_JNT": 0.028817546,
+            "R_ball_JNT": 2.582e-06,
+            "R_lowerLegTwist01_JNT": 0.001990581,
+            "R_lowerLegTwist02_JNT": 0.152117485,
+            "R_lowerLegTwist03_JNT": 0.028826606
         },
         "420": {
-            "R_lowerLeg_JNT": 0.6953752070000001,
-            "R_foot_JNT": 0.048606601,
-            "R_ball_JNT": 5.423e-06,
-            "R_lowerLegTwist01_JNT": 0.003854413,
-            "R_lowerLegTwist02_JNT": 0.203531344,
-            "R_lowerLegTwist03_JNT": 0.048627012
+            "R_lowerLeg_JNT": 0.6953752120000001,
+            "R_foot_JNT": 0.0486066,
+            "R_ball_JNT": 5.422e-06,
+            "R_lowerLegTwist01_JNT": 0.003854412,
+            "R_lowerLegTwist02_JNT": 0.203531343,
+            "R_lowerLegTwist03_JNT": 0.048627011
         },
         "421": {
-            "R_lowerLeg_JNT": 0.3659537550000001,
+            "R_lowerLeg_JNT": 0.365953755,
             "R_foot_JNT": 0.315604247,
             "R_ball_JNT": 0.000864809,
             "R_lowerLegTwist02_JNT": 0.001589461,
             "R_lowerLegTwist03_JNT": 0.315987728
         },
         "422": {
-            "R_lowerLeg_JNT": 0.34199551100000014,
+            "R_lowerLeg_JNT": 0.341995511,
             "R_foot_JNT": 0.326771137,
             "R_ball_JNT": 0.001169611,
             "R_lowerLegTwist02_JNT": 0.002691915,
             "R_lowerLegTwist03_JNT": 0.327371826
         },
         "423": {
-            "R_lowerLeg_JNT": 0.39191936000000005,
+            "R_lowerLeg_JNT": 0.39191936,
             "R_foot_JNT": 0.335452035,
             "R_ball_JNT": 0.002570725,
             "R_lowerLegTwist02_JNT": 0.002390057,
@@ -1794,27 +1793,27 @@
         },
         "424": {
             "R_lowerLeg_JNT": 0.316498358,
-            "R_foot_JNT": 0.47276250899999994,
+            "R_foot_JNT": 0.4727625089999999,
             "R_ball_JNT": 0.007282246,
             "R_lowerLegTwist02_JNT": 0.004571304,
             "R_lowerLegTwist03_JNT": 0.198885583
         },
         "425": {
             "R_lowerLeg_JNT": 0.337267501,
-            "R_foot_JNT": 0.4591251799999999,
+            "R_foot_JNT": 0.45912517999999986,
             "R_ball_JNT": 0.004685004,
             "R_lowerLegTwist02_JNT": 0.003205784,
             "R_lowerLegTwist03_JNT": 0.195716531
         },
         "426": {
-            "R_lowerLeg_JNT": 0.44489789699999993,
+            "R_lowerLeg_JNT": 0.444897897,
             "R_foot_JNT": 0.307648053,
             "R_ball_JNT": 0.000925719,
             "R_lowerLegTwist02_JNT": 0.000927034,
             "R_lowerLegTwist03_JNT": 0.245601297
         },
         "427": {
-            "R_lowerLeg_JNT": 0.37534346799999996,
+            "R_lowerLeg_JNT": 0.37534346799999985,
             "R_foot_JNT": 0.311298687,
             "R_ball_JNT": 0.000555179,
             "R_lowerLegTwist02_JNT": 0.00102928,
@@ -1835,7 +1834,7 @@
             "R_lowerLegTwist03_JNT": 0.333084115
         },
         "430": {
-            "R_lowerLeg_JNT": 0.33289421700000016,
+            "R_lowerLeg_JNT": 0.332894217,
             "R_foot_JNT": 0.332187588,
             "R_ball_JNT": 0.000809008,
             "R_lowerLegTwist02_JNT": 0.001214972,
@@ -1843,10 +1842,10 @@
         },
         "431": {
             "R_lowerLeg_JNT": 0.277743622,
-            "R_foot_JNT": 0.4568470020000001,
+            "R_foot_JNT": 0.456847003,
             "R_ball_JNT": 0.001476088,
             "R_lowerLegTwist02_JNT": 0.000850497,
-            "R_lowerLegTwist03_JNT": 0.263082791
+            "R_lowerLegTwist03_JNT": 0.26308279
         },
         "432": {
             "R_lowerLeg_JNT": 0.18329895,
@@ -1877,21 +1876,21 @@
             "R_lowerLegTwist03_JNT": 0.333314403
         },
         "436": {
-            "R_lowerLeg_JNT": 0.33295684099999995,
+            "R_lowerLeg_JNT": 0.332956841,
             "R_foot_JNT": 0.332218791,
             "R_ball_JNT": 0.000745912,
             "R_lowerLegTwist02_JNT": 0.001121617,
             "R_lowerLegTwist03_JNT": 0.332956839
         },
         "437": {
-            "R_lowerLeg_JNT": 0.33334334000000004,
+            "R_lowerLeg_JNT": 0.33334334,
             "R_foot_JNT": 0.332857904,
             "R_ball_JNT": 0.000260526,
             "R_lowerLegTwist02_JNT": 0.000194893,
             "R_lowerLegTwist03_JNT": 0.333343337
         },
         "438": {
-            "R_lowerLeg_JNT": 0.3333968769999999,
+            "R_lowerLeg_JNT": 0.333396877,
             "R_foot_JNT": 0.332544902,
             "R_ball_JNT": 0.000341727,
             "R_lowerLegTwist02_JNT": 0.000319619,
@@ -1899,7 +1898,7 @@
         },
         "439": {
             "R_lowerLeg_JNT": 0.185560729,
-            "R_foot_JNT": 0.6285806330000001,
+            "R_foot_JNT": 0.628580633,
             "R_ball_JNT": 0.000486259,
             "R_lowerLegTwist02_JNT": 0.000196173,
             "R_lowerLegTwist03_JNT": 0.185176206
@@ -1926,14 +1925,14 @@
             "R_lowerLegTwist03_JNT": 0.107488197
         },
         "443": {
-            "R_lowerLeg_JNT": 0.33350198500000006,
+            "R_lowerLeg_JNT": 0.3335019850000001,
             "R_foot_JNT": 0.332784007,
             "R_ball_JNT": 0.000121391,
             "R_lowerLegTwist02_JNT": 9.0633e-05,
             "R_lowerLegTwist03_JNT": 0.333501984
         },
         "444": {
-            "R_lowerLeg_JNT": 0.33345243500000005,
+            "R_lowerLeg_JNT": 0.333452435,
             "R_foot_JNT": 0.332529154,
             "R_ball_JNT": 0.000292472,
             "R_lowerLegTwist02_JNT": 0.000273507,
@@ -2387,112 +2386,112 @@
             "C_spine03_JNT": 1.0
         },
         "594": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "595": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "596": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "597": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "598": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "599": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "600": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "601": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "602": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "603": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "604": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "605": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "606": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "607": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "608": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "609": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "610": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "611": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "612": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "613": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "614": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "615": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "616": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "617": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "618": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "619": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "620": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "621": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "622": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "623": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "624": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "625": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "626": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "627": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "628": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "629": {
-            "L_upperArm_JNT": 1.0
+            "L_clavicle_JNT": 1.0
         },
         "630": {
             "L_clavicle_JNT": 0.006904374,
@@ -2509,11 +2508,11 @@
             "L_upperArmTwist03_JNT": 0.182934331
         },
         "632": {
-            "L_upperArm_JNT": 0.572157099,
-            "L_lowerArm_JNT": 0.011464749,
-            "L_upperArmTwist01_JNT": 0.011082742,
-            "L_upperArmTwist02_JNT": 0.197796472,
-            "L_upperArmTwist03_JNT": 0.207498938
+            "L_upperArm_JNT": 0.5721571030000001,
+            "L_lowerArm_JNT": 0.011464748,
+            "L_upperArmTwist01_JNT": 0.011082741,
+            "L_upperArmTwist02_JNT": 0.197796471,
+            "L_upperArmTwist03_JNT": 0.207498937
         },
         "633": {
             "L_upperArm_JNT": 0.55042756,
@@ -2552,14 +2551,14 @@
         },
         "638": {
             "L_clavicle_JNT": 0.048528088,
-            "L_upperArm_JNT": 0.49536571599999996,
+            "L_upperArm_JNT": 0.495365716,
             "L_upperArmTwist01_JNT": 0.048528088,
             "L_upperArmTwist02_JNT": 0.392685235,
             "L_upperArmTwist03_JNT": 0.014892873
         },
         "639": {
             "L_clavicle_JNT": 0.054001016,
-            "L_upperArm_JNT": 0.47734231599999993,
+            "L_upperArm_JNT": 0.477342316,
             "L_upperArmTwist01_JNT": 0.054001016,
             "L_upperArmTwist02_JNT": 0.396414219,
             "L_upperArmTwist03_JNT": 0.018241433
@@ -2573,21 +2572,21 @@
         },
         "641": {
             "L_clavicle_JNT": 0.073429471,
-            "L_upperArm_JNT": 0.44409538600000004,
+            "L_upperArm_JNT": 0.4440953860000001,
             "L_upperArmTwist01_JNT": 0.073429471,
             "L_upperArmTwist02_JNT": 0.382755698,
             "L_upperArmTwist03_JNT": 0.026289974
         },
         "642": {
             "L_clavicle_JNT": 0.069957703,
-            "L_upperArm_JNT": 0.44847217500000003,
+            "L_upperArm_JNT": 0.4484721750000001,
             "L_upperArmTwist01_JNT": 0.069238705,
             "L_upperArmTwist02_JNT": 0.387182341,
             "L_upperArmTwist03_JNT": 0.025149076
         },
         "643": {
             "L_clavicle_JNT": 0.066988914,
-            "L_upperArm_JNT": 0.46112635300000004,
+            "L_upperArm_JNT": 0.461126353,
             "L_upperArmTwist01_JNT": 0.064767527,
             "L_upperArmTwist02_JNT": 0.385547729,
             "L_upperArmTwist03_JNT": 0.021569477
@@ -2601,14 +2600,14 @@
         },
         "645": {
             "L_clavicle_JNT": 0.042545429,
-            "L_upperArm_JNT": 0.49331971500000005,
+            "L_upperArm_JNT": 0.493319715,
             "L_upperArmTwist01_JNT": 0.042545429,
             "L_upperArmTwist02_JNT": 0.406838145,
             "L_upperArmTwist03_JNT": 0.014751282
         },
         "646": {
             "L_clavicle_JNT": 0.258034211,
-            "L_upperArm_JNT": 0.42137604300000003,
+            "L_upperArm_JNT": 0.421376043,
             "L_upperArmTwist01_JNT": 0.258034211,
             "L_upperArmTwist02_JNT": 0.058880371,
             "L_upperArmTwist03_JNT": 0.003675164
@@ -2622,20 +2621,20 @@
         },
         "648": {
             "L_clavicle_JNT": 0.278700139,
-            "L_upperArm_JNT": 0.3855087909999999,
+            "L_upperArm_JNT": 0.385508791,
             "C_spine03_JNT": 0.02220067,
             "L_upperArmTwist01_JNT": 0.240938853,
             "L_upperArmTwist02_JNT": 0.072651547
         },
         "649": {
             "L_clavicle_JNT": 0.268156885,
-            "L_upperArm_JNT": 0.41407903299999993,
+            "L_upperArm_JNT": 0.414079033,
             "C_spine03_JNT": 0.003004037,
             "L_upperArmTwist01_JNT": 0.268156885,
             "L_upperArmTwist02_JNT": 0.04660316
         },
         "650": {
-            "L_clavicle_JNT": 0.41528093199999994,
+            "L_clavicle_JNT": 0.415280932,
             "L_upperArm_JNT": 0.287139406,
             "C_spine03_JNT": 0.046670724,
             "L_upperArmTwist01_JNT": 0.195531883,
@@ -2656,38 +2655,38 @@
             "L_upperArmTwist02_JNT": 0.044981787
         },
         "653": {
-            "L_clavicle_JNT": 0.271783781,
-            "L_upperArm_JNT": 0.41816440400000005,
-            "C_spine03_JNT": 0.003466131,
-            "L_upperArmTwist01_JNT": 0.271783781,
-            "L_upperArmTwist02_JNT": 0.034801903
+            "L_clavicle_JNT": 0.27178378,
+            "L_upperArm_JNT": 0.418164408,
+            "C_spine03_JNT": 0.00346613,
+            "L_upperArmTwist01_JNT": 0.27178378,
+            "L_upperArmTwist02_JNT": 0.034801902
         },
         "654": {
             "L_clavicle_JNT": 0.331142546,
-            "L_upperArm_JNT": 0.33114500900000005,
+            "L_upperArm_JNT": 0.3311450090000001,
             "C_spine03_JNT": 0.001589111,
             "L_upperArmTwist01_JNT": 0.331142546,
             "L_upperArmTwist02_JNT": 0.004980788
         },
         "655": {
-            "L_clavicle_JNT": 0.330162187,
-            "L_upperArm_JNT": 0.33142442000000005,
-            "C_spine03_JNT": 0.001372579,
-            "L_upperArmTwist01_JNT": 0.330162187,
-            "L_upperArmTwist02_JNT": 0.006878627
+            "L_clavicle_JNT": 0.330162186,
+            "L_upperArm_JNT": 0.331424424,
+            "C_spine03_JNT": 0.001372578,
+            "L_upperArmTwist01_JNT": 0.330162186,
+            "L_upperArmTwist02_JNT": 0.006878626
         },
         "656": {
             "L_clavicle_JNT": 0.327628146,
-            "L_upperArm_JNT": 0.33386480300000004,
+            "L_upperArm_JNT": 0.333864803,
             "C_spine03_JNT": 0.001769531,
             "L_upperArmTwist01_JNT": 0.327628146,
             "L_upperArmTwist02_JNT": 0.009109374
         },
         "657": {
             "L_clavicle_JNT": 0.263011369,
-            "L_upperArm_JNT": 0.4536350510000002,
+            "L_upperArm_JNT": 0.453635052,
             "C_spine03_JNT": 0.003452377,
-            "L_upperArmTwist01_JNT": 0.263009087,
+            "L_upperArmTwist01_JNT": 0.263009086,
             "L_upperArmTwist02_JNT": 0.016892116
         },
         "658": {
@@ -2698,14 +2697,14 @@
             "L_upperArmTwist02_JNT": 0.029166988
         },
         "659": {
-            "L_clavicle_JNT": 0.7786061790000001,
-            "L_upperArm_JNT": 0.102691432,
-            "C_spine03_JNT": 0.012294308,
-            "L_upperArmTwist01_JNT": 0.101355239,
-            "L_upperArmTwist02_JNT": 0.005052842
+            "L_clavicle_JNT": 0.365298493,
+            "L_upperArm_JNT": 0.39453470799999996,
+            "C_spine03_JNT": 0.01741093,
+            "L_upperArmTwist01_JNT": 0.198183637,
+            "L_upperArmTwist02_JNT": 0.024572232
         },
         "660": {
-            "L_clavicle_JNT": 0.45474678299999993,
+            "L_clavicle_JNT": 0.454746783,
             "L_upperArm_JNT": 0.264414192,
             "C_spine03_JNT": 0.01174807,
             "L_upperArmTwist01_JNT": 0.257071209,
@@ -2713,64 +2712,64 @@
         },
         "661": {
             "L_clavicle_JNT": 0.324922585,
-            "L_upperArm_JNT": 0.33692051900000003,
+            "L_upperArm_JNT": 0.336920519,
             "C_spine03_JNT": 0.003076946,
             "L_upperArmTwist01_JNT": 0.324922585,
             "L_upperArmTwist02_JNT": 0.010157365
         },
         "662": {
-            "L_clavicle_JNT": 0.34825158600000006,
-            "L_upperArm_JNT": 0.32488393,
-            "C_spine03_JNT": 0.001057054,
-            "L_upperArmTwist01_JNT": 0.32488393,
-            "L_upperArmTwist02_JNT": 0.0009235
+            "L_clavicle_JNT": 0.3482515899999999,
+            "L_upperArm_JNT": 0.324883929,
+            "C_spine03_JNT": 0.001057053,
+            "L_upperArmTwist01_JNT": 0.324883929,
+            "L_upperArmTwist02_JNT": 0.000923499
         },
         "663": {
-            "L_clavicle_JNT": 0.36351122099999994,
+            "L_clavicle_JNT": 0.363511221,
             "L_upperArm_JNT": 0.316828924,
             "C_spine03_JNT": 0.001311229,
             "L_upperArmTwist01_JNT": 0.316828924,
             "L_upperArmTwist02_JNT": 0.001519702
         },
         "664": {
-            "L_clavicle_JNT": 0.36224211100000003,
-            "L_upperArm_JNT": 0.345127027,
-            "C_spine03_JNT": 0.002029116,
-            "L_upperArmTwist01_JNT": 0.28624128,
-            "L_upperArmTwist02_JNT": 0.004360466
+            "L_clavicle_JNT": 0.3622421150000001,
+            "L_upperArm_JNT": 0.345127026,
+            "C_spine03_JNT": 0.002029115,
+            "L_upperArmTwist01_JNT": 0.286241279,
+            "L_upperArmTwist02_JNT": 0.004360465
         },
         "665": {
-            "L_clavicle_JNT": 0.34845085900000006,
-            "L_upperArm_JNT": 0.325094767,
-            "C_spine03_JNT": 0.000728749,
-            "L_upperArmTwist01_JNT": 0.325094767,
-            "L_upperArmTwist02_JNT": 0.000630858
+            "L_clavicle_JNT": 0.348450863,
+            "L_upperArm_JNT": 0.325094766,
+            "C_spine03_JNT": 0.000728748,
+            "L_upperArmTwist01_JNT": 0.325094766,
+            "L_upperArmTwist02_JNT": 0.000630857
         },
         "666": {
             "L_clavicle_JNT": 0.289587238,
-            "L_upperArm_JNT": 0.48662765399999997,
+            "L_upperArm_JNT": 0.486627654,
             "C_spine03_JNT": 0.001730816,
             "L_upperArmTwist01_JNT": 0.216386773,
             "L_upperArmTwist02_JNT": 0.005667519
         },
         "667": {
-            "L_clavicle_JNT": 0.288831497,
-            "L_upperArm_JNT": 0.49336911700000013,
-            "C_spine03_JNT": 0.001315623,
-            "L_upperArmTwist01_JNT": 0.21224501,
-            "L_upperArmTwist02_JNT": 0.004238753
+            "L_clavicle_JNT": 0.288831496,
+            "L_upperArm_JNT": 0.493369121,
+            "C_spine03_JNT": 0.001315622,
+            "L_upperArmTwist01_JNT": 0.212245009,
+            "L_upperArmTwist02_JNT": 0.004238752
         },
         "668": {
-            "L_clavicle_JNT": 0.37592813699999994,
+            "L_clavicle_JNT": 0.3759281390000001,
             "L_upperArm_JNT": 0.335363055,
-            "C_spine03_JNT": 0.000989273,
+            "C_spine03_JNT": 0.000989272,
             "L_upperArmTwist01_JNT": 0.285661791,
-            "L_upperArmTwist02_JNT": 0.002057744
+            "L_upperArmTwist02_JNT": 0.002057743
         },
         "669": {
-            "L_clavicle_JNT": 0.36969856700000003,
+            "L_clavicle_JNT": 0.3696985680000001,
             "L_upperArm_JNT": 0.314613818,
-            "C_spine03_JNT": 0.00050408,
+            "C_spine03_JNT": 0.000504079,
             "L_upperArmTwist01_JNT": 0.314613818,
             "L_upperArmTwist02_JNT": 0.000569717
         },
@@ -2799,11 +2798,11 @@
             "L_upperArmTwist03_JNT": 0.330966131
         },
         "674": {
-            "L_clavicle_JNT": 0.007503808,
-            "L_upperArm_JNT": 0.6271646110000001,
-            "L_lowerArm_JNT": 0.008359175,
-            "L_upperArmTwist02_JNT": 0.163308827,
-            "L_upperArmTwist03_JNT": 0.193663579
+            "L_clavicle_JNT": 0.007503807,
+            "L_upperArm_JNT": 0.6271646150000001,
+            "L_lowerArm_JNT": 0.008359174,
+            "L_upperArmTwist02_JNT": 0.163308826,
+            "L_upperArmTwist03_JNT": 0.193663578
         },
         "675": {
             "L_upperArm_JNT": 0.544032223,
@@ -2834,7 +2833,7 @@
             "L_upperArmTwist03_JNT": 0.231400268
         },
         "679": {
-            "L_upperArm_JNT": 0.4804185530000001,
+            "L_upperArm_JNT": 0.480418553,
             "L_lowerArm_JNT": 0.086322942,
             "L_lowerArmTwist01_JNT": 0.01133473,
             "L_upperArmTwist02_JNT": 0.026485671,
@@ -2862,7 +2861,7 @@
             "L_upperArmTwist03_JNT": 0.256823788
         },
         "683": {
-            "L_upperArm_JNT": 0.47113802999999993,
+            "L_upperArm_JNT": 0.47113803,
             "L_lowerArm_JNT": 0.080474971,
             "L_lowerArmTwist01_JNT": 0.012755226,
             "L_upperArmTwist02_JNT": 0.028862836,
@@ -2876,10 +2875,10 @@
             "L_upperArmTwist03_JNT": 0.244607393
         },
         "685": {
-            "L_upperArm_JNT": 0.52194197,
+            "L_upperArm_JNT": 0.521941971,
             "L_lowerArm_JNT": 0.059386375,
             "L_lowerArmTwist01_JNT": 0.006497465,
-            "L_upperArmTwist02_JNT": 0.016001077,
+            "L_upperArmTwist02_JNT": 0.016001076,
             "L_upperArmTwist03_JNT": 0.396173113
         },
         "686": {
@@ -2966,27 +2965,27 @@
         },
         "712": {
             "L_upperArm_JNT": 0.038141811,
-            "L_lowerArm_JNT": 0.633765622,
+            "L_lowerArm_JNT": 0.6337656220000001,
             "L_hand_JNT": 0.000463586,
             "L_lowerArmTwist01_JNT": 0.306026278,
             "L_lowerArmTwist02_JNT": 0.019808917,
             "L_upperArmTwist03_JNT": 0.001793786
         },
         "713": {
-            "L_upperArm_JNT": 0.045725279,
-            "L_lowerArm_JNT": 0.6262961470000001,
-            "L_hand_JNT": 0.000497291,
-            "L_lowerArmTwist01_JNT": 0.304415556,
-            "L_lowerArmTwist02_JNT": 0.021122375,
-            "L_upperArmTwist03_JNT": 0.001943352
+            "L_upperArm_JNT": 0.045725278,
+            "L_lowerArm_JNT": 0.6262961530000001,
+            "L_hand_JNT": 0.000497289,
+            "L_lowerArmTwist01_JNT": 0.304415555,
+            "L_lowerArmTwist02_JNT": 0.021122374,
+            "L_upperArmTwist03_JNT": 0.001943351
         },
         "714": {
-            "L_upperArm_JNT": 0.050115463,
-            "L_lowerArm_JNT": 0.6156470759999999,
-            "L_hand_JNT": 0.000510283,
+            "L_upperArm_JNT": 0.050115462,
+            "L_lowerArm_JNT": 0.61564708,
+            "L_hand_JNT": 0.000510282,
             "L_lowerArmTwist01_JNT": 0.309166945,
-            "L_lowerArmTwist02_JNT": 0.022333181,
-            "L_upperArmTwist03_JNT": 0.002227052
+            "L_lowerArmTwist02_JNT": 0.02233318,
+            "L_upperArmTwist03_JNT": 0.002227051
         },
         "715": {
             "L_upperArm_JNT": 0.045816862,
@@ -3005,16 +3004,16 @@
             "L_upperArmTwist03_JNT": 0.002787468
         },
         "717": {
-            "L_upperArm_JNT": 0.047191118,
-            "L_lowerArm_JNT": 0.587821391,
-            "L_hand_JNT": 0.000643457,
-            "L_lowerArmTwist01_JNT": 0.332410936,
-            "L_lowerArmTwist02_JNT": 0.028069235,
-            "L_upperArmTwist03_JNT": 0.003863863
+            "L_upperArm_JNT": 0.047191117,
+            "L_lowerArm_JNT": 0.5878213959999999,
+            "L_hand_JNT": 0.000643456,
+            "L_lowerArmTwist01_JNT": 0.332410935,
+            "L_lowerArmTwist02_JNT": 0.028069234,
+            "L_upperArmTwist03_JNT": 0.003863862
         },
         "718": {
             "L_upperArm_JNT": 0.043627815,
-            "L_lowerArm_JNT": 0.5950571749999999,
+            "L_lowerArm_JNT": 0.595057175,
             "L_hand_JNT": 0.00062815,
             "L_lowerArmTwist01_JNT": 0.330459424,
             "L_lowerArmTwist02_JNT": 0.02674612,
@@ -3137,7 +3136,7 @@
         },
         "753": {
             "L_upperArm_JNT": 0.006761675,
-            "L_lowerArm_JNT": 0.6672952129999999,
+            "L_lowerArm_JNT": 0.667295213,
             "L_hand_JNT": 0.005323025,
             "L_lowerArmTwist01_JNT": 0.192530252,
             "L_lowerArmTwist02_JNT": 0.128089835
@@ -3171,8 +3170,8 @@
             "L_lowerArmTwist02_JNT": 0.136870438
         },
         "758": {
-            "L_upperArm_JNT": 0.00821835,
-            "L_lowerArm_JNT": 0.6367385659999999,
+            "L_upperArm_JNT": 0.008218349,
+            "L_lowerArm_JNT": 0.636738567,
             "L_hand_JNT": 0.006431268,
             "L_lowerArmTwist01_JNT": 0.208368408,
             "L_lowerArmTwist02_JNT": 0.140243408
@@ -3199,11 +3198,11 @@
             "L_lowerArmTwist03_JNT": 0.036407339
         },
         "762": {
-            "L_lowerArm_JNT": 0.6237369100000001,
-            "L_hand_JNT": 0.020320813,
-            "L_thumb01_JNT": 0.005494891,
-            "L_lowerArmTwist02_JNT": 0.330126573,
-            "L_lowerArmTwist03_JNT": 0.020320813
+            "L_lowerArm_JNT": 0.6237369139999999,
+            "L_hand_JNT": 0.020320812,
+            "L_thumb01_JNT": 0.00549489,
+            "L_lowerArmTwist02_JNT": 0.330126572,
+            "L_lowerArmTwist03_JNT": 0.020320812
         },
         "763": {
             "L_lowerArm_JNT": 0.6324587380000001,
@@ -3213,7 +3212,7 @@
             "L_lowerArmTwist03_JNT": 0.018351448
         },
         "764": {
-            "L_lowerArm_JNT": 0.5655625479999999,
+            "L_lowerArm_JNT": 0.565562548,
             "L_hand_JNT": 0.031317625,
             "L_thumb01_JNT": 0.017163123,
             "L_lowerArmTwist02_JNT": 0.354639079,
@@ -3227,7 +3226,7 @@
             "L_lowerArmTwist03_JNT": 0.033188294
         },
         "766": {
-            "L_lowerArm_JNT": 0.5682089410000001,
+            "L_lowerArm_JNT": 0.568208941,
             "L_hand_JNT": 0.03172994,
             "L_thumb01_JNT": 0.012680474,
             "L_lowerArmTwist02_JNT": 0.355650705,
@@ -3235,27 +3234,27 @@
         },
         "767": {
             "L_lowerArm_JNT": 0.234249526,
-            "L_hand_JNT": 0.3531511279999999,
+            "L_hand_JNT": 0.353151128,
             "L_indexMeta_JNT": 0.023774553,
             "L_thumb01_JNT": 0.189727563,
             "L_lowerArmTwist03_JNT": 0.19909723
         },
         "768": {
             "L_lowerArm_JNT": 0.215648731,
-            "L_hand_JNT": 0.3940516720000001,
+            "L_hand_JNT": 0.394051672,
             "L_thumb01_JNT": 0.194690937,
             "L_thumb02_JNT": 0.017550425,
             "L_lowerArmTwist03_JNT": 0.178058235
         },
         "769": {
-            "L_lowerArm_JNT": 0.35361668299999993,
+            "L_lowerArm_JNT": 0.353616683,
             "L_hand_JNT": 0.296166207,
             "L_middleMeta_JNT": 0.026549144,
             "L_thumb01_JNT": 0.027972581,
             "L_lowerArmTwist03_JNT": 0.295695385
         },
         "770": {
-            "L_lowerArm_JNT": 0.34351418300000003,
+            "L_lowerArm_JNT": 0.343514183,
             "L_hand_JNT": 0.285324133,
             "L_middleMeta_JNT": 0.023271886,
             "L_thumb01_JNT": 0.062570601,
@@ -3263,18 +3262,18 @@
         },
         "771": {
             "L_lowerArmTwist03_JNT": 0.250597091,
-            "L_lowerArm_JNT": 0.32503732500000015,
+            "L_lowerArm_JNT": 0.325037325,
             "L_hand_JNT": 0.330978371,
             "L_thumb01_JNT": 0.093387213
         },
         "772": {
             "L_lowerArmTwist03_JNT": 0.266886954,
-            "L_lowerArm_JNT": 0.35280724199999997,
-            "L_hand_JNT": 0.365220266,
+            "L_lowerArm_JNT": 0.352807241,
+            "L_hand_JNT": 0.365220267,
             "L_thumb01_JNT": 0.015085538
         },
         "773": {
-            "L_lowerArm_JNT": 0.3299140749999999,
+            "L_lowerArm_JNT": 0.329914075,
             "L_hand_JNT": 0.328485071,
             "L_ringMeta_JNT": 0.03164303,
             "L_pinkyMeta_JNT": 0.027627947,
@@ -3282,7 +3281,7 @@
         },
         "774": {
             "L_lowerArm_JNT": 0.321685036,
-            "L_hand_JNT": 0.32411535700000005,
+            "L_hand_JNT": 0.324115357,
             "L_ringMeta_JNT": 0.041513351,
             "L_pinkyMeta_JNT": 0.032643879,
             "L_lowerArmTwist03_JNT": 0.280042377
@@ -3296,14 +3295,14 @@
         },
         "776": {
             "L_lowerArm_JNT": 0.276108055,
-            "L_hand_JNT": 0.40704414299999997,
+            "L_hand_JNT": 0.40704414299999986,
             "L_middleMeta_JNT": 0.021114061,
             "L_ringMeta_JNT": 0.019625686,
             "L_lowerArmTwist03_JNT": 0.276108055
         },
         "777": {
             "L_lowerArm_JNT": 0.277141777,
-            "L_hand_JNT": 0.36709665500000005,
+            "L_hand_JNT": 0.367096655,
             "L_middleMeta_JNT": 0.017561284,
             "L_thumb01_JNT": 0.061058507,
             "L_lowerArmTwist03_JNT": 0.277141777
@@ -3394,7 +3393,7 @@
         },
         "790": {
             "L_lowerArm_JNT": 0.074990089,
-            "L_hand_JNT": 0.8464214409999999,
+            "L_hand_JNT": 0.846421441,
             "L_middleMeta_JNT": 0.001676913,
             "L_thumb01_JNT": 0.001921468,
             "L_lowerArmTwist03_JNT": 0.074990089
@@ -3407,11 +3406,11 @@
             "L_lowerArmTwist02_JNT": 0.130275882
         },
         "792": {
-            "L_upperArm_JNT": 0.005649709,
-            "L_lowerArm_JNT": 0.6937228610000001,
-            "L_hand_JNT": 0.004659313,
-            "L_lowerArmTwist01_JNT": 0.173063103,
-            "L_lowerArmTwist02_JNT": 0.122905014
+            "L_upperArm_JNT": 0.005649708,
+            "L_lowerArm_JNT": 0.693722865,
+            "L_hand_JNT": 0.004659312,
+            "L_lowerArmTwist01_JNT": 0.173063102,
+            "L_lowerArmTwist02_JNT": 0.122905013
         },
         "793": {
             "L_upperArm_JNT": 0.006607995,
@@ -3450,7 +3449,7 @@
         },
         "798": {
             "L_upperArm_JNT": 0.008019747,
-            "L_lowerArm_JNT": 0.6384679010000001,
+            "L_lowerArm_JNT": 0.638467901,
             "L_hand_JNT": 0.006604452,
             "L_lowerArmTwist01_JNT": 0.200450617,
             "L_lowerArmTwist02_JNT": 0.146457283
@@ -3708,7 +3707,7 @@
         },
         "872": {
             "L_lowerArm_JNT": 0.180461027,
-            "L_hand_JNT": 0.5239823740000001,
+            "L_hand_JNT": 0.523982374,
             "L_indexMeta_JNT": 0.007706315,
             "L_thumb01_JNT": 0.12004767,
             "L_lowerArmTwist03_JNT": 0.167802614
@@ -3728,11 +3727,11 @@
             "L_lowerArmTwist03_JNT": 0.015730998
         },
         "875": {
-            "L_lowerArm_JNT": 6.1693e-05,
-            "L_hand_JNT": 0.9998607049999999,
+            "L_lowerArm_JNT": 6.1692e-05,
+            "L_hand_JNT": 0.9998607070000001,
             "L_middleMeta_JNT": 5.963e-06,
             "L_thumb01_JNT": 9.946e-06,
-            "L_lowerArmTwist03_JNT": 6.1693e-05
+            "L_lowerArmTwist03_JNT": 6.1692e-05
         },
         "876": {
             "L_lowerArm_JNT": 0.166511434,
@@ -4852,112 +4851,112 @@
             "L_pinky03_JNT": 1.0
         },
         "1247": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1248": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1249": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1250": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1251": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1252": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1253": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1254": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1255": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1256": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1257": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1258": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1259": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1260": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1261": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1262": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1263": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1264": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1265": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1266": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1267": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1268": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1269": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1270": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1271": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1272": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1273": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1274": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1275": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1276": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1277": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1278": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1279": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1280": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1281": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1282": {
-            "R_upperArm_JNT": 1.0
+            "R_clavicle_JNT": 1.0
         },
         "1283": {
             "R_upperArmTwist03_JNT": 0.180438509,
@@ -4992,8 +4991,8 @@
         "1287": {
             "R_upperArmTwist03_JNT": 0.238643566,
             "R_clavicle_JNT": 1.33e-07,
-            "R_upperArm_JNT": 0.5245330399999999,
-            "R_lowerArm_JNT": 0.016311983,
+            "R_upperArm_JNT": 0.524533041,
+            "R_lowerArm_JNT": 0.016311982,
             "R_upperArmTwist01_JNT": 0.01452078,
             "R_upperArmTwist02_JNT": 0.205990498
         },
@@ -5020,17 +5019,17 @@
             "R_upperArmTwist02_JNT": 0.173223871
         },
         "1291": {
-            "R_upperArmTwist03_JNT": 0.014901521,
-            "R_clavicle_JNT": 0.048525909,
-            "R_upperArm_JNT": 0.49537348700000006,
-            "R_lowerArm_JNT": 3.86e-07,
-            "R_upperArmTwist01_JNT": 0.048525548,
-            "R_upperArmTwist02_JNT": 0.392673149
+            "R_upperArmTwist03_JNT": 0.01490152,
+            "R_clavicle_JNT": 0.048525908,
+            "R_upperArm_JNT": 0.49537349199999997,
+            "R_lowerArm_JNT": 3.85e-07,
+            "R_upperArmTwist01_JNT": 0.048525547,
+            "R_upperArmTwist02_JNT": 0.392673148
         },
         "1292": {
             "R_upperArmTwist03_JNT": 0.018251292,
             "R_clavicle_JNT": 0.05399865,
-            "R_upperArm_JNT": 0.4773488280000001,
+            "R_upperArm_JNT": 0.477348828,
             "R_lowerArm_JNT": 5.15e-07,
             "R_upperArmTwist01_JNT": 0.053998193,
             "R_upperArmTwist02_JNT": 0.396402522
@@ -5044,17 +5043,17 @@
             "R_upperArmTwist02_JNT": 0.389749063
         },
         "1294": {
-            "R_upperArmTwist03_JNT": 0.026300924,
-            "R_clavicle_JNT": 0.073425686,
-            "R_upperArm_JNT": 0.4441001290000001,
-            "R_lowerArm_JNT": 7.93e-07,
-            "R_upperArmTwist01_JNT": 0.07342637,
-            "R_upperArmTwist02_JNT": 0.382746098
+            "R_upperArmTwist03_JNT": 0.026300923,
+            "R_clavicle_JNT": 0.073425685,
+            "R_upperArm_JNT": 0.444100134,
+            "R_lowerArm_JNT": 7.92e-07,
+            "R_upperArmTwist01_JNT": 0.073426369,
+            "R_upperArmTwist02_JNT": 0.382746097
         },
         "1295": {
             "R_upperArmTwist03_JNT": 0.025160626,
             "R_clavicle_JNT": 0.069954012,
-            "R_upperArm_JNT": 0.44847617300000003,
+            "R_upperArm_JNT": 0.4484761730000001,
             "R_lowerArm_JNT": 8.8e-07,
             "R_upperArmTwist01_JNT": 0.069235855,
             "R_upperArmTwist02_JNT": 0.387172454
@@ -5062,7 +5061,7 @@
         "1296": {
             "R_upperArmTwist03_JNT": 0.021580229,
             "R_clavicle_JNT": 0.066984914,
-            "R_upperArm_JNT": 0.4611314329999999,
+            "R_upperArm_JNT": 0.46113143299999987,
             "R_lowerArm_JNT": 7.25e-07,
             "R_upperArmTwist01_JNT": 0.064764393,
             "R_upperArmTwist02_JNT": 0.385538306
@@ -5070,7 +5069,7 @@
         "1297": {
             "R_upperArmTwist03_JNT": 0.020023938,
             "R_clavicle_JNT": 0.054587225,
-            "R_upperArm_JNT": 0.4693685249999999,
+            "R_upperArm_JNT": 0.469368525,
             "R_lowerArm_JNT": 5.1e-07,
             "R_upperArmTwist01_JNT": 0.054587201,
             "R_upperArmTwist02_JNT": 0.401432601
@@ -5078,24 +5077,24 @@
         "1298": {
             "R_upperArmTwist03_JNT": 0.014760463,
             "R_clavicle_JNT": 0.042543492,
-            "R_upperArm_JNT": 0.49332758600000004,
+            "R_upperArm_JNT": 0.493327586,
             "R_lowerArm_JNT": 4.24e-07,
             "R_upperArmTwist01_JNT": 0.042543089,
             "R_upperArmTwist02_JNT": 0.406824946
         },
         "1299": {
-            "R_upperArmTwist03_JNT": 0.003676002,
-            "C_spine03_JNT": 8e-09,
-            "R_clavicle_JNT": 0.258018464,
-            "R_upperArm_JNT": 0.42138161800000007,
-            "R_upperArmTwist01_JNT": 0.258018464,
-            "R_upperArmTwist02_JNT": 0.058905444
+            "R_upperArmTwist03_JNT": 0.003676001,
+            "C_spine03_JNT": 7e-09,
+            "R_clavicle_JNT": 0.258018462,
+            "R_upperArm_JNT": 0.4213816249999999,
+            "R_upperArmTwist01_JNT": 0.258018462,
+            "R_upperArmTwist02_JNT": 0.058905443
         },
         "1300": {
             "R_upperArmTwist03_JNT": 1.118e-06,
             "C_spine03_JNT": 0.005859972,
             "R_clavicle_JNT": 0.247179157,
-            "R_upperArm_JNT": 0.4359403449999999,
+            "R_upperArm_JNT": 0.43594034499999984,
             "R_upperArmTwist01_JNT": 0.247179157,
             "R_upperArmTwist02_JNT": 0.063840251
         },
@@ -5103,7 +5102,7 @@
             "R_upperArmTwist03_JNT": 1.282e-06,
             "C_spine03_JNT": 0.022199061,
             "R_clavicle_JNT": 0.278683502,
-            "R_upperArm_JNT": 0.3855156389999998,
+            "R_upperArm_JNT": 0.38551563899999985,
             "R_upperArmTwist01_JNT": 0.240924954,
             "R_upperArmTwist02_JNT": 0.072675562
         },
@@ -5111,7 +5110,7 @@
             "R_upperArmTwist03_JNT": 1.178e-06,
             "C_spine03_JNT": 0.003003833,
             "R_clavicle_JNT": 0.268142252,
-            "R_upperArm_JNT": 0.4140836479999998,
+            "R_upperArm_JNT": 0.41408364799999986,
             "R_upperArmTwist01_JNT": 0.268142252,
             "R_upperArmTwist02_JNT": 0.046626837
         },
@@ -5126,7 +5125,7 @@
         "1304": {
             "R_upperArmTwist03_JNT": 1.648e-06,
             "C_spine03_JNT": 0.041831062,
-            "R_clavicle_JNT": 0.4198771679999999,
+            "R_clavicle_JNT": 0.419877168,
             "R_upperArm_JNT": 0.286399785,
             "R_upperArmTwist01_JNT": 0.205270179,
             "R_upperArmTwist02_JNT": 0.046620158
@@ -5143,21 +5142,21 @@
             "R_upperArmTwist03_JNT": 1.315e-06,
             "C_spine03_JNT": 0.003465899,
             "R_clavicle_JNT": 0.271769417,
-            "R_upperArm_JNT": 0.41816797299999997,
+            "R_upperArm_JNT": 0.418167973,
             "R_upperArmTwist01_JNT": 0.271769417,
             "R_upperArmTwist02_JNT": 0.034825979
         },
         "1307": {
-            "C_spine03_JNT": 0.001589372,
+            "C_spine03_JNT": 0.001589371,
             "R_clavicle_JNT": 0.331133918,
-            "R_upperArm_JNT": 0.33115760200000005,
+            "R_upperArm_JNT": 0.3311576039999999,
             "R_upperArmTwist01_JNT": 0.331133918,
-            "R_upperArmTwist02_JNT": 0.00498519
+            "R_upperArmTwist02_JNT": 0.004985189
         },
         "1308": {
             "C_spine03_JNT": 0.001372839,
             "R_clavicle_JNT": 0.330152603,
-            "R_upperArm_JNT": 0.3314371750000001,
+            "R_upperArm_JNT": 0.331437175,
             "R_upperArmTwist01_JNT": 0.330152603,
             "R_upperArmTwist02_JNT": 0.00688478
         },
@@ -5165,7 +5164,7 @@
             "R_upperArmTwist03_JNT": 5.07e-07,
             "C_spine03_JNT": 0.001769301,
             "R_clavicle_JNT": 0.327617869,
-            "R_upperArm_JNT": 0.3338777869999999,
+            "R_upperArm_JNT": 0.333877787,
             "R_upperArmTwist01_JNT": 0.327617869,
             "R_upperArmTwist02_JNT": 0.009116667
         },
@@ -5176,15 +5175,16 @@
             "R_upperArm_JNT": 1.0
         },
         "1312": {
-            "C_spine03_JNT": 0.012293089,
-            "R_clavicle_JNT": 0.778549029,
-            "R_upperArm_JNT": 0.102736073,
-            "R_upperArmTwist01_JNT": 0.101368879,
-            "R_upperArmTwist02_JNT": 0.00505293
+            "R_upperArmTwist03_JNT": 3.32e-07,
+            "C_spine03_JNT": 0.013862363,
+            "R_clavicle_JNT": 0.274754671,
+            "R_upperArm_JNT": 0.5917347929999999,
+            "R_upperArmTwist01_JNT": 0.10475139,
+            "R_upperArmTwist02_JNT": 0.014896451
         },
         "1313": {
             "C_spine03_JNT": 0.011748647,
-            "R_clavicle_JNT": 0.45472269400000004,
+            "R_clavicle_JNT": 0.454722694,
             "R_upperArm_JNT": 0.264432109,
             "R_upperArmTwist01_JNT": 0.25706943,
             "R_upperArmTwist02_JNT": 0.01202712
@@ -5192,33 +5192,37 @@
         "1314": {
             "C_spine03_JNT": 0.003077287,
             "R_clavicle_JNT": 0.32491154,
-            "R_upperArm_JNT": 0.33693460699999994,
+            "R_upperArm_JNT": 0.336934607,
             "R_upperArmTwist01_JNT": 0.32491154,
             "R_upperArmTwist02_JNT": 0.010165026
         },
         "1315": {
-            "C_spine03_JNT": 0.00141914,
-            "R_clavicle_JNT": 0.33705693000000014,
-            "R_upperArm_JNT": 0.329652329,
-            "R_upperArmTwist01_JNT": 0.326602315,
-            "R_upperArmTwist02_JNT": 0.005269286
+            "C_spine03_JNT": 0.001419139,
+            "R_clavicle_JNT": 0.33705693399999986,
+            "R_upperArm_JNT": 0.329652328,
+            "R_upperArmTwist01_JNT": 0.326602314,
+            "R_upperArmTwist02_JNT": 0.005269285
         },
         "1316": {
             "C_spine03_JNT": 0.002001366,
-            "R_clavicle_JNT": 0.34202859700000005,
+            "R_clavicle_JNT": 0.342028597,
             "R_upperArm_JNT": 0.328047882,
             "R_upperArmTwist01_JNT": 0.322827392,
             "R_upperArmTwist02_JNT": 0.005094763
         },
         "1317": {
-            "C_spine03_JNT": 1.0
+            "C_spine03_JNT": 0.006357635,
+            "R_clavicle_JNT": 0.236527511,
+            "R_upperArm_JNT": 0.5826239879999999,
+            "R_upperArmTwist01_JNT": 0.169404312,
+            "R_upperArmTwist02_JNT": 0.005086554
         },
         "1318": {
             "C_spine03_JNT": 0.001148602,
-            "R_clavicle_JNT": 0.33827108200000006,
+            "R_clavicle_JNT": 0.338271083,
             "R_upperArm_JNT": 0.328564408,
             "R_upperArmTwist01_JNT": 0.327864462,
-            "R_upperArmTwist02_JNT": 0.004151446
+            "R_upperArmTwist02_JNT": 0.004151445
         },
         "1319": {
             "R_upperArm_JNT": 1.0
@@ -5227,11 +5231,15 @@
             "R_upperArm_JNT": 1.0
         },
         "1321": {
-            "C_spine03_JNT": 1.0
+            "C_spine03_JNT": 0.002963335,
+            "R_clavicle_JNT": 0.113537911,
+            "R_upperArm_JNT": 0.7818150429999999,
+            "R_upperArmTwist01_JNT": 0.100412405,
+            "R_upperArmTwist02_JNT": 0.001271306
         },
         "1322": {
             "C_spine03_JNT": 0.001071779,
-            "R_clavicle_JNT": 0.3445136519999999,
+            "R_clavicle_JNT": 0.34451365199999995,
             "R_upperArm_JNT": 0.325930025,
             "R_upperArmTwist01_JNT": 0.32592893,
             "R_upperArmTwist02_JNT": 0.002555614
@@ -5298,7 +5306,7 @@
         },
         "1331": {
             "R_upperArmTwist03_JNT": 0.395415024,
-            "R_upperArm_JNT": 0.48044887799999997,
+            "R_upperArm_JNT": 0.480448878,
             "R_lowerArm_JNT": 0.086317904,
             "R_lowerArmTwist01_JNT": 0.011334069,
             "R_upperArmTwist02_JNT": 0.026484125
@@ -5313,14 +5321,14 @@
         },
         "1333": {
             "R_upperArmTwist03_JNT": 0.401566765,
-            "R_upperArm_JNT": 0.4563779129999999,
+            "R_upperArm_JNT": 0.456377914,
             "R_lowerArm_JNT": 0.091814259,
-            "R_lowerArmTwist01_JNT": 0.015662158,
+            "R_lowerArmTwist01_JNT": 0.015662157,
             "R_upperArmTwist02_JNT": 0.034578905
         },
         "1334": {
             "R_upperArmTwist03_JNT": 0.256832844,
-            "R_upperArm_JNT": 0.5122874479999999,
+            "R_upperArm_JNT": 0.512287448,
             "R_lowerArm_JNT": 0.018471788,
             "R_lowerArmTwist01_JNT": 8.72e-07,
             "R_upperArmTwist01_JNT": 0.014910285,
@@ -5328,7 +5336,7 @@
         },
         "1335": {
             "R_upperArmTwist03_JNT": 0.406746616,
-            "R_upperArm_JNT": 0.4711677889999998,
+            "R_upperArm_JNT": 0.47116778899999984,
             "R_lowerArm_JNT": 0.080470176,
             "R_lowerArmTwist01_JNT": 0.012754408,
             "R_upperArmTwist02_JNT": 0.028861011
@@ -5343,10 +5351,10 @@
         },
         "1337": {
             "R_upperArmTwist03_JNT": 0.396151885,
-            "R_upperArm_JNT": 0.5219675859999999,
+            "R_upperArm_JNT": 0.5219675869999999,
             "R_lowerArm_JNT": 0.059383193,
             "R_lowerArmTwist01_JNT": 0.006497116,
-            "R_upperArmTwist02_JNT": 0.01600022
+            "R_upperArmTwist02_JNT": 0.016000219
         },
         "1338": {
             "R_upperArmTwist03_JNT": 0.219072452,
@@ -5366,8 +5374,8 @@
             "R_upperArm_JNT": 1.0
         },
         "1342": {
-            "R_upperArmTwist03_JNT": 2.45e-07,
-            "R_upperArm_JNT": 0.99999971,
+            "R_upperArmTwist03_JNT": 2.44e-07,
+            "R_upperArm_JNT": 0.999999711,
             "R_lowerArm_JNT": 3.7e-08,
             "R_lowerArmTwist01_JNT": 2e-09,
             "R_upperArmTwist02_JNT": 6e-09
@@ -5446,16 +5454,16 @@
         "1365": {
             "R_upperArmTwist03_JNT": 0.001943243,
             "R_upperArm_JNT": 0.045723018,
-            "R_lowerArm_JNT": 0.626298983,
-            "R_hand_JNT": 0.000497538,
+            "R_lowerArm_JNT": 0.626298984,
+            "R_hand_JNT": 0.000497537,
             "R_lowerArmTwist01_JNT": 0.304409231,
             "R_lowerArmTwist02_JNT": 0.021127987
         },
         "1366": {
             "R_upperArmTwist03_JNT": 0.002226915,
             "R_upperArm_JNT": 0.050112853,
-            "R_lowerArm_JNT": 0.6156504709999999,
-            "R_hand_JNT": 0.000510546,
+            "R_lowerArm_JNT": 0.615650472,
+            "R_hand_JNT": 0.000510545,
             "R_lowerArmTwist01_JNT": 0.309160293,
             "R_lowerArmTwist02_JNT": 0.022338922
         },
@@ -5558,8 +5566,8 @@
         "1379": {
             "R_upperArmTwist03_JNT": 1.17e-07,
             "R_upperArm_JNT": 2.77e-06,
-            "R_lowerArm_JNT": 0.9999773579999999,
-            "R_hand_JNT": 3e-08,
+            "R_lowerArm_JNT": 0.999977359,
+            "R_hand_JNT": 2.9e-08,
             "R_lowerArmTwist01_JNT": 1.8446e-05,
             "R_lowerArmTwist02_JNT": 1.279e-06
         },
@@ -5648,10 +5656,10 @@
         },
         "1405": {
             "R_upperArm_JNT": 0.006761645,
-            "R_lowerArm_JNT": 0.6672959439999999,
+            "R_lowerArm_JNT": 0.667295946,
             "R_hand_JNT": 0.005323001,
             "R_lowerArmTwist01_JNT": 0.192529895,
-            "R_lowerArmTwist02_JNT": 0.128089515
+            "R_lowerArmTwist02_JNT": 0.128089513
         },
         "1406": {
             "R_upperArm_JNT": 0.005800002,
@@ -5682,8 +5690,8 @@
             "R_lowerArmTwist02_JNT": 0.136869012
         },
         "1410": {
-            "R_upperArm_JNT": 0.008218142,
-            "R_lowerArm_JNT": 0.636743277,
+            "R_upperArm_JNT": 0.008218141,
+            "R_lowerArm_JNT": 0.636743278,
             "R_hand_JNT": 0.006431104,
             "R_lowerArmTwist01_JNT": 0.208366102,
             "R_lowerArmTwist02_JNT": 0.140241375
@@ -5706,7 +5714,7 @@
             "R_lowerArmTwist03_JNT": 0.038300076
         },
         "1413": {
-            "R_lowerArm_JNT": 0.5575267649999999,
+            "R_lowerArm_JNT": 0.557526765,
             "R_hand_JNT": 0.036424611,
             "R_ringMeta_JNT": 1.852e-06,
             "R_pinkyMeta_JNT": 1.617e-06,
@@ -5716,25 +5724,25 @@
         },
         "1414": {
             "R_lowerArm_JNT": 0.623716067,
-            "R_hand_JNT": 0.020341624000000003,
+            "R_hand_JNT": 0.020341624,
             "R_thumb01_JNT": 0.005495697,
             "R_lowerArmTwist02_JNT": 0.330110536,
             "R_lowerArmTwist03_JNT": 0.020336076
         },
         "1415": {
             "R_lowerArm_JNT": 0.632441266,
-            "R_hand_JNT": 0.018372186999999998,
+            "R_hand_JNT": 0.018372187,
             "R_thumb01_JNT": 0.007249265,
             "R_lowerArmTwist02_JNT": 0.323570862,
             "R_lowerArmTwist03_JNT": 0.01836642
         },
         "1416": {
-            "R_lowerArm_JNT": 0.5655408670000002,
-            "R_hand_JNT": 0.031339538,
-            "R_thumb01_JNT": 0.017173837,
-            "R_thumb02_JNT": 1.05e-06,
-            "R_lowerArmTwist02_JNT": 0.3546181,
-            "R_lowerArmTwist03_JNT": 0.031326608
+            "R_lowerArm_JNT": 0.565540872,
+            "R_hand_JNT": 0.031339537,
+            "R_thumb01_JNT": 0.017173836,
+            "R_thumb02_JNT": 1.049e-06,
+            "R_lowerArmTwist02_JNT": 0.354618099,
+            "R_lowerArmTwist03_JNT": 0.031326607
         },
         "1417": {
             "R_lowerArm_JNT": 0.558614551,
@@ -5745,7 +5753,7 @@
             "R_lowerArmTwist03_JNT": 0.033197885
         },
         "1418": {
-            "R_lowerArm_JNT": 0.5681962740000001,
+            "R_lowerArm_JNT": 0.5681962740000002,
             "R_hand_JNT": 0.031744147,
             "R_middleMeta_JNT": 1.296e-06,
             "R_thumb01_JNT": 0.012683139,
@@ -5754,7 +5762,7 @@
         },
         "1419": {
             "R_lowerArm_JNT": 0.234246692,
-            "R_hand_JNT": 0.35316755199999983,
+            "R_hand_JNT": 0.3531675519999999,
             "R_indexMeta_JNT": 0.023771089,
             "R_middleMeta_JNT": 1.989e-06,
             "R_thumb01_JNT": 0.189712101,
@@ -5762,7 +5770,7 @@
         },
         "1420": {
             "R_lowerArm_JNT": 0.215607615,
-            "R_hand_JNT": 0.3941458239999999,
+            "R_hand_JNT": 0.39414582399999987,
             "R_indexMeta_JNT": 2.354e-06,
             "R_thumb01_JNT": 0.194672226,
             "R_thumb02_JNT": 0.017544803,
@@ -5778,23 +5786,23 @@
             "R_lowerArmTwist03_JNT": 0.295693305
         },
         "1422": {
-            "R_lowerArm_JNT": 0.343507414,
+            "R_lowerArm_JNT": 0.34350741600000007,
             "R_hand_JNT": 0.285334504,
             "R_middleMeta_JNT": 0.023271495,
             "R_ringMeta_JNT": 1.03e-06,
-            "R_thumb01_JNT": 0.062567242,
+            "R_thumb01_JNT": 0.06256724,
             "R_lowerArmTwist03_JNT": 0.285318315
         },
         "1423": {
-            "R_lowerArm_JNT": 0.3249932880000001,
-            "R_hand_JNT": 0.331048226,
+            "R_lowerArm_JNT": 0.324993288,
+            "R_hand_JNT": 0.331048227,
             "R_indexMeta_JNT": 1.069e-06,
             "R_ringMeta_JNT": 2.43e-07,
             "R_thumb01_JNT": 0.093386097,
-            "R_lowerArmTwist03_JNT": 0.250571077
+            "R_lowerArmTwist03_JNT": 0.250571076
         },
         "1424": {
-            "R_lowerArm_JNT": 0.35278095400000004,
+            "R_lowerArm_JNT": 0.352780954,
             "R_hand_JNT": 0.365250143,
             "R_ringMeta_JNT": 2.949e-06,
             "R_pinkyMeta_JNT": 1.565e-06,
@@ -5819,15 +5827,15 @@
         },
         "1427": {
             "R_lowerArm_JNT": 0.229010477,
-            "R_hand_JNT": 0.48532982300000005,
+            "R_hand_JNT": 0.485329824,
             "R_middleMeta_JNT": 0.024102783,
-            "R_ringMeta_JNT": 0.032546463,
+            "R_ringMeta_JNT": 0.032546462,
             "R_pinkyMeta_JNT": 7.8e-08,
             "R_lowerArmTwist03_JNT": 0.229010376
         },
         "1428": {
             "R_lowerArm_JNT": 0.276108059,
-            "R_hand_JNT": 0.4070441350000001,
+            "R_hand_JNT": 0.407044135,
             "R_middleMeta_JNT": 0.021114053,
             "R_ringMeta_JNT": 0.019625698,
             "R_pinkyMeta_JNT": 1.3e-08,
@@ -5902,11 +5910,11 @@
             "R_lowerArmTwist03_JNT": 0.005938189
         },
         "1438": {
-            "R_lowerArm_JNT": 0.066146239,
-            "R_hand_JNT": 0.864099137,
+            "R_lowerArm_JNT": 0.066146237,
+            "R_hand_JNT": 0.8640991410000001,
             "R_middleMeta_JNT": 0.001221301,
             "R_thumb01_JNT": 0.002387084,
-            "R_lowerArmTwist03_JNT": 0.066146239
+            "R_lowerArmTwist03_JNT": 0.066146237
         },
         "1439": {
             "R_lowerArm_JNT": 0.000261998,
@@ -5940,11 +5948,11 @@
         },
         "1443": {
             "R_upperArm_JNT": 0.006245534,
-            "R_lowerArm_JNT": 0.6778212229999999,
+            "R_lowerArm_JNT": 0.6778212249999999,
             "R_hand_JNT": 0.005174796,
             "R_thumb01_JNT": 4.46e-07,
             "R_lowerArmTwist01_JNT": 0.180469103,
-            "R_lowerArmTwist02_JNT": 0.130287101,
+            "R_lowerArmTwist02_JNT": 0.130287099,
             "R_lowerArmTwist03_JNT": 1.797e-06
         },
         "1444": {
@@ -5957,13 +5965,13 @@
             "R_lowerArmTwist03_JNT": 1.685e-06
         },
         "1445": {
-            "R_upperArm_JNT": 0.006607648,
-            "R_lowerArm_JNT": 0.668884959,
-            "R_hand_JNT": 0.005479847,
-            "R_thumb01_JNT": 4.24e-07,
-            "R_lowerArmTwist01_JNT": 0.184770591,
-            "R_lowerArmTwist02_JNT": 0.134254743,
-            "R_lowerArmTwist03_JNT": 1.788e-06
+            "R_upperArm_JNT": 0.006607647,
+            "R_lowerArm_JNT": 0.668884965,
+            "R_hand_JNT": 0.005479846,
+            "R_thumb01_JNT": 4.23e-07,
+            "R_lowerArmTwist01_JNT": 0.18477059,
+            "R_lowerArmTwist02_JNT": 0.134254742,
+            "R_lowerArmTwist03_JNT": 1.787e-06
         },
         "1446": {
             "R_upperArm_JNT": 0.00566005,
@@ -5975,13 +5983,13 @@
             "R_lowerArmTwist03_JNT": 1.542e-06
         },
         "1447": {
-            "R_upperArm_JNT": 0.005201424,
-            "R_lowerArm_JNT": 0.706528466,
-            "R_hand_JNT": 0.004289529,
-            "R_thumb01_JNT": 2.78e-07,
-            "R_lowerArmTwist01_JNT": 0.166559591,
-            "R_lowerArmTwist02_JNT": 0.117419683,
-            "R_lowerArmTwist03_JNT": 1.029e-06
+            "R_upperArm_JNT": 0.005201423,
+            "R_lowerArm_JNT": 0.7065284719999999,
+            "R_hand_JNT": 0.004289528,
+            "R_thumb01_JNT": 2.77e-07,
+            "R_lowerArmTwist01_JNT": 0.16655959,
+            "R_lowerArmTwist02_JNT": 0.117419682,
+            "R_lowerArmTwist03_JNT": 1.028e-06
         },
         "1448": {
             "R_upperArm_JNT": 0.005210754,
@@ -5994,7 +6002,7 @@
         },
         "1449": {
             "R_upperArm_JNT": 0.00764472,
-            "R_lowerArm_JNT": 0.646106721,
+            "R_lowerArm_JNT": 0.6461067210000001,
             "R_hand_JNT": 0.006291341,
             "R_thumb01_JNT": 9.16e-07,
             "R_lowerArmTwist01_JNT": 0.196911554,
@@ -6273,7 +6281,7 @@
         },
         "1523": {
             "R_lowerArm_JNT": 0.148324725,
-            "R_hand_JNT": 0.5150918130000001,
+            "R_hand_JNT": 0.5150918130000002,
             "R_indexMeta_JNT": 0.017403588,
             "R_middleMeta_JNT": 1.2392e-05,
             "R_thumb01_JNT": 0.170842757,
@@ -7464,8 +7472,8 @@
         "1911": {
             "C_head_JNT": 0.054631215,
             "L_clavicle_JNT": 0.011360761,
-            "C_spine03_JNT": 0.128659114,
-            "C_neck01_JNT": 0.4211294259999999,
+            "C_spine03_JNT": 0.128659113,
+            "C_neck01_JNT": 0.42112942699999995,
             "C_neck02_JNT": 0.384219484
         },
         "1912": {
@@ -7494,11 +7502,11 @@
             "C_neck02_JNT": 7.84e-07
         },
         "1919": {
-            "C_head_JNT": 0.054628915,
-            "C_spine03_JNT": 0.128653698,
-            "R_clavicle_JNT": 0.011360282,
-            "C_neck01_JNT": 0.42115232699999994,
-            "C_neck02_JNT": 0.384204778
+            "C_head_JNT": 0.054628914,
+            "C_spine03_JNT": 0.128653697,
+            "R_clavicle_JNT": 0.011360281,
+            "C_neck01_JNT": 0.421152331,
+            "C_neck02_JNT": 0.384204777
         },
         "1920": {
             "C_head_JNT": 0.999989343,
@@ -8308,20 +8316,20 @@
             "C_spine03_JNT": 1.0
         },
         "2184": {
-            "C_head_JNT": 1.51e-07,
-            "C_spine03_JNT": 0.116111192,
-            "R_clavicle_JNT": 0.369649697,
-            "R_upperArm_JNT": 0.19283961,
-            "C_neck01_JNT": 0.128559169,
-            "R_upperArmTwist01_JNT": 0.19283961,
-            "C_neck02_JNT": 5.71e-07
+            "C_head_JNT": 0.029512316,
+            "C_spine03_JNT": 0.7203556560000001,
+            "R_clavicle_JNT": 0.019507712,
+            "R_upperArm_JNT": 0.000562831,
+            "C_neck01_JNT": 0.118035779,
+            "R_upperArmTwist01_JNT": 0.000562831,
+            "C_neck02_JNT": 0.111462875
         },
         "2185": {
-            "L_clavicle_JNT": 0.3696508220000001,
-            "L_upperArm_JNT": 0.192840245,
-            "C_spine03_JNT": 0.116109699,
-            "L_upperArmTwist01_JNT": 0.192840245,
-            "C_neck01_JNT": 0.128558989
+            "C_head_JNT": 0.029512253,
+            "L_clavicle_JNT": 0.020633175000000007,
+            "C_spine03_JNT": 0.720356511,
+            "C_neck01_JNT": 0.118035451,
+            "C_neck02_JNT": 0.11146261
         },
         "2186": {
             "C_spine03_JNT": 1.0
@@ -8371,16 +8379,16 @@
         },
         "2200": {
             "C_head_JNT": 0.109696214,
-            "L_clavicle_JNT": 0.077318754,
             "C_spine03_JNT": 0.163670893,
-            "C_neck01_JNT": 0.32818977899999996,
+            "L_upperArmTwist01_JNT": 0.07731875399999999,
+            "C_neck01_JNT": 0.328189779,
             "C_neck02_JNT": 0.32112436
         },
         "2201": {
             "C_head_JNT": 0.088516876,
-            "L_clavicle_JNT": 0.055273983,
             "C_spine03_JNT": 0.168994895,
-            "C_neck01_JNT": 0.35290151300000006,
+            "L_upperArmTwist01_JNT": 0.05527398299999997,
+            "C_neck01_JNT": 0.352901513,
             "C_neck02_JNT": 0.334312733
         },
         "2202": {
@@ -8392,15 +8400,15 @@
         "2204": {
             "C_head_JNT": 0.109695425,
             "C_spine03_JNT": 0.163676583,
-            "R_clavicle_JNT": 0.077318183,
-            "C_neck01_JNT": 0.3281876020000002,
+            "R_upperArmTwist01_JNT": 0.07731818300000004,
+            "C_neck01_JNT": 0.328187602,
             "C_neck02_JNT": 0.321122207
         },
         "2205": {
             "C_head_JNT": 0.088516475,
             "C_spine03_JNT": 0.168997204,
-            "R_clavicle_JNT": 0.055273662,
-            "C_neck01_JNT": 0.35290076099999995,
+            "R_upperArmTwist01_JNT": 0.05527366200000006,
+            "C_neck01_JNT": 0.352900761,
             "C_neck02_JNT": 0.334311898
         },
         "2206": {

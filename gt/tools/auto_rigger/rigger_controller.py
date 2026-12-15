@@ -968,7 +968,10 @@ class RiggerController:
         if callable(project):
             project = project()
         if project:
+            self.clear_opened_project()
             self.model.set_project(project=project)
+            if project.project_file_path:
+                self.set_opened_project(project.project_file_path)
             self.refresh_widgets()
 
     def convert_current_project_to_template(self, *args):

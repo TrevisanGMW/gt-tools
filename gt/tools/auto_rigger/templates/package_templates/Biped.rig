@@ -1,6 +1,6 @@
 {
-    "uuid": "dz88fm",
-    "name": "Biped_Base",
+    "uuid": "k72q7i",
+    "name": "Biped",
     "modules": [
         {
             "module": "ModuleNewScene",
@@ -56,7 +56,7 @@
             "code": {
                 "order": "post_build"
             },
-            "expanded": true,
+            "expanded": false,
             "matches_proxy_rot": false,
             "enable_scale": false,
             "proxies": {
@@ -4742,136 +4742,6 @@
                             "generic"
                         ]
                     }
-                },
-                "ce9db56c10954f488f205849dc966432": {
-                    "name": "eye",
-                    "parent": "f97724f4cec84ba3b38ff57549c8874b",
-                    "transform": {
-                        "position": [
-                            3.5,
-                            151,
-                            8.7
-                        ],
-                        "rotation": [
-                            0,
-                            0,
-                            0
-                        ],
-                        "scale": [
-                            1,
-                            1,
-                            1
-                        ]
-                    },
-                    "attributes": {
-                        "locatorScale": 2.5,
-                        "rotationOrder": 1
-                    },
-                    "metadata": {
-                        "proxyPurpose": "eyeLeft",
-                        "proxyDrivers": [
-                            "aim"
-                        ]
-                    }
-                },
-                "d3496a1829894d859fb31804e551da73": {
-                    "name": "eye",
-                    "parent": "f97724f4cec84ba3b38ff57549c8874b",
-                    "transform": {
-                        "position": [
-                            -3.5,
-                            151,
-                            8.7
-                        ],
-                        "rotation": [
-                            0,
-                            0,
-                            0
-                        ],
-                        "scale": [
-                            1,
-                            1,
-                            1
-                        ]
-                    },
-                    "attributes": {
-                        "locatorScale": 2.5,
-                        "rotationOrder": 1
-                    },
-                    "metadata": {
-                        "proxyPurpose": "eyeRight",
-                        "proxyDrivers": [
-                            "aim"
-                        ]
-                    }
-                },
-                "b7a500723718464dbe4c08011ed9801f": {
-                    "name": "jaw",
-                    "parent": "f97724f4cec84ba3b38ff57549c8874b",
-                    "transform": {
-                        "position": [
-                            0.0,
-                            147.5,
-                            2.5
-                        ],
-                        "rotation": [
-                            0,
-                            0,
-                            0
-                        ],
-                        "scale": [
-                            1,
-                            1,
-                            1
-                        ]
-                    },
-                    "attributes": {
-                        "locatorScale": 1.5,
-                        "rotationOrder": 1
-                    },
-                    "metadata": {
-                        "proxyPurpose": "jaw",
-                        "proxyDrivers": [
-                            "fk"
-                        ]
-                    }
-                },
-                "1d88f915ddb743e7a5f9be15f9fb0664": {
-                    "name": "jawEnd",
-                    "parent": "b7a500723718464dbe4c08011ed9801f",
-                    "transform": {
-                        "position": [
-                            0.0,
-                            142.5,
-                            11
-                        ],
-                        "rotation": [
-                            0,
-                            0,
-                            0
-                        ],
-                        "scale": [
-                            1,
-                            1,
-                            1
-                        ]
-                    },
-                    "attributes": {
-                        "locatorScale": 1,
-                        "autoColor": false,
-                        "colorDefault": [
-                            0.3,
-                            0.3,
-                            0
-                        ],
-                        "rotationOrder": 1
-                    },
-                    "metadata": {
-                        "proxyPurpose": "jawEnd",
-                        "proxyDrivers": [
-                            "generic"
-                        ]
-                    }
                 }
             }
         },
@@ -5424,6 +5294,21 @@
             "proxies": {}
         },
         {
+            "module": "ModulePickerData",
+            "name": "Picker Data",
+            "uuid": "a1de877cc412",
+            "active": true,
+            "code": {
+                "order": "post_build"
+            },
+            "expanded": false,
+            "pickers": [
+                "{package-tools-dir}/control_picker/templates/Biped Body.picker"
+            ],
+            "storage_mode": "embedded",
+            "proxies": {}
+        },
+        {
             "module": "ModuleCameraSetup",
             "name": "Camera Setup",
             "uuid": "irvo7zhswp2z",
@@ -5581,7 +5466,7 @@
         "view_fit_skeleton": true,
         "export_anim_blendshapes": false,
         "control_rig_pose_name": "tpose",
-        "project_dir": "{project-file-dir}",
+        "project_dir": "",
         "alias": null
     }
 }

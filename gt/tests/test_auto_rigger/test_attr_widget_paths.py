@@ -103,7 +103,7 @@ class TestAttrWidgetPaths(unittest.TestCase):
                 return_value="",
                 create=True,
             ):
-                result = widget.resolve_path("{project-file-dir}")
+                result = widget.resolve_path("{project-dir}")
 
             expected = os.path.normpath(temp_dir)
             self.assertEqual(expected, result)

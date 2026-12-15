@@ -1,0 +1,85 @@
+{
+    "name": "|rig|controls|C_global_CTRL|C_globalOffset_CTRL|C_chest_JNT_driver|C_neck01_offset|C_neck01_parentOffsetRotation|C_neck01_CTRL|C_neck02_offset|C_neck02_neckBaseData|C_neck02_CTRL",
+    "transform": null,
+    "shapes": [
+        {
+            "name": "circle_pos_xShape",
+            "points": [
+                [
+                    4.6238,
+                    -3.4548,
+                    -7.4365
+                ],
+                [
+                    6.9656,
+                    -5.4905,
+                    -0.0
+                ],
+                [
+                    4.6238,
+                    -3.4548,
+                    7.4365
+                ],
+                [
+                    -1.03,
+                    1.46,
+                    10.5168
+                ],
+                [
+                    -6.6838,
+                    6.3748,
+                    7.4365
+                ],
+                [
+                    -9.0256,
+                    8.4105,
+                    0.0
+                ],
+                [
+                    -6.6838,
+                    6.3748,
+                    -7.4365
+                ],
+                [
+                    -1.03,
+                    1.46,
+                    -10.5168
+                ],
+                [
+                    4.6238,
+                    -3.4548,
+                    -7.4365
+                ],
+                [
+                    6.9656,
+                    -5.4905,
+                    -0.0
+                ],
+                [
+                    4.6238,
+                    -3.4548,
+                    7.4365
+                ]
+            ],
+            "degree": 3,
+            "knot": [
+                -2.0,
+                -1.0,
+                0.0,
+                1.0,
+                2.0,
+                3.0,
+                4.0,
+                5.0,
+                6.0,
+                7.0,
+                8.0,
+                9.0,
+                10.0
+            ],
+            "periodic": true,
+            "is_bezier": false
+        }
+    ],
+    "uuid": "ld582jp7c5ik-fk-neck02"
+}

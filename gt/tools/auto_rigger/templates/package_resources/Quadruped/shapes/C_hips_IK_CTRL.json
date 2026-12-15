@@ -1,0 +1,41 @@
+{
+    "name": "|rig|controls|C_global_CTRL|C_globalOffset_CTRL|C_direction_offset|C_direction_CTRL|C_hips_IK_offset|C_hips_IK_CTRL",
+    "transform": null,
+    "shapes": [
+        {
+            "name": "square_pos_xShape",
+            "points": [
+                [
+                    -1.6926,
+                    5.46,
+                    -14.31
+                ],
+                [
+                    -1.6926,
+                    5.46,
+                    14.31
+                ],
+                [
+                    7.6198,
+                    -24.58,
+                    14.31
+                ],
+                [
+                    7.6198,
+                    -24.58,
+                    -14.31
+                ],
+                [
+                    -1.6926,
+                    5.46,
+                    -14.31
+                ]
+            ],
+            "degree": 1,
+            "knot": null,
+            "periodic": false,
+            "is_bezier": false
+        }
+    ],
+    "uuid": "qmzfx2tmt3sb-ik-hips"
+}

@@ -1,0 +1,41 @@
+{
+    "name": "|rig|controls|C_global_CTRL|C_globalOffset_CTRL|C_direction_offset|C_direction_CTRL|C_chest_IK_offset|C_chest_IK_CTRL",
+    "transform": null,
+    "shapes": [
+        {
+            "name": "square_pos_xShape",
+            "points": [
+                [
+                    0.0,
+                    5.29,
+                    -11.31
+                ],
+                [
+                    0.0,
+                    5.29,
+                    11.31
+                ],
+                [
+                    -0.0,
+                    -20.41,
+                    11.31
+                ],
+                [
+                    -0.0,
+                    -20.41,
+                    -11.31
+                ],
+                [
+                    0.0,
+                    5.29,
+                    -11.31
+                ]
+            ],
+            "degree": 1,
+            "knot": null,
+            "periodic": false,
+            "is_bezier": false
+        }
+    ],
+    "uuid": "qmzfx2tmt3sb-ik-chest"
+}

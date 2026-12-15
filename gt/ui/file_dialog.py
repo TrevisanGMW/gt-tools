@@ -73,34 +73,19 @@ def file_dialog(
 
     # Outside Maya (Standard Qt) ----------------------------------------------------------
     else:
-        options = ui_qt.QtWidgets.QFileDialog.Options()
-
-        params = {
-            "parent": parent,
-            "caption": caption,
-            "directory": starting_directory if starting_directory else "",
-            "filter": file_filter,
-            "options": options,
-        }
-
-        # Determine which dialog to show
-        if write_mode and not dir_only:  # Write File
-            file_path, _ = ui_qt.QtWidgets.QFileDialog.getSaveFileName(**params)
+        # PySide bindings differ in the keyword accepted for the initial directory.
+        dialog = ui_qt.QtWidgets.QFileDialog
+        directory = starting_directory or ""
+        if dir_only:
+            return dialog.getExistingDirectory(parent, caption, directory)
+        if write_mode:
+            file_path, _ = dialog.getSaveFileName(parent, caption, directory, file_filter)
             return file_path
-
-        elif dir_only:  # Directory Only
-            # The 'filter' argument is not used by getExistingDirectory
-            params.pop("filter", None)
-            dir_path = ui_qt.QtWidgets.QFileDialog.getExistingDirectory(**params)
-            return dir_path
-
-        elif multiple_files:  # Open Multiple Files
-            file_paths, _ = ui_qt.QtWidgets.QFileDialog.getOpenFileNames(**params)
+        if multiple_files:
+            file_paths, _ = dialog.getOpenFileNames(parent, caption, directory, file_filter)
             return file_paths
-
-        else:  # Open Single File (default behavior)
-            file_path, _ = ui_qt.QtWidgets.QFileDialog.getOpenFileName(**params)
-            return file_path
+        file_path, _ = dialog.getOpenFileName(parent, caption, directory, file_filter)
+        return file_path
 
 
 if __name__ == "__main__":

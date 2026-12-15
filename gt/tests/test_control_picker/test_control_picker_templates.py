@@ -9,6 +9,7 @@ from unittest import mock
 tools_root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 if tools_root_dir not in sys.path:
     sys.path.append(tools_root_dir)
+from gt.core.control_picker import picker_serialization
 from gt.tools.control_picker import control_picker_templates as templates
 
 
@@ -64,6 +65,51 @@ class TestControlPickerTemplates(unittest.TestCase):
     def test_package_templates_dir_is_inside_tool(self):
         expected_dir = os.path.join(os.path.dirname(os.path.abspath(templates.__file__)), "templates")
         self.assertEqual(expected_dir, templates.get_package_template_dir())
+
+    def test_quadruped_body_control_coverage(self):
+        """Checks dedicated buttons and Select All against the Quadruped rig."""
+        paths = {entry["name"]: entry["path"] for entry in templates.list_package_templates()}
+        project = picker_serialization.read_project_file(paths["Quadruped Body"])
+        self.assertEqual([], picker_serialization.validate_project(project))
+        buttons = [element for _, element in project.iter_effective_elements() if element.is_button()]
+        center = (
+            "global", "globalOffset", "root", "direction", "hips", "hips_IK", "spine01", "spine01_IK",
+            "chest", "chest_IK", "neck01", "neck02", "head", "headOffset",
+        )
+        leg = (
+            "Leg", "UpperLeg", "LowerLeg", "Paw", "Ball", "Toes",
+            "LowerLeg_IK", "Paw_IK", "Ball_IK", "Toes_IK", "Toes_IKRotation",
+        )
+        expected = {f"C_{name}_CTRL" for name in center}
+        expected.update(f"C_tail{index:02d}_CTRL" for index in range(1, 9))
+        for side in ("L", "R"):
+            expected.update((f"{side}_ear_CTRL", f"{side}_frontScapula_CTRL"))
+            for region in ("front", "rear"):
+                expected.update(f"{side}_{region}{suffix}_CTRL" for suffix in leg)
+
+        dedicated = [button.targets[0] for button in buttons if len(button.targets) == 1]
+        self.assertCountEqual(expected | {"controls"}, dedicated)
+        select_all = next(button for button in buttons if button.text["content"] == "SELECT ALL")
+        self.assertCountEqual(expected, select_all.targets)
+
+    def test_quadruped_leg_switch_click(self):
+        """Checks that a plain click toggles only the corresponding leg switch."""
+        paths = {entry["name"]: entry["path"] for entry in templates.list_package_templates()}
+        project = picker_serialization.read_project_file(paths["Quadruped Body"])
+        switches = {
+            element.name: element
+            for _, element in project.iter_effective_elements()
+            if element.text["content"] == "Switch"
+        }
+        self.assertCountEqual(["L_frontLeg", "R_frontLeg", "L_rearLeg", "R_rearLeg"], switches)
+        for name, button in switches.items():
+            with self.subTest(name=name):
+                actions = button.get_actions_for_trigger("click")
+                self.assertEqual(1, len(actions))
+                action = actions[0]
+                self.assertEqual("toggle_attribute", action.type)
+                self.assertEqual("influenceSwitch", action.parameters["attribute"])
+                self.assertEqual([f"{name}_CTRL"], action.parameters.get("targets") or button.targets)
 
 
 if __name__ == "__main__":

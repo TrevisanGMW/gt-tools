@@ -542,6 +542,7 @@ class AttrWidget(ui_qt.QtWidgets.QWidget):
         "{temp-dir}": is the "temp" folder
         "{home-dir}": is the home folder. e.g. "Documents" on Windows.
         "{desktop-dir}": is the path to the desktop folder.
+        "{package-tools-dir}": The tools directory of the active GT-Tools package.
         "{tests-data-dir}": The package tests folder
         "{project-dir}": is the latest known project folder. (If not set, or missing project, it's empty. e.g. "")
         "{scene-dir}": is the directory of the current scene. (Only available when saved, otherwise "")

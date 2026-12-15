@@ -393,10 +393,11 @@ class TrackerView(ui_qt.QtWidgets.QMainWindow):
         self.file_menu = self.tracker_menu_bar.addMenu("File")
         self.open_batch_processor_action = self.file_menu.addAction(
             ui_qt.QtGui.QIcon(ui_res_lib.Icon.ui_open),
-            "Open Project",
+            "Open Project from Disk",
         )
-        self.open_batch_processor_action.setToolTip(
-            "Open this project in an independent Batch Processor."
+        self.recover_project_action = self.file_menu.addAction(
+            ui_qt.QtGui.QIcon(ui_res_lib.Icon.ui_recover_project),
+            "Recover Launch Snapshot",
         )
         self.switch_compact_action = self.file_menu.addAction(
             ui_qt.QtGui.QIcon(ui_res_lib.Icon.ui_tracker_compact),

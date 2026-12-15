@@ -1,0 +1,2745 @@
+{
+    "uuid": "2jugug",
+    "name": "Quadruped",
+    "modules": [
+        {
+            "module": "ModuleNewScene",
+            "name": "New Scene",
+            "uuid": "di1idyq17joa",
+            "active": true,
+            "code": {
+                "order": "pre_proxy"
+            },
+            "expanded": true,
+            "scene_options": {
+                "linear_unit": "centimeter",
+                "angular_unit": "degree",
+                "frame_rate": "30fps",
+                "multi_sample": true,
+                "multi_sample_count": 8,
+                "persp_clip_plane_near": 1,
+                "persp_clip_plane_far": 10000.0,
+                "display_textures": true,
+                "playback_frame_start": 1,
+                "playback_frame_end": 120,
+                "animation_frame_start": 1,
+                "animation_frame_end": 200,
+                "current_time": 1,
+                "use_default_material": false,
+                "grid_size": 12.0,
+                "grid_spacing": 5.0,
+                "grid_divisions": 5.0
+            },
+            "proxies": {}
+        },
+        {
+            "module": "ModuleRoot",
+            "name": "Root",
+            "uuid": "1a8iookmwo8j",
+            "active": true,
+            "prefix": "C",
+            "orientation": {
+                "method": "inherit",
+                "aim_axis": [
+                    1,
+                    0,
+                    0
+                ],
+                "up_axis": [
+                    0,
+                    1,
+                    0
+                ],
+                "up_dir": [
+                    0,
+                    1,
+                    0
+                ],
+                "world_aligned": false
+            },
+            "code": {
+                "order": "post_build"
+            },
+            "expanded": true,
+            "matches_proxy_rot": false,
+            "enable_scale": false,
+            "proxies": {
+                "49b94ee041834203a58fc44ff8f73df5": {
+                    "name": "root",
+                    "parent": null,
+                    "attributes": {
+                        "locatorScale": 3,
+                        "autoColor": false,
+                        "colorDefault": [
+                            0.6,
+                            0.2,
+                            1
+                        ]
+                    },
+                    "metadata": {
+                        "proxyPurpose": "root",
+                        "proxyDrivers": [
+                            "block",
+                            "fk"
+                        ]
+                    }
+                }
+            }
+        },
+        {
+            "module": "ModuleQuadSpine",
+            "name": "Quad Spine",
+            "uuid": "qmzfx2tmt3sb",
+            "active": true,
+            "prefix": "C",
+            "parent": "49b94ee041834203a58fc44ff8f73df5",
+            "orientation": {
+                "method": "automatic",
+                "aim_axis": [
+                    1,
+                    0,
+                    0
+                ],
+                "up_axis": [
+                    0,
+                    1,
+                    0
+                ],
+                "up_dir": [
+                    0,
+                    1,
+                    0
+                ],
+                "world_aligned": false
+            },
+            "expanded": true,
+            "setup_name": "spine",
+            "hips_name": "hips",
+            "chest_name": "chest",
+            "direction_name": "direction",
+            "rot_order": 0,
+            "divisions": 5,
+            "division_last_num": 5,
+            "num_ctrls": 1,
+            "ik_ctrl_shapes": "_square_pos_x",
+            "fk_ctrl_shapes": "_circle_pos_x",
+            "middle_proxies_reset": true,
+            "cable_ctrls": false,
+            "rotate_ribbon": false,
+            "span_multiplier": 1,
+            "proxies": {
+                "c3f06c8f07e94339999b03bebb922f6f": {
+                    "name": "hips",
+                    "parent": "49b94ee041834203a58fc44ff8f73df5",
+                    "transform": {
+                        "position": [
+                            0,
+                            29.86,
+                            -18.6
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "proxyPurpose": "hips",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "de7a1ae329574466bcf4359142bc4c05": {
+                    "name": "spine01",
+                    "parent": "c3f06c8f07e94339999b03bebb922f6f",
+                    "transform": {
+                        "position": [
+                            0,
+                            29.71,
+                            -14.61
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            0.3,
+                            0.3,
+                            0
+                        ],
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "proxyPurpose": "spine01",
+                        "lineParentUUID": "c3f06c8f07e94339999b03bebb922f6f",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "d0414c6949694b598a673bc8171b2b5f": {
+                    "name": "spine02",
+                    "parent": "de7a1ae329574466bcf4359142bc4c05",
+                    "transform": {
+                        "position": [
+                            0,
+                            29.49,
+                            -10.62
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            0.3,
+                            0.3,
+                            0
+                        ],
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "proxyPurpose": "spine02",
+                        "lineParentUUID": "de7a1ae329574466bcf4359142bc4c05",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "90db50b1878343d1a76b1c7222f23ff1": {
+                    "name": "spine03",
+                    "parent": "d0414c6949694b598a673bc8171b2b5f",
+                    "transform": {
+                        "position": [
+                            0,
+                            29.28,
+                            -7.2
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            0.3,
+                            0.3,
+                            0
+                        ],
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "proxyPurpose": "spine03",
+                        "lineParentUUID": "d0414c6949694b598a673bc8171b2b5f",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "9c57ede94a9a44b5bfc621a857f9f1fd": {
+                    "name": "spine04",
+                    "parent": "90db50b1878343d1a76b1c7222f23ff1",
+                    "transform": {
+                        "position": [
+                            0,
+                            28.93,
+                            -2.98
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            0.3,
+                            0.3,
+                            0
+                        ],
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "proxyPurpose": "spine04",
+                        "lineParentUUID": "90db50b1878343d1a76b1c7222f23ff1",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "c878eb0da1cf4c208451cef0b7a25ab0": {
+                    "name": "spine05",
+                    "parent": "9c57ede94a9a44b5bfc621a857f9f1fd",
+                    "transform": {
+                        "position": [
+                            0,
+                            28.42,
+                            1.14
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            0.3,
+                            0.3,
+                            0
+                        ],
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "proxyPurpose": "spine05",
+                        "lineParentUUID": "9c57ede94a9a44b5bfc621a857f9f1fd",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "43c7ae854175422b943e605ed23ddd89": {
+                    "name": "chest",
+                    "parent": null,
+                    "transform": {
+                        "position": [
+                            0,
+                            27.86,
+                            5.32
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1.5,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "c878eb0da1cf4c208451cef0b7a25ab0",
+                        "proxyPurpose": "chest",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                }
+            }
+        },
+        {
+            "module": "ModuleHead",
+            "name": "Head",
+            "uuid": "ld582jp7c5ik",
+            "active": true,
+            "prefix": "C",
+            "parent": "43c7ae854175422b943e605ed23ddd89",
+            "orientation": {
+                "method": "automatic",
+                "aim_axis": [
+                    1,
+                    0,
+                    0
+                ],
+                "up_axis": [
+                    0,
+                    0,
+                    1
+                ],
+                "up_dir": [
+                    1,
+                    0,
+                    0
+                ],
+                "world_aligned": true
+            },
+            "code": {
+                "order": "post_build"
+            },
+            "expanded": true,
+            "neck_number": 1,
+            "build_jaw": false,
+            "build_eyes": false,
+            "prefix_eye_left": "L",
+            "prefix_eye_right": "R",
+            "delete_head_jaw_bind_jnt": true,
+            "proxies": {
+                "cb2f045c7a964cddaa0dd26289a55dd4": {
+                    "name": "neck01",
+                    "parent": "43c7ae854175422b943e605ed23ddd89",
+                    "transform": {
+                        "position": [
+                            0,
+                            25.89,
+                            11.97
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1.5,
+                        "rotationOrder": 1,
+                        "prefix": "C"
+                    },
+                    "metadata": {
+                        "proxyPurpose": "neck01",
+                        "proxyDrivers": [
+                            "fk"
+                        ]
+                    }
+                },
+                "129cc9bd4ebd4118b9884b9c8a5da543": {
+                    "name": "neck02",
+                    "parent": "cb2f045c7a964cddaa0dd26289a55dd4",
+                    "transform": {
+                        "position": [
+                            0,
+                            28.5,
+                            13.96
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            0.3,
+                            0.3,
+                            0
+                        ],
+                        "rotationOrder": 1,
+                        "prefix": "C"
+                    },
+                    "metadata": {
+                        "proxyPurpose": "neck02",
+                        "lineParentUUID": "cb2f045c7a964cddaa0dd26289a55dd4",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk"
+                        ]
+                    }
+                },
+                "254a031ee81a409e83bb714b9370795f": {
+                    "name": "head",
+                    "parent": "129cc9bd4ebd4118b9884b9c8a5da543",
+                    "transform": {
+                        "position": [
+                            0,
+                            30.48,
+                            15.84
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1.5,
+                        "rotationOrder": 1,
+                        "prefix": "C"
+                    },
+                    "metadata": {
+                        "proxyPurpose": "head",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk"
+                        ],
+                        "lineParentUUID": "129cc9bd4ebd4118b9884b9c8a5da543"
+                    }
+                },
+                "ab70533f25bd40dbaaa882718bec1824": {
+                    "name": "headEnd",
+                    "parent": "254a031ee81a409e83bb714b9370795f",
+                    "transform": {
+                        "position": [
+                            0,
+                            44.38,
+                            19.15
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            0.3,
+                            0.3,
+                            0
+                        ],
+                        "rotationOrder": 1,
+                        "prefix": "C"
+                    },
+                    "metadata": {
+                        "proxyPurpose": "headEnd",
+                        "proxyDrivers": [
+                            "generic"
+                        ]
+                    }
+                }
+            }
+        },
+        {
+            "module": "ModuleGenericFK",
+            "name": "L Ear",
+            "uuid": "e3jjujcr6efg",
+            "active": true,
+            "prefix": "L",
+            "parent": "254a031ee81a409e83bb714b9370795f",
+            "orientation": {
+                "method": "automatic",
+                "aim_axis": [
+                    1,
+                    0,
+                    0
+                ],
+                "up_axis": [
+                    0,
+                    1,
+                    0
+                ],
+                "up_dir": [
+                    0,
+                    1,
+                    0
+                ],
+                "world_aligned": false
+            },
+            "expanded": true,
+            "ctrl_shape": "_circle_pos_y",
+            "include_scale": false,
+            "proxies": {
+                "2b1014134d3b4de5990c1917a78bb982": {
+                    "name": "ear",
+                    "parent": "254a031ee81a409e83bb714b9370795f",
+                    "transform": {
+                        "position": [
+                            8.35,
+                            42.15,
+                            20
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "offsetTransform": {
+                        "position": [
+                            8.35,
+                            42.15,
+                            20
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1.0
+                    }
+                }
+            }
+        },
+        {
+            "module": "ModuleGenericFK",
+            "name": "R Ear",
+            "uuid": "mw56fa32b8rc",
+            "active": true,
+            "prefix": "R",
+            "parent": "254a031ee81a409e83bb714b9370795f",
+            "orientation": {
+                "method": "automatic",
+                "aim_axis": [
+                    1,
+                    0,
+                    0
+                ],
+                "up_axis": [
+                    0,
+                    1,
+                    0
+                ],
+                "up_dir": [
+                    0,
+                    1,
+                    0
+                ],
+                "world_aligned": false
+            },
+            "expanded": true,
+            "ctrl_shape": "_circle_pos_y",
+            "include_scale": false,
+            "proxies": {
+                "e0c98ed7f57b4fe69165f3b492b0aba3": {
+                    "name": "ear",
+                    "parent": "254a031ee81a409e83bb714b9370795f",
+                    "transform": {
+                        "position": [
+                            -8.35,
+                            42.15,
+                            20
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "offsetTransform": {
+                        "position": [
+                            -8.35,
+                            42.15,
+                            20
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1.0
+                    }
+                }
+            }
+        },
+        {
+            "module": "ModuleQuadFrontLegLeft",
+            "name": "L Quad Front Leg",
+            "uuid": "edwaimphqqi1",
+            "active": true,
+            "prefix": "L",
+            "parent": "43c7ae854175422b943e605ed23ddd89",
+            "orientation": {
+                "method": "automatic",
+                "aim_axis": [
+                    1,
+                    0,
+                    0
+                ],
+                "up_axis": [
+                    0,
+                    0,
+                    -1
+                ],
+                "up_dir": [
+                    1,
+                    0,
+                    0
+                ],
+                "world_aligned": false
+            },
+            "code": {
+                "order": "post_build"
+            },
+            "expanded": true,
+            "setup_name": "frontLeg",
+            "create_twist_joints": false,
+            "upperleg_twist_joints": [],
+            "lowerleg_twist_joints": [],
+            "ik_world": true,
+            "proxies": {
+                "4ca7c1f0605447649ad33b9fb33f66c5": {
+                    "name": "frontScapula",
+                    "parent": "43c7ae854175422b943e605ed23ddd89",
+                    "transform": {
+                        "position": [
+                            6.83,
+                            23.61,
+                            11.12
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 1
+                    },
+                    "metadata": {
+                        "proxyPurpose": "frontScapula",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk"
+                        ]
+                    }
+                },
+                "96599c2cbda14e0d84df6ba3abf4cc36": {
+                    "name": "frontUpperLeg",
+                    "parent": "4ca7c1f0605447649ad33b9fb33f66c5",
+                    "transform": {
+                        "position": [
+                            6.36,
+                            16.67,
+                            13.71
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 1
+                    },
+                    "metadata": {
+                        "proxyPurpose": "frontUpperLeg",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk"
+                        ]
+                    }
+                },
+                "a480fd38efb64263aff77b558bbf12b6": {
+                    "name": "frontLowerLeg",
+                    "parent": "abb325a8727e4eff9b2f88dae1c3d41d",
+                    "transform": {
+                        "position": [
+                            6.36,
+                            11.43,
+                            9.73
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2.2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "96599c2cbda14e0d84df6ba3abf4cc36",
+                        "proxyPurpose": "frontLowerLeg",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "abb325a8727e4eff9b2f88dae1c3d41d": {
+                    "name": "frontPaw",
+                    "parent": "43c7ae854175422b943e605ed23ddd89",
+                    "transform": {
+                        "position": [
+                            6.45,
+                            3.25,
+                            12.04
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "a480fd38efb64263aff77b558bbf12b6",
+                        "proxyPurpose": "frontPaw",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik",
+                            "switch"
+                        ]
+                    }
+                },
+                "c1d3c82ade1344b1bac90dc87bea26f3": {
+                    "name": "frontToes",
+                    "parent": "abb325a8727e4eff9b2f88dae1c3d41d",
+                    "transform": {
+                        "position": [
+                            6.36,
+                            1.66,
+                            12.39
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 1
+                    },
+                    "metadata": {
+                        "lineParentUUID": "abb325a8727e4eff9b2f88dae1c3d41d",
+                        "proxyPurpose": "frontToes",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "7e5bff373dd94627a70cc16c1b6400ec": {
+                    "name": "frontBall",
+                    "parent": "c1d3c82ade1344b1bac90dc87bea26f3",
+                    "transform": {
+                        "position": [
+                            6.36,
+                            0.69,
+                            14.13
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "c1d3c82ade1344b1bac90dc87bea26f3",
+                        "proxyPurpose": "frontBall",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "7147f22f86f34490a8f8029bdf113b4d": {
+                    "name": "frontToesEnd",
+                    "parent": "7e5bff373dd94627a70cc16c1b6400ec",
+                    "transform": {
+                        "position": [
+                            6.36,
+                            0.69,
+                            16.38
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "7e5bff373dd94627a70cc16c1b6400ec",
+                        "proxyPurpose": "frontToesEnd",
+                        "proxyDrivers": [
+                            "generic",
+                            "ik"
+                        ]
+                    }
+                },
+                "353583204d8e40be88fcdb66ca250ad7": {
+                    "name": "heel",
+                    "parent": "c1d3c82ade1344b1bac90dc87bea26f3",
+                    "transform": {
+                        "position": [
+                            6.36,
+                            0,
+                            11.32
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            1,
+                            0,
+                            0
+                        ]
+                    },
+                    "metadata": {
+                        "lineParentUUID": "c1d3c82ade1344b1bac90dc87bea26f3",
+                        "proxyPurpose": "heel"
+                    }
+                },
+                "8ed917c6a99f426bbad32dc2e5d7aeb9": {
+                    "name": "bankLeft",
+                    "parent": "c1d3c82ade1344b1bac90dc87bea26f3",
+                    "transform": {
+                        "position": [
+                            8.14,
+                            0,
+                            13.94
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            1,
+                            0,
+                            0
+                        ]
+                    },
+                    "metadata": {
+                        "lineParentUUID": "c1d3c82ade1344b1bac90dc87bea26f3",
+                        "proxyPurpose": "bankLeft"
+                    }
+                },
+                "1dfb193345ef4d4da786db0a50cc439f": {
+                    "name": "bankRight",
+                    "parent": "c1d3c82ade1344b1bac90dc87bea26f3",
+                    "transform": {
+                        "position": [
+                            4.58,
+                            0,
+                            13.94
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            1,
+                            0,
+                            0
+                        ]
+                    },
+                    "metadata": {
+                        "lineParentUUID": "c1d3c82ade1344b1bac90dc87bea26f3",
+                        "proxyPurpose": "bankRight"
+                    }
+                }
+            }
+        },
+        {
+            "module": "ModuleQuadFrontLegRight",
+            "name": "R Quad Front Leg",
+            "uuid": "h71ea109vhsb",
+            "active": true,
+            "prefix": "R",
+            "parent": "43c7ae854175422b943e605ed23ddd89",
+            "orientation": {
+                "method": "automatic",
+                "aim_axis": [
+                    -1,
+                    0,
+                    0
+                ],
+                "up_axis": [
+                    0,
+                    0,
+                    -1
+                ],
+                "up_dir": [
+                    1,
+                    0,
+                    0
+                ],
+                "world_aligned": false
+            },
+            "code": {
+                "order": "post_build"
+            },
+            "expanded": true,
+            "setup_name": "frontLeg",
+            "create_twist_joints": false,
+            "upperleg_twist_joints": [],
+            "lowerleg_twist_joints": [],
+            "ik_world": true,
+            "proxies": {
+                "2ec23378192c4c6c8fa30b327e1f39d9": {
+                    "name": "frontScapula",
+                    "parent": "43c7ae854175422b943e605ed23ddd89",
+                    "transform": {
+                        "position": [
+                            -6.83,
+                            23.61,
+                            11.12
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 1
+                    },
+                    "metadata": {
+                        "proxyPurpose": "frontScapula",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk"
+                        ]
+                    }
+                },
+                "ebaff04149804ea88ce16761970e9028": {
+                    "name": "frontUpperLeg",
+                    "parent": "2ec23378192c4c6c8fa30b327e1f39d9",
+                    "transform": {
+                        "position": [
+                            -6.36,
+                            16.67,
+                            13.71
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 1
+                    },
+                    "metadata": {
+                        "proxyPurpose": "frontUpperLeg",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk"
+                        ]
+                    }
+                },
+                "0caf557f71fb4dfa85b04e84fd88f045": {
+                    "name": "frontLowerLeg",
+                    "parent": "45080e54da6e45bd8209a5aca70c09e9",
+                    "transform": {
+                        "position": [
+                            -6.36,
+                            11.43,
+                            9.73
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2.2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "ebaff04149804ea88ce16761970e9028",
+                        "proxyPurpose": "frontLowerLeg",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "45080e54da6e45bd8209a5aca70c09e9": {
+                    "name": "frontPaw",
+                    "parent": "43c7ae854175422b943e605ed23ddd89",
+                    "transform": {
+                        "position": [
+                            -6.45,
+                            3.25,
+                            12.04
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "0caf557f71fb4dfa85b04e84fd88f045",
+                        "proxyPurpose": "frontPaw",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik",
+                            "switch"
+                        ]
+                    }
+                },
+                "2d2567994e6c4fb58133d20a7b588204": {
+                    "name": "frontToes",
+                    "parent": "45080e54da6e45bd8209a5aca70c09e9",
+                    "transform": {
+                        "position": [
+                            -6.36,
+                            1.66,
+                            12.39
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 1
+                    },
+                    "metadata": {
+                        "lineParentUUID": "45080e54da6e45bd8209a5aca70c09e9",
+                        "proxyPurpose": "frontToes",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "1f5937916af04f05aecc4bc81cde4903": {
+                    "name": "frontBall",
+                    "parent": "2d2567994e6c4fb58133d20a7b588204",
+                    "transform": {
+                        "position": [
+                            -6.36,
+                            0.69,
+                            14.13
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "2d2567994e6c4fb58133d20a7b588204",
+                        "proxyPurpose": "frontBall",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "459d1423a1944f87ad42609593da3a9a": {
+                    "name": "frontToesEnd",
+                    "parent": "1f5937916af04f05aecc4bc81cde4903",
+                    "transform": {
+                        "position": [
+                            -6.36,
+                            0.69,
+                            16.38
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "1f5937916af04f05aecc4bc81cde4903",
+                        "proxyPurpose": "frontToesEnd",
+                        "proxyDrivers": [
+                            "generic",
+                            "ik"
+                        ]
+                    }
+                },
+                "d2d51173cc3944e980796813e383236c": {
+                    "name": "heel",
+                    "parent": "2d2567994e6c4fb58133d20a7b588204",
+                    "transform": {
+                        "position": [
+                            -6.36,
+                            0,
+                            11.32
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            1,
+                            0,
+                            0
+                        ]
+                    },
+                    "metadata": {
+                        "lineParentUUID": "2d2567994e6c4fb58133d20a7b588204",
+                        "proxyPurpose": "heel"
+                    }
+                },
+                "e17396a9657d4f5c8427e007994c6318": {
+                    "name": "bankLeft",
+                    "parent": "2d2567994e6c4fb58133d20a7b588204",
+                    "transform": {
+                        "position": [
+                            -4.58,
+                            0,
+                            13.94
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            1,
+                            0,
+                            0
+                        ]
+                    },
+                    "metadata": {
+                        "lineParentUUID": "2d2567994e6c4fb58133d20a7b588204",
+                        "proxyPurpose": "bankLeft"
+                    }
+                },
+                "7fd094411c554145a87612c93995223b": {
+                    "name": "bankRight",
+                    "parent": "2d2567994e6c4fb58133d20a7b588204",
+                    "transform": {
+                        "position": [
+                            -8.14,
+                            0,
+                            13.94
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            1,
+                            0,
+                            0
+                        ]
+                    },
+                    "metadata": {
+                        "lineParentUUID": "2d2567994e6c4fb58133d20a7b588204",
+                        "proxyPurpose": "bankRight"
+                    }
+                }
+            }
+        },
+        {
+            "module": "ModuleQuadRearLegLeft",
+            "name": "L Quad Rear Leg",
+            "uuid": "boykvwe1n337",
+            "active": true,
+            "prefix": "L",
+            "parent": "c3f06c8f07e94339999b03bebb922f6f",
+            "orientation": {
+                "method": "automatic",
+                "aim_axis": [
+                    1,
+                    0,
+                    0
+                ],
+                "up_axis": [
+                    0,
+                    0,
+                    -1
+                ],
+                "up_dir": [
+                    1,
+                    0,
+                    0
+                ],
+                "world_aligned": false
+            },
+            "code": {
+                "order": "post_build"
+            },
+            "expanded": true,
+            "setup_name": "rearLeg",
+            "create_twist_joints": false,
+            "upperleg_twist_joints": [],
+            "lowerleg_twist_joints": [],
+            "ik_world": true,
+            "proxies": {
+                "57c4e9dd281d4cb6b12f8659c195a8c8": {
+                    "name": "rearUpperLeg",
+                    "parent": "c3f06c8f07e94339999b03bebb922f6f",
+                    "transform": {
+                        "position": [
+                            5.88,
+                            24.03,
+                            -14.9
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 1
+                    },
+                    "metadata": {
+                        "proxyPurpose": "rearUpperLeg",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk"
+                        ]
+                    }
+                },
+                "d946b8161b144863a597e336752202ea": {
+                    "name": "rearLowerLeg",
+                    "parent": "1ff9cfd96c524c74b684814af799dd9e",
+                    "transform": {
+                        "position": [
+                            7.56,
+                            12.14,
+                            -10.85
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2.2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "57c4e9dd281d4cb6b12f8659c195a8c8",
+                        "proxyPurpose": "rearLowerLeg",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "1ff9cfd96c524c74b684814af799dd9e": {
+                    "name": "rearPaw",
+                    "parent": "c3f06c8f07e94339999b03bebb922f6f",
+                    "transform": {
+                        "position": [
+                            7.54,
+                            6.88,
+                            -19.11
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "d946b8161b144863a597e336752202ea",
+                        "proxyPurpose": "rearPaw",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik",
+                            "switch"
+                        ]
+                    }
+                },
+                "fe1bb80e44564e748c381989cafca538": {
+                    "name": "rearToes",
+                    "parent": "1ff9cfd96c524c74b684814af799dd9e",
+                    "transform": {
+                        "position": [
+                            7.54,
+                            1.09,
+                            -13.16
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 1
+                    },
+                    "metadata": {
+                        "lineParentUUID": "1ff9cfd96c524c74b684814af799dd9e",
+                        "proxyPurpose": "rearToes",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "250269487090445a9f45f29ef816acd7": {
+                    "name": "rearBall",
+                    "parent": "fe1bb80e44564e748c381989cafca538",
+                    "transform": {
+                        "position": [
+                            7.54,
+                            0.55,
+                            -11.09
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "fe1bb80e44564e748c381989cafca538",
+                        "proxyPurpose": "rearBall",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "85c50fb48c884e5fafa60b9756c26813": {
+                    "name": "rearToesEnd",
+                    "parent": "250269487090445a9f45f29ef816acd7",
+                    "transform": {
+                        "position": [
+                            7.54,
+                            0.56,
+                            -8.94
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "250269487090445a9f45f29ef816acd7",
+                        "proxyPurpose": "rearToesEnd",
+                        "proxyDrivers": [
+                            "generic",
+                            "ik"
+                        ]
+                    }
+                },
+                "5198408799374594b3494a5639fcf599": {
+                    "name": "rearHeel",
+                    "parent": "fe1bb80e44564e748c381989cafca538",
+                    "transform": {
+                        "position": [
+                            7.54,
+                            0,
+                            -14.75
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            1,
+                            0,
+                            0
+                        ]
+                    },
+                    "metadata": {
+                        "lineParentUUID": "fe1bb80e44564e748c381989cafca538",
+                        "proxyPurpose": "rearHeel"
+                    }
+                },
+                "615502ab5d974e4ea1d07fe66bc4bec4": {
+                    "name": "rearBankLeft",
+                    "parent": "fe1bb80e44564e748c381989cafca538",
+                    "transform": {
+                        "position": [
+                            9.24,
+                            0,
+                            -11.24
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            1,
+                            0,
+                            0
+                        ]
+                    },
+                    "metadata": {
+                        "lineParentUUID": "fe1bb80e44564e748c381989cafca538",
+                        "proxyPurpose": "rearBankLeft"
+                    }
+                },
+                "3259d8f3b1894268bdaf668df640636c": {
+                    "name": "rearBankRight",
+                    "parent": "fe1bb80e44564e748c381989cafca538",
+                    "transform": {
+                        "position": [
+                            5.84,
+                            0,
+                            -11.24
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            1,
+                            0,
+                            0
+                        ]
+                    },
+                    "metadata": {
+                        "lineParentUUID": "fe1bb80e44564e748c381989cafca538",
+                        "proxyPurpose": "rearBankRight"
+                    }
+                }
+            }
+        },
+        {
+            "module": "ModuleQuadRearLegRight",
+            "name": "R Quad Rear Leg",
+            "uuid": "yp858gznd6m6",
+            "active": true,
+            "prefix": "R",
+            "parent": "c3f06c8f07e94339999b03bebb922f6f",
+            "orientation": {
+                "method": "automatic",
+                "aim_axis": [
+                    -1,
+                    0,
+                    0
+                ],
+                "up_axis": [
+                    0,
+                    0,
+                    -1
+                ],
+                "up_dir": [
+                    1,
+                    0,
+                    0
+                ],
+                "world_aligned": false
+            },
+            "code": {
+                "order": "post_build"
+            },
+            "expanded": true,
+            "setup_name": "rearLeg",
+            "create_twist_joints": false,
+            "upperleg_twist_joints": [],
+            "lowerleg_twist_joints": [],
+            "ik_world": true,
+            "proxies": {
+                "95458fa2380f4481b6b2ebacbf8d316e": {
+                    "name": "rearUpperLeg",
+                    "parent": "c3f06c8f07e94339999b03bebb922f6f",
+                    "transform": {
+                        "position": [
+                            -5.88,
+                            24.03,
+                            -14.9
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 1
+                    },
+                    "metadata": {
+                        "proxyPurpose": "rearUpperLeg",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk"
+                        ]
+                    }
+                },
+                "5b3a7a5336f94f8ea295a9bdf2ee936d": {
+                    "name": "rearLowerLeg",
+                    "parent": "c10ffbe5169a4176887a47cc495fa79e",
+                    "transform": {
+                        "position": [
+                            -7.56,
+                            12.14,
+                            -10.85
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2.2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "95458fa2380f4481b6b2ebacbf8d316e",
+                        "proxyPurpose": "rearLowerLeg",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "c10ffbe5169a4176887a47cc495fa79e": {
+                    "name": "rearPaw",
+                    "parent": "c3f06c8f07e94339999b03bebb922f6f",
+                    "transform": {
+                        "position": [
+                            -7.54,
+                            6.88,
+                            -19.11
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "5b3a7a5336f94f8ea295a9bdf2ee936d",
+                        "proxyPurpose": "rearPaw",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik",
+                            "switch"
+                        ]
+                    }
+                },
+                "9860919fe770485bac332c2622a26f2a": {
+                    "name": "rearToes",
+                    "parent": "c10ffbe5169a4176887a47cc495fa79e",
+                    "transform": {
+                        "position": [
+                            -7.54,
+                            1.09,
+                            -13.16
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 1
+                    },
+                    "metadata": {
+                        "lineParentUUID": "c10ffbe5169a4176887a47cc495fa79e",
+                        "proxyPurpose": "rearToes",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "59dab8fda1c6414da04799030f3fb603": {
+                    "name": "rearBall",
+                    "parent": "9860919fe770485bac332c2622a26f2a",
+                    "transform": {
+                        "position": [
+                            -7.54,
+                            0.55,
+                            -11.09
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "9860919fe770485bac332c2622a26f2a",
+                        "proxyPurpose": "rearBall",
+                        "proxyDrivers": [
+                            "generic",
+                            "fk",
+                            "ik"
+                        ]
+                    }
+                },
+                "cf37c93d324241648a1370a0a5f097a2": {
+                    "name": "rearToesEnd",
+                    "parent": "59dab8fda1c6414da04799030f3fb603",
+                    "transform": {
+                        "position": [
+                            -7.54,
+                            0.56,
+                            -8.94
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 2,
+                        "rotationOrder": 0
+                    },
+                    "metadata": {
+                        "lineParentUUID": "59dab8fda1c6414da04799030f3fb603",
+                        "proxyPurpose": "rearToesEnd",
+                        "proxyDrivers": [
+                            "generic",
+                            "ik"
+                        ]
+                    }
+                },
+                "2c9db1aadbaf489fb9ded0ae6439c1be": {
+                    "name": "rearHeel",
+                    "parent": "9860919fe770485bac332c2622a26f2a",
+                    "transform": {
+                        "position": [
+                            -7.54,
+                            0,
+                            -14.75
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            1,
+                            0,
+                            0
+                        ]
+                    },
+                    "metadata": {
+                        "lineParentUUID": "9860919fe770485bac332c2622a26f2a",
+                        "proxyPurpose": "rearHeel"
+                    }
+                },
+                "250fca00ebfb451d93d8c4817b385f74": {
+                    "name": "rearBankLeft",
+                    "parent": "9860919fe770485bac332c2622a26f2a",
+                    "transform": {
+                        "position": [
+                            -5.84,
+                            0,
+                            -11.24
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            1,
+                            0,
+                            0
+                        ]
+                    },
+                    "metadata": {
+                        "lineParentUUID": "9860919fe770485bac332c2622a26f2a",
+                        "proxyPurpose": "rearBankLeft"
+                    }
+                },
+                "f35f52f4f49943ad92c473688c8fe0d3": {
+                    "name": "rearBankRight",
+                    "parent": "9860919fe770485bac332c2622a26f2a",
+                    "transform": {
+                        "position": [
+                            -9.24,
+                            0,
+                            -11.24
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1,
+                        "autoColor": false,
+                        "colorDefault": [
+                            1,
+                            0,
+                            0
+                        ]
+                    },
+                    "metadata": {
+                        "lineParentUUID": "9860919fe770485bac332c2622a26f2a",
+                        "proxyPurpose": "rearBankRight"
+                    }
+                }
+            }
+        },
+        {
+            "module": "ModuleGenericFK",
+            "name": "Tail",
+            "uuid": "pvl9sugtabnh",
+            "active": true,
+            "prefix": "C",
+            "parent": "c3f06c8f07e94339999b03bebb922f6f",
+            "orientation": {
+                "method": "automatic",
+                "aim_axis": [
+                    1,
+                    0,
+                    0
+                ],
+                "up_axis": [
+                    0,
+                    1,
+                    0
+                ],
+                "up_dir": [
+                    0,
+                    1,
+                    0
+                ],
+                "world_aligned": false
+            },
+            "expanded": true,
+            "ctrl_shape": "_circle_pos_x",
+            "include_scale": false,
+            "proxies": {
+                "510f1737fc694cce87943a9a6828f2a9": {
+                    "name": "tail01",
+                    "parent": "c3f06c8f07e94339999b03bebb922f6f",
+                    "transform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -21.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "offsetTransform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -21.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1.0
+                    }
+                },
+                "76db1bc1ec534efe9eb1bce776150129": {
+                    "name": "tail02",
+                    "parent": "510f1737fc694cce87943a9a6828f2a9",
+                    "transform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -26.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "offsetTransform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -26.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1.0
+                    }
+                },
+                "58e146f3d6504504aaf7d848bfaf7034": {
+                    "name": "tail03",
+                    "parent": "76db1bc1ec534efe9eb1bce776150129",
+                    "transform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -31.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "offsetTransform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -31.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1.0
+                    }
+                },
+                "18057c44be624a48a41eee0e1041e8b3": {
+                    "name": "tail04",
+                    "parent": "58e146f3d6504504aaf7d848bfaf7034",
+                    "transform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -36.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "offsetTransform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -36.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1.0
+                    }
+                },
+                "f48eb3c3f19740a2a07133a90a5f5aa2": {
+                    "name": "tail05",
+                    "parent": "18057c44be624a48a41eee0e1041e8b3",
+                    "transform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -41.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "offsetTransform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -41.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1.0
+                    }
+                },
+                "9bdc67724f714e46b0a147db6b493e76": {
+                    "name": "tail06",
+                    "parent": "f48eb3c3f19740a2a07133a90a5f5aa2",
+                    "transform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -46.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "offsetTransform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -46.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1.0
+                    }
+                },
+                "89850a1c54a64a7cb54952963deab1b5": {
+                    "name": "tail07",
+                    "parent": "9bdc67724f714e46b0a147db6b493e76",
+                    "transform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -51.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "offsetTransform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -51.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1.0
+                    }
+                },
+                "e466f5c5289f4d688fda43f977a7e0f5": {
+                    "name": "tail08",
+                    "parent": "89850a1c54a64a7cb54952963deab1b5",
+                    "transform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -56.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "offsetTransform": {
+                        "position": [
+                            0,
+                            29.96,
+                            -56.25
+                        ],
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    },
+                    "attributes": {
+                        "locatorScale": 1.0
+                    }
+                }
+            }
+        },
+        {
+            "module": "ModuleImportFile",
+            "name": "Import Mesh",
+            "uuid": "5cigs14cur7y",
+            "active": true,
+            "code": {
+                "order": "post_skeleton"
+            },
+            "expanded": true,
+            "file_path": "{project-dir}/geo/quadruped.ma",
+            "namespace": "",
+            "merge_namespaces_on_clash": false,
+            "reference": false,
+            "proxy_import": true,
+            "transforms_parent": "|rig|geometry",
+            "purge_namespaces": true,
+            "purge_keyframes": true,
+            "purge_display_layers": true,
+            "deactivate_drawing_overrides": true,
+            "proxies": {}
+        },
+        {
+            "module": "ModuleSkinWeights",
+            "name": "Skin Weights",
+            "uuid": "27brpa8489o1",
+            "active": true,
+            "code": {
+                "order": "pre_control_pose"
+            },
+            "expanded": true,
+            "influences_dir": "{project-dir}/influences",
+            "weights_dir": "{project-dir}/weights",
+            "remove_unused_influences": false,
+            "clear_target_dir": false,
+            "proxies": {}
+        },
+        {
+            "module": "ModuleShapesSnapshot",
+            "name": "Shapes Snapshot",
+            "uuid": "j79l18o9sx2q",
+            "active": true,
+            "code": {
+                "order": "post_build"
+            },
+            "expanded": true,
+            "shapes_dir": "{project-dir}/shapes",
+            "proxies": {}
+        },
+        {
+            "module": "ModulePickerData",
+            "name": "Picker Data",
+            "uuid": "3c03dadd9da8",
+            "active": true,
+            "code": {
+                "order": "post_build"
+            },
+            "expanded": false,
+            "pickers": [
+                "{package-tools-dir}/control_picker/templates/Quadruped Body.picker"
+            ],
+            "storage_mode": "embedded",
+            "proxies": {}
+        },
+        {
+            "module": "ModuleCameraSetup",
+            "name": "Camera Setup",
+            "uuid": "8f3490764f1e",
+            "active": true,
+            "code": {
+                "order": "post_build"
+            },
+            "expanded": false,
+            "camera_name": "persp",
+            "view_through_camera": true,
+            "default_material": false,
+            "x_ray": false,
+            "wireframe_on_shaded": false,
+            "use_camera_data": true,
+            "camera_data": {
+                "transform": {
+                    "translate": [
+                        112.71628,
+                        82.30851,
+                        108.84885
+                    ],
+                    "rotate": [
+                        -22,
+                        46,
+                        0
+                    ],
+                    "scale": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "visibility": false,
+                    "rotateOrder": 0
+                },
+                "shape": {
+                    "focalLength": 35,
+                    "horizontalFilmAperture": 1.4173200000000001,
+                    "verticalFilmAperture": 0.94488,
+                    "lensSqueezeRatio": 1.0,
+                    "cameraScale": 1.0,
+                    "orthographic": false,
+                    "orthographicWidth": 10.0,
+                    "nearClipPlane": 1.0,
+                    "farClipPlane": 10000.0,
+                    "displayCameraNearClip": false,
+                    "displayCameraFarClip": false,
+                    "displayCameraFrustum": false,
+                    "filmFitOffset": 0.0,
+                    "horizontalFilmOffset": 0.0,
+                    "verticalFilmOffset": 0.0,
+                    "shakeEnabled": false,
+                    "horizontalShake": 0.0,
+                    "verticalShake": 0.0,
+                    "shakeOverscanEnabled": false,
+                    "shakeOverscan": 1.0,
+                    "preScale": 1.0,
+                    "filmTranslateH": 0.0,
+                    "filmTranslateV": 0.0,
+                    "horizontalRollPivot": 0.0,
+                    "verticalRollPivot": 0.0,
+                    "filmRollValue": 0.0,
+                    "filmRollOrder": 0,
+                    "postScale": 1.0,
+                    "depthOfField": false,
+                    "fStop": 5.6,
+                    "focusRegionScale": 1.0,
+                    "renderable": true,
+                    "image": true,
+                    "depth": false,
+                    "mask": true,
+                    "depthType": 1,
+                    "transparencyBasedDepth": true,
+                    "threshold": 0.9,
+                    "shutterAngle": 144.0,
+                    "displayFilmGate": false,
+                    "displayResolution": false,
+                    "displayGateMask": true,
+                    "displayFieldChart": false,
+                    "displaySafeAction": false,
+                    "displaySafeTitle": false,
+                    "displayFilmPivot": false,
+                    "displayFilmOrigin": false,
+                    "overscan": 1.0,
+                    "panZoomEnabled": false,
+                    "horizontalPan": 0.0,
+                    "verticalPan": 0.0,
+                    "zoom": 1.0,
+                    "renderPanZoom": false,
+                    "journalCommand": false,
+                    "centerOfInterest": 169,
+                    "tumblePivotX": 0,
+                    "tumblePivotY": 19,
+                    "tumblePivotZ": 0,
+                    "usePivotAsLocalSpace": false
+                }
+            },
+            "proxies": {}
+        },
+        {
+            "module": "ModuleGroup",
+            "name": "Export Modules",
+            "uuid": "6ac3084bd11d",
+            "active": false,
+            "expanded": true,
+            "proxies": {
+                "b796926ffdf244698188b10b372bbf58": {
+                    "name": "Group",
+                    "parent": null,
+                    "attributes": {
+                        "locatorScale": 1
+                    }
+                }
+            }
+        },
+        {
+            "module": "ModuleExportSkeletalMesh",
+            "name": "Export SKM",
+            "uuid": "935ce4a9fbc1",
+            "active": false,
+            "parent": "b796926ffdf244698188b10b372bbf58",
+            "code": {
+                "order": "post_build"
+            },
+            "expanded": false,
+            "export_dir": "{project-dir}/exports",
+            "export_filename": "SKM_{project-name}",
+            "export_pose": "apose",
+            "root_lookup_method": 0,
+            "mesh_filter_include": "*",
+            "mesh_filter_exclude": "",
+            "mesh_filter_short_names": false,
+            "proxies": {}
+        },
+        {
+            "module": "ModuleSaveScene",
+            "name": "Save Scene",
+            "uuid": "c5cae1961bdb",
+            "active": false,
+            "parent": "b796926ffdf244698188b10b372bbf58",
+            "code": {
+                "order": "post_build"
+            },
+            "expanded": false,
+            "file_path": "{project-dir}/{project-name}_rig.ma",
+            "file_extension": ".ma",
+            "proxies": {}
+        }
+    ],
+    "preferences": {
+        "build_control_rig": true,
+        "delete_proxy_after_build": true,
+        "apply_control_rig_pose": false,
+        "control_rig_pose_mode": "disabled",
+        "hide_skeleton": true,
+        "view_fit_skeleton": true,
+        "export_anim_blendshapes": false,
+        "control_rig_pose_name": "tpose",
+        "project_dir": "",
+        "alias": null
+    }
+}

@@ -21,6 +21,7 @@ def parse_args():
     """
     parser = argparse.ArgumentParser(description="Batch Processor Standalone Launcher")
     parser.add_argument("--project-file", required=True, help="Saved .batch project to open.")
+    parser.add_argument("--recover-snapshot", action="store_true", help="Recover the launch snapshot in memory.")
     return parser.parse_args()
 
 
@@ -30,7 +31,7 @@ def main():
     args = parse_args()
     from gt.tools import batch_processor
 
-    batch_processor.launch_tool(project_path=args.project_file)
+    batch_processor.launch_tool(project_path=args.project_file, recover_snapshot=args.recover_snapshot)
 
 
 if __name__ == "__main__":

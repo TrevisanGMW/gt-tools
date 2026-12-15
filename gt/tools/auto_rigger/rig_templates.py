@@ -15,6 +15,7 @@ import gt.core.prefs as core_prefs
 import gt.core.uuid as core_uuid
 import gt.core.io as core_io
 import logging
+import json
 import shutil
 import types
 import copy
@@ -363,18 +364,21 @@ class RigTemplates:
                     _project = tools_rig_frm.RigProject()
                     data = core_io.read_json_dict(dir_path)
                     _project.read_data_from_dict(data)
-                    _project.set_project_dir_path("")  # No project path (template)
+                    _project.set_project_dir_path("")
                     _project.set_uuid(core_uuid.generate_uuid(short=True, short_length=6))  # Randomize UUID
-                    try:
-                        resource_path = get_template_resource_path(
-                            os.path.splitext(os.path.basename(dir_path))[0], template_resources_dir
-                        )
-                        if resource_path:
-                            project_path = open_resource_copy_dialog(resource_path)
-                            if project_path and os.path.isdir(project_path):
-                                _project.set_project_dir_path(project_path)  # Project was set as expected.
-                    except Exception as e:
-                        logging.warning(f"Fail to detect potential template resources. Issue: {e}")
+                    resource_path = get_template_resource_path(
+                        os.path.splitext(os.path.basename(dir_path))[0], template_resources_dir
+                    )
+                    if resource_path:
+                        target_dir = open_resource_copy_dialog(resource_path)
+                        if target_dir == "":
+                            return None
+                        if target_dir:
+                            try:
+                                save_template_project(_project, dir_path, resource_path, target_dir)
+                            except OSError as error:
+                                logging.warning(f"Unable to create template project. {error}")
+                                return None
                     return _project
 
                 template_store[variable_name] = file_loader
@@ -402,28 +406,56 @@ def get_template_resource_path(template_name, template_resources_dir=None):
             return os.path.join(template_resources_dir, resource_dir)
 
 
+def save_template_project(project, template_path, resource_path, target_dir):
+    """Saves a new project beside its template resources without overwriting existing files.
+
+    Args:
+        project (RigProject): Newly instantiated template with its own UUID.
+        template_path (str): Template file providing the project filename.
+        resource_path (str): Source folder for the template resources.
+        target_dir (str): Existing folder selected for the new project.
+
+    Raises:
+        OSError: If the destination is unsafe or a file cannot be copied or saved.
+    """
+    if not resource_path or not target_dir or not os.path.isdir(resource_path) or not os.path.isdir(target_dir):
+        raise NotADirectoryError("Select an existing project folder.")
+    source = os.path.realpath(resource_path)
+    target = os.path.abspath(target_dir)
+    source_prefix = os.path.normcase(os.path.join(source, ""))
+    if os.path.samefile(source, target) or os.path.normcase(os.path.realpath(target)).startswith(source_prefix):
+        raise OSError("Choose a project folder outside the template resources.")
+    project_path = os.path.join(target, os.path.basename(template_path))
+    if os.path.lexists(project_path):
+        raise FileExistsError(f"Project already exists. Choose another folder. {project_path}")
+    payload = json.dumps(project.get_project_as_dict(), indent=4, ensure_ascii=False)
+    core_io.copy_directory(source_path=source, target_path=target, overwrite=False)
+    with open(project_path, "x", encoding="utf-8") as project_file:
+        project_file.write(payload)
+    project.project_file_path = project_path
+    sys.stdout.write(f'Created rig project "{project_path}".\n')
+
+
 def open_resource_copy_dialog(resource_path):
     """
-    Presents the user with a dialog asking to copy or ignore extra resources.
-    If a project path is set, resources are then copied to the provided path.
+    Asks where to save the new project and copy its resources.
     Args:
         resource_path (str): The source path (where extra files come from)
     Returns:
-        str: A path to the set project or None if the operation was canceled.
+        str or None: Destination folder, empty string on cancel, or None to ignore resources.
     """
     # Show Save Dialog
     import gt.ui.qt_import as ui_qt
 
     message_box = ui_qt.QtWidgets.QMessageBox()
-    message_box.setWindowTitle("Template Resources Detected!")
+    message_box.setWindowTitle("Create Rig Project")
     message_box.setText(
-        "The selected template has extra resource files. \n"
-        "Would you like to set a project path and copy these files into it?"
+        "Save a new .rig file and copy the template resources into the selected folder?\n"
+        "Existing resources will be kept. Choose a different folder if the project already exists."
     )
-
-    # Add custom buttons for Save, Don't Save, and Cancel
     save_button = message_box.addButton("Set Project Path", ui_qt.QtWidgets.QMessageBox.AcceptRole)
-    message_box.addButton("Ignore Resources", ui_qt.QtWidgets.QMessageBox.DestructiveRole)
+    ignore_button = message_box.addButton("Ignore Resources", ui_qt.QtWidgets.QMessageBox.DestructiveRole)
+    message_box.addButton("Cancel", ui_qt.QtWidgets.QMessageBox.RejectRole)
 
     # Execute the message box and get the user response
     message_box.exec_()
@@ -437,11 +469,10 @@ def open_resource_copy_dialog(resource_path):
             ok_caption="Set Project Path",
             cancel_caption="Cancel",
         )
-        if _target_path and os.path.isdir(_target_path):
-            core_io.copy_directory(source_path=resource_path, target_path=_target_path, verbose=True)
-            return _target_path
-        else:
-            sys.stdout.write(f"No project path selected. Resources ignored.")
+        return _target_path or ""
+    if message_box.clickedButton() == ignore_button:
+        return None
+    return ""
 
 
 if __name__ == "__main__":
