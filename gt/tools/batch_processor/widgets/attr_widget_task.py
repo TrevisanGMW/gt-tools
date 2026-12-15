@@ -1301,6 +1301,10 @@ def get_task_widget_class(task):
         )
 
         return AttrWidgetAnnotationSnapshotTask
+    if task.task_type == constants.TaskType.ANIM_LAYER_SNAPSHOT:
+        from gt.tools.batch_processor.widgets.attr_widget_anim_layer import AttrWidgetAnimLayerSnapshotTask
+
+        return AttrWidgetAnimLayerSnapshotTask
     if task.task_type == constants.TaskType.MAP_HIERARCHY:
         from gt.tools.batch_processor.widgets.attr_widget_map_hierarchy import AttrWidgetMapHierarchyTask
 

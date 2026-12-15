@@ -577,6 +577,7 @@ class Icon:
     batch_task_clip_split = get_icon_path(r"batch_task_clip_split.svg")
     batch_task_clip_snapshot = get_icon_path(r"batch_task_clip_snapshot.svg")
     batch_task_annotation_snapshot = get_icon_path(r"batch_task_annotation_snapshot.svg")
+    batch_task_anim_layer_snapshot = get_icon_path(r"batch_task_anim_layer_snapshot.svg")
     batch_task_validate_integrity = get_icon_path(r"batch_task_validate_integrity.svg")
     batch_task_validate_parity = get_icon_path(r"batch_task_validate_parity.svg")
     batch_task_validate_python = get_icon_path(r"batch_task_validate_python.svg")

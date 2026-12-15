@@ -68,6 +68,7 @@ class TaskType:
     CLIP_SPLIT = "clip_split"
     CLIP_SNAPSHOT = "clip_snapshot"
     ANNOTATION_SNAPSHOT = "annotation_snapshot"
+    ANIM_LAYER_SNAPSHOT = "anim_layer_snapshot"
     MAP_HIERARCHY = "map_hierarchy"
     SCENE_REPORT = "scene_report"
     DELETE_PROJECT_FILES = "delete_project_files"

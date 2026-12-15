@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" version="1.1">
+  <title>Anim Layer Snapshot</title>
+  <style>
+    .node { fill: #bdbdbd; stroke: #1d1d1d; stroke-width: .55; stroke-linejoin: round; }
+    .accent { fill: #df8388; stroke: #1d1d1d; stroke-width: .55; stroke-linejoin: round; }
+    .detail { fill: none; stroke: #1d1d1d; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+<path class="node" d="M12 14.6L22.6 18.2L12 22.4L1.4 18.2Z"/>
+<path class="node" d="M12 9.4L22.6 13L12 17.2L1.4 13Z"/>
+<path class="accent" d="M12 1.6L22.6 6.8L12 12L1.4 6.8Z"/>
+<path class="detail" d="M6.2 7.4C8 5.2 9.6 5.2 11.2 6.8C12.8 8.4 14.4 8.4 16.6 5.6"/>
+</svg>

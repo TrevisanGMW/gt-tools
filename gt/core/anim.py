@@ -10,6 +10,8 @@ import gt.core.feedback as core_fback
 import gt.core.io as core_io
 import gt.core.namespace as core_namespace
 import maya.cmds as cmds
+import contextlib
+import fnmatch
 import tempfile
 import logging
 import json
@@ -104,6 +106,22 @@ class AnimationConstants:
         SELECTION = "selection"
         NAME = "name"
         NAMESPACE = "namespace"
+
+    class AnimLayer:
+        """Constants describing portable animation-layer data."""
+
+        SCHEMA_VERSION = 1
+        CREATION_ATTRIBUTES = ("rotationAccumulationMode", "scaleAccumulationMode")
+        STATE_ATTRIBUTES = ("passthrough", "solo", "mute")
+        LOCK_ATTRIBUTE = "lock"
+        DEFAULT_SAMPLE_COUNT = 24
+
+    class ExistingLayerPolicy:
+        """Constants that define how restoring handles a layer that already exists."""
+
+        REPLACE = "replace"
+        SKIP = "skip"
+        ERROR = "error"
 
 
 class KeyframeScope:
@@ -2229,6 +2247,711 @@ def _add_keys_open_maya(curve, curve_type, frames, values, tangent_type):
     selection_list.add(curve)
     curve_function = open_maya_anim.MFnAnimCurve(selection_list.getDependNode(0))
     curve_function.addKeys(times, values, tangent, tangent)
+
+
+# ---------------------------------------------------------------------------
+# Animation Layers
+# ---------------------------------------------------------------------------
+def match_name_patterns(name, patterns):
+    """Checks whether a name matches any case-insensitive wildcard pattern.
+
+    Args:
+        name (str): Name to test.
+        patterns (str or list): Comma-separated string or list of wildcard
+            patterns such as ``fix_*``. Empty patterns match every name.
+
+    Returns:
+        bool: True when the name matches a pattern or no pattern is provided.
+    """
+    if isinstance(patterns, str):
+        patterns = patterns.split(",")
+    clean_patterns = [str(pattern).strip().lower() for pattern in patterns or [] if str(pattern).strip()]
+    if not clean_patterns:
+        return True
+    lower_name = str(name or "").lower()
+    return any(fnmatch.fnmatchcase(lower_name, pattern) for pattern in clean_patterns)
+
+
+def build_sample_times(start_frame, end_frame, sample_count=AnimationConstants.AnimLayer.DEFAULT_SAMPLE_COUNT):
+    """Builds evenly spaced sample times across an inclusive frame range.
+
+    Args:
+        start_frame (float): First frame.
+        end_frame (float): Last frame.
+        sample_count (int, optional): Number of samples to build.
+
+    Returns:
+        list: Sample times rounded to four decimals.
+    """
+    start_frame = float(start_frame)
+    end_frame = float(end_frame)
+    sample_count = max(1, int(sample_count or 1))
+    if end_frame <= start_frame or sample_count == 1:
+        return [round(start_frame, 4)]
+    step = (end_frame - start_frame) / float(sample_count - 1)
+    return [round(start_frame + step * sample_index, 4) for sample_index in range(sample_count)]
+
+
+def compare_animation_samples(stored_values, current_values, tolerance=0.01):
+    """Compares two sets of sampled plug values.
+
+    Args:
+        stored_values (dict): Plug keys mapped to previously sampled value lists.
+        current_values (dict): Plug keys mapped to newly sampled value lists.
+        tolerance (float, optional): Largest absolute difference treated as unchanged.
+
+    Returns:
+        dict: ``max_deviation`` (float), ``changed_plugs`` (list), and ``missing_plugs`` (list).
+    """
+    changed_plugs = []
+    missing_plugs = []
+    max_deviation = 0.0
+    for plug, stored_samples in (stored_values or {}).items():
+        current_samples = (current_values or {}).get(plug)
+        if current_samples is None or len(current_samples) != len(stored_samples or []):
+            missing_plugs.append(plug)
+            continue
+        deviation = max(
+            [abs(float(stored) - float(current)) for stored, current in zip(stored_samples, current_samples)] or [0.0]
+        )
+        max_deviation = max(max_deviation, deviation)
+        if deviation > float(tolerance):
+            changed_plugs.append(plug)
+    return {
+        "max_deviation": max_deviation,
+        "changed_plugs": sorted(changed_plugs),
+        "missing_plugs": sorted(missing_plugs),
+    }
+
+
+def get_scene_units():
+    """Gets the current scene linear, angular, and time units.
+
+    Returns:
+        dict: ``linear``, ``angle``, and ``time`` unit names.
+    """
+    return {
+        "linear": cmds.currentUnit(query=True, linear=True),
+        "angle": cmds.currentUnit(query=True, angle=True),
+        "time": cmds.currentUnit(query=True, time=True),
+    }
+
+
+@contextlib.contextmanager
+def temporary_value_units(units=None):
+    """Temporarily switches linear and angular units so stored values keep their meaning.
+
+    Time units are never changed because that would move existing keys.
+
+    Args:
+        units (dict, optional): Units returned by get_scene_units. Does nothing when omitted.
+
+    Yields:
+        dict: Units that were active before the change.
+    """
+    previous_units = get_scene_units()
+    units = units or {}
+    try:
+        if units.get("linear") and units.get("linear") != previous_units.get("linear"):
+            cmds.currentUnit(linear=units.get("linear"))
+        if units.get("angle") and units.get("angle") != previous_units.get("angle"):
+            cmds.currentUnit(angle=units.get("angle"))
+        yield previous_units
+    finally:
+        cmds.currentUnit(linear=previous_units.get("linear"), angle=previous_units.get("angle"))
+
+
+def get_anim_layer_root():
+    """Gets the root animation layer (usually ``BaseAnimation``).
+
+    Returns:
+        str or None: Root layer name, or None when the scene has no animation layers.
+    """
+    return cmds.animLayer(query=True, root=True) or None
+
+
+def get_anim_layers(include_root=False):
+    """Gets animation layers in stacking order (parents before children, bottom to top).
+
+    Args:
+        include_root (bool, optional): Whether to include the root layer.
+
+    Returns:
+        list: Animation layer names.
+    """
+    root_layer = get_anim_layer_root()
+    if not root_layer:
+        return []
+    ordered_layers = [root_layer] if include_root else []
+    pending_layers = list(reversed(cmds.animLayer(root_layer, query=True, children=True) or []))
+    while pending_layers:
+        layer = pending_layers.pop()
+        ordered_layers.append(layer)
+        pending_layers.extend(reversed(cmds.animLayer(layer, query=True, children=True) or []))
+    return ordered_layers
+
+
+def get_anim_layer_curve(layer, plug):
+    """Gets the animation curve a layer uses for one plug.
+
+    Args:
+        layer (str): Animation layer name.
+        plug (str): Plug in ``node.attribute`` form.
+
+    Returns:
+        str or None: Animation curve name, or None when the layer has no curve for the plug.
+    """
+    try:
+        curves = cmds.animLayer(layer, query=True, findCurveForPlug=plug) or []
+    except RuntimeError:
+        curves = []
+    return curves[0] if curves else None
+
+
+def _get_input_anim_curve(plug):
+    """Gets an animation curve directly driving a plug.
+
+    Args:
+        plug (str): Plug in ``node.attribute`` form.
+
+    Returns:
+        str or None: Animation curve name, or None when the plug has no direct curve input.
+    """
+    for source_node in cmds.listConnections(plug, source=True, destination=False) or []:
+        if cmds.nodeType(source_node).startswith("animCurve"):
+            return source_node
+    return None
+
+
+def extract_anim_curve_data(curve):
+    """Extracts every key, tangent, and infinity setting from an animation curve.
+
+    Values are expressed in the current scene units.
+
+    Args:
+        curve (str): Animation curve node.
+
+    Returns:
+        dict: JSON-compatible curve data.
+    """
+    key_times = cmds.keyframe(curve, query=True, timeChange=True) or []
+    key_values = cmds.keyframe(curve, query=True, valueChange=True) or []
+    breakdown_times = set(float(key_time) for key_time in cmds.keyframe(curve, query=True, breakdown=True) or [])
+    tangent_lists = {}
+    for key_name, query_flag in [
+        ("in_tangent", "inTangentType"),
+        ("out_tangent", "outTangentType"),
+        ("in_angle", "inAngle"),
+        ("out_angle", "outAngle"),
+        ("in_weight", "inWeight"),
+        ("out_weight", "outWeight"),
+        ("lock", "lock"),
+        ("weight_lock", "weightLock"),
+    ]:
+        tangent_lists[key_name] = _get_key_tangent_values(curve, None, query_flag)
+    weighted_values = _get_key_tangent_values(curve, None, "weightedTangents")
+    keys = []
+    for key_index, key_time in enumerate(key_times):
+        if key_index >= len(key_values):
+            break
+        key_data = {
+            "time": float(key_time),
+            "value": float(key_values[key_index]),
+            "breakdown": float(key_time) in breakdown_times,
+        }
+        for key_name, tangent_values in tangent_lists.items():
+            if key_index < len(tangent_values):
+                key_data[key_name] = tangent_values[key_index]
+        keys.append(key_data)
+    return {
+        "curve_type": cmds.nodeType(curve),
+        "weighted": bool(weighted_values[0]) if weighted_values else False,
+        "pre_infinity": cmds.getAttr(f"{curve}.preInfinity"),
+        "post_infinity": cmds.getAttr(f"{curve}.postInfinity"),
+        "keys": keys,
+    }
+
+
+def apply_anim_curve_data(curve, curve_data, time_offset=0.0):
+    """Writes stored keys, tangents, and infinity settings onto an existing animation curve.
+
+    Keys already on the curve that are not part of the stored data are removed.
+    Angles and weights are written first, then tangent types, so non-fixed tangent
+    types recompute exactly as they did when the data was extracted.
+
+    Args:
+        curve (str): Destination animation curve node.
+        curve_data (dict): Data returned by extract_anim_curve_data.
+        time_offset (float, optional): Frames added to every stored key time.
+
+    Returns:
+        int: Number of keys written.
+    """
+    keys = sorted(curve_data.get("keys") or [], key=lambda key_data: float(key_data.get("time", 0.0)))
+    target_times = [float(key_data.get("time", 0.0)) + float(time_offset) for key_data in keys]
+    for key_data, key_time in zip(keys, target_times):
+        cmds.setKeyframe(curve, time=key_time, value=float(key_data.get("value", 0.0)))
+    for existing_time in cmds.keyframe(curve, query=True, timeChange=True) or []:
+        if not any(abs(float(existing_time) - target_time) < 1e-6 for target_time in target_times):
+            cmds.cutKey(curve, time=(existing_time, existing_time), clear=True)
+    is_weighted = bool(curve_data.get("weighted"))
+    cmds.keyTangent(curve, edit=True, weightedTangents=is_weighted)
+    for key_index, key_data in enumerate(keys):
+        index_range = (key_index, key_index)
+        unlock_kwargs = {"lock": False}
+        if is_weighted:
+            unlock_kwargs["weightLock"] = False
+        cmds.keyTangent(curve, edit=True, index=index_range, **unlock_kwargs)
+        angle_kwargs = {}
+        for key_name, edit_flag in [("in_angle", "inAngle"), ("out_angle", "outAngle")]:
+            if key_name in key_data:
+                angle_kwargs[edit_flag] = float(key_data[key_name])
+        if is_weighted:
+            for key_name, edit_flag in [("in_weight", "inWeight"), ("out_weight", "outWeight")]:
+                if key_name in key_data:
+                    angle_kwargs[edit_flag] = float(key_data[key_name])
+        if angle_kwargs:
+            cmds.keyTangent(curve, edit=True, index=index_range, **angle_kwargs)
+        type_kwargs = {}
+        if key_data.get("in_tangent"):
+            type_kwargs["inTangentType"] = key_data["in_tangent"]
+        if key_data.get("out_tangent"):
+            type_kwargs["outTangentType"] = key_data["out_tangent"]
+        if type_kwargs:
+            cmds.keyTangent(curve, edit=True, index=index_range, **type_kwargs)
+        lock_kwargs = {"lock": bool(key_data.get("lock", True))}
+        if is_weighted:
+            lock_kwargs["weightLock"] = bool(key_data.get("weight_lock", False))
+        cmds.keyTangent(curve, edit=True, index=index_range, **lock_kwargs)
+        if key_data.get("breakdown"):
+            cmds.keyframe(curve, edit=True, index=index_range, breakdown=True)
+    for infinity_key, attribute_name in [("pre_infinity", "preInfinity"), ("post_infinity", "postInfinity")]:
+        if curve_data.get(infinity_key) is not None:
+            cmds.setAttr(f"{curve}.{attribute_name}", int(curve_data.get(infinity_key)))
+    return len(keys)
+
+
+def extract_anim_layer(layer):
+    """Extracts one animation layer, its settings, members, and curves.
+
+    Args:
+        layer (str): Animation layer name.
+
+    Returns:
+        dict: JSON-compatible layer data.
+    """
+    root_layer = get_anim_layer_root()
+    parent_layer = cmds.animLayer(layer, query=True, parent=True) or ""
+    if parent_layer == root_layer:
+        parent_layer = ""
+    properties = {}
+    property_attributes = (
+        AnimationConstants.AnimLayer.CREATION_ATTRIBUTES
+        + AnimationConstants.AnimLayer.STATE_ATTRIBUTES
+        + ("override", "weight", AnimationConstants.AnimLayer.LOCK_ATTRIBUTE)
+    )
+    for attribute_name in property_attributes:
+        if cmds.attributeQuery(attribute_name, node=layer, exists=True):
+            properties[attribute_name] = cmds.getAttr(f"{layer}.{attribute_name}")
+    weight_curve = _get_input_anim_curve(f"{layer}.weight")
+    plugs = []
+    for plug in cmds.animLayer(layer, query=True, attribute=True) or []:
+        node_name, attribute_name = plug.split(".", 1)
+        long_names = cmds.ls(node_name, long=True) or [node_name]
+        curve = get_anim_layer_curve(layer, plug)
+        plugs.append(
+            {
+                "node": node_name,
+                "namespace_free_node": core_namespace.get_namespace_free_path(long_names[0]),
+                "attribute": attribute_name,
+                "curve": extract_anim_curve_data(curve) if curve else None,
+            }
+        )
+    return {
+        "name": layer,
+        "parent": parent_layer,
+        "properties": properties,
+        "weight_curve": extract_anim_curve_data(weight_curve) if weight_curve else None,
+        "plugs": plugs,
+    }
+
+
+def extract_anim_layers(name_patterns=None):
+    """Extracts every non-root animation layer whose name matches the given patterns.
+
+    Args:
+        name_patterns (str or list, optional): Wildcard patterns such as ``fix_*``.
+            Every non-root layer is extracted when omitted.
+
+    Returns:
+        list: Layer data dictionaries in stacking order.
+    """
+    return [
+        extract_anim_layer(layer)
+        for layer in get_anim_layers(include_root=False)
+        if match_name_patterns(layer, name_patterns)
+    ]
+
+
+def get_anim_layer_data_plug(plug_data):
+    """Builds the stored plug key used by layer data and base samples.
+
+    Args:
+        plug_data (dict): One plug entry from extract_anim_layer.
+
+    Returns:
+        str: Plug key in ``node.attribute`` form.
+    """
+    return f"{plug_data.get('node')}.{plug_data.get('attribute')}"
+
+
+def resolve_anim_layer_node(node_name, namespace_free_node=""):
+    """Resolves a stored layer member node to a unique node in the current scene.
+
+    Args:
+        node_name (str): Node name stored at extraction time.
+        namespace_free_node (str, optional): Namespace-free long path stored at extraction time.
+
+    Returns:
+        str or None: Long node name, or None when no unique match exists.
+    """
+    exact_matches = cmds.ls(node_name, long=True) or [] if node_name else []
+    if len(exact_matches) == 1:
+        return exact_matches[0]
+    leaf_name = str(namespace_free_node or node_name or "").split("|")[-1]
+    if not leaf_name:
+        return None
+    candidates = cmds.ls(leaf_name, long=True, recursive=True) or []
+    if namespace_free_node:
+        path_matches = [
+            candidate
+            for candidate in candidates
+            if core_namespace.get_namespace_free_path(candidate) == namespace_free_node
+        ]
+        if len(path_matches) == 1:
+            return path_matches[0]
+    if len(candidates) == 1:
+        return candidates[0]
+    return None
+
+
+def resolve_anim_layer_plug(plug_data):
+    """Resolves one stored layer plug to an existing plug in the current scene.
+
+    Args:
+        plug_data (dict): One plug entry from extract_anim_layer.
+
+    Returns:
+        str or None: Scene plug in ``node.attribute`` form, or None when it cannot be resolved.
+    """
+    node = resolve_anim_layer_node(plug_data.get("node"), plug_data.get("namespace_free_node"))
+    attribute_name = plug_data.get("attribute") or ""
+    if not node or not attribute_name:
+        return None
+    plug = f"{node}.{attribute_name}"
+    try:
+        cmds.getAttr(plug, silent=True)
+    except (RuntimeError, ValueError):
+        return None
+    return plug
+
+
+def sample_base_animation(plugs, sample_times):
+    """Samples the base animation (below every layer) of plugs at specific times.
+
+    Base curves are evaluated directly, so muted or active layers never affect the result.
+    Plugs driven by a layer without a base curve are skipped.
+
+    Args:
+        plugs (dict): Sample keys mapped to scene plugs in ``node.attribute`` form.
+        sample_times (list): Times to evaluate.
+
+    Returns:
+        dict: Sample keys mapped to lists of values rounded to six decimals.
+    """
+    root_layer = get_anim_layer_root()
+    sampled_values = {}
+    for sample_key, plug in (plugs or {}).items():
+        if not plug or not cmds.objExists(plug):
+            continue
+        base_curve = get_anim_layer_curve(root_layer, plug) if root_layer else None
+        base_curve = base_curve or _get_input_anim_curve(plug)
+        if base_curve:
+            values = [
+                (cmds.keyframe(base_curve, query=True, eval=True, time=(sample_time, sample_time), valueChange=True)
+                 or [0.0])[0]
+                for sample_time in sample_times
+            ]
+        elif not cmds.listConnections(plug, source=True, destination=False):
+            static_value = cmds.getAttr(plug)
+            if not isinstance(static_value, (int, float)):
+                continue
+            values = [static_value for _ in sample_times]
+        else:
+            continue
+        sampled_values[sample_key] = [round(float(value), 6) for value in values]
+    return sampled_values
+
+
+def _prepare_existing_anim_layer(layer_name, existing_policy):
+    """Applies the existing-layer policy to a layer that is about to be restored.
+
+    Args:
+        layer_name (str): Stored layer name.
+        existing_policy (str): Value from AnimationConstants.ExistingLayerPolicy.
+
+    Returns:
+        bool: True when the layer should be restored, False when it must be skipped.
+
+    Raises:
+        RuntimeError: When the policy is ``error`` and the layer already exists.
+    """
+    if not cmds.objExists(layer_name) or cmds.nodeType(layer_name) != "animLayer":
+        return True
+    if existing_policy == AnimationConstants.ExistingLayerPolicy.SKIP:
+        return False
+    if existing_policy == AnimationConstants.ExistingLayerPolicy.ERROR:
+        raise RuntimeError(f'Animation layer "{layer_name}" already exists.')
+    cmds.setAttr(f"{layer_name}.{AnimationConstants.AnimLayer.LOCK_ATTRIBUTE}", False)
+    cmds.delete(layer_name)
+    return True
+
+
+def _set_anim_layer_attributes(layer, properties, attribute_names):
+    """Sets stored animation-layer attributes that exist on the layer.
+
+    Args:
+        layer (str): Animation layer name.
+        properties (dict): Stored layer properties.
+        attribute_names (tuple): Attribute names to restore.
+    """
+    for attribute_name in attribute_names:
+        if attribute_name in properties and cmds.attributeQuery(attribute_name, node=layer, exists=True):
+            cmds.setAttr(f"{layer}.{attribute_name}", properties.get(attribute_name))
+
+
+def _key_layer_plug(layer, plug, curve_data, time_offset):
+    """Creates a layer curve for a plug and writes stored keys onto it.
+
+    Args:
+        layer (str): Animation layer name.
+        plug (str): Scene plug in ``node.attribute`` form.
+        curve_data (dict): Data returned by extract_anim_curve_data.
+        time_offset (float): Frames added to every stored key time.
+
+    Returns:
+        int: Number of keys written, or -1 when the layer curve could not be created.
+    """
+    node_name, attribute_name = plug.split(".", 1)
+    first_time = float(curve_data["keys"][0].get("time", 0.0)) + float(time_offset)
+    cmds.setKeyframe(node_name, attribute=attribute_name, animLayer=layer, time=first_time)
+    curve = get_anim_layer_curve(layer, plug)
+    if not curve:
+        return -1
+    return apply_anim_curve_data(curve, curve_data, time_offset=time_offset)
+
+
+def apply_anim_layer(layer_data, parent_layer=None, time_offset=0.0):
+    """Creates one animation layer from stored data.
+
+    Args:
+        layer_data (dict): Data returned by extract_anim_layer.
+        parent_layer (str, optional): Existing parent layer. Uses the root layer when omitted.
+        time_offset (float, optional): Frames added to every stored key time.
+
+    Returns:
+        dict: ``layer`` (str), ``key_count`` (int), and ``missing_plugs`` (list of stored plug keys).
+    """
+    properties = layer_data.get("properties") or {}
+    create_kwargs = {"override": bool(properties.get("override", False))}
+    if parent_layer:
+        create_kwargs["parent"] = parent_layer
+    layer = cmds.animLayer(layer_data.get("name") or "animLayer", **create_kwargs)
+    _set_anim_layer_attributes(layer, properties, AnimationConstants.AnimLayer.CREATION_ATTRIBUTES)
+    missing_plugs = []
+    key_count = 0
+    for plug_data in layer_data.get("plugs") or []:
+        plug = resolve_anim_layer_plug(plug_data)
+        if not plug:
+            missing_plugs.append(get_anim_layer_data_plug(plug_data))
+            continue
+        try:
+            cmds.animLayer(layer, edit=True, attribute=plug)
+        except RuntimeError:
+            missing_plugs.append(get_anim_layer_data_plug(plug_data))
+            continue
+        curve_data = plug_data.get("curve") or {}
+        if not curve_data.get("keys"):
+            continue
+        written_keys = _key_layer_plug(layer, plug, curve_data, time_offset)
+        if written_keys < 0:
+            missing_plugs.append(get_anim_layer_data_plug(plug_data))
+            continue
+        key_count += written_keys
+    weight_curve_data = layer_data.get("weight_curve") or {}
+    if weight_curve_data.get("keys"):
+        first_time = float(weight_curve_data["keys"][0].get("time", 0.0)) + float(time_offset)
+        cmds.setKeyframe(layer, attribute="weight", time=first_time)
+        weight_curve = _get_input_anim_curve(f"{layer}.weight")
+        if weight_curve:
+            apply_anim_curve_data(weight_curve, weight_curve_data, time_offset=time_offset)
+    else:
+        _set_anim_layer_attributes(layer, properties, ("weight",))
+    _set_anim_layer_attributes(layer, properties, AnimationConstants.AnimLayer.STATE_ATTRIBUTES)
+    _set_anim_layer_attributes(layer, properties, (AnimationConstants.AnimLayer.LOCK_ATTRIBUTE,))
+    return {"layer": layer, "key_count": key_count, "missing_plugs": missing_plugs}
+
+
+def get_anim_layer_key_range(layers):
+    """Gets the first and last key time across every curve of the given layers.
+
+    Args:
+        layers (list): Animation layer names.
+
+    Returns:
+        tuple: First and last key time, or (None, None) when the layers have no keys.
+    """
+    key_times = []
+    for layer in layers or []:
+        curves = [get_anim_layer_curve(layer, plug) for plug in cmds.animLayer(layer, query=True, attribute=True) or []]
+        curves.append(_get_input_anim_curve(f"{layer}.weight"))
+        for curve in curves:
+            if curve:
+                key_times.extend(cmds.keyframe(curve, query=True, timeChange=True) or [])
+    if not key_times:
+        return None, None
+    return min(key_times), max(key_times)
+
+
+def _set_layers_muted(layers, muted_state):
+    """Sets the mute state of several animation layers.
+
+    Args:
+        layers (list): Animation layer names.
+        muted_state (bool or dict): One state for every layer, or layer names mapped to states.
+    """
+    for layer in layers:
+        state = muted_state.get(layer, False) if isinstance(muted_state, dict) else muted_state
+        cmds.setAttr(f"{layer}.mute", bool(state))
+
+
+def _get_or_create_base_curve(plug, root_layer, first_frame):
+    """Gets the base-animation curve of a plug, creating one when the base is not animated.
+
+    Args:
+        plug (str): Plug in ``node.attribute`` form.
+        root_layer (str or None): Root animation layer, or None when the scene has no layers.
+        first_frame (float): Frame used for the first key when a curve must be created.
+
+    Returns:
+        str or None: Base animation curve.
+    """
+    base_curve = get_anim_layer_curve(root_layer, plug) if root_layer else None
+    base_curve = base_curve or _get_input_anim_curve(plug)
+    if base_curve:
+        return base_curve
+    node_name, attribute_name = plug.split(".", 1)
+    key_kwargs = {"animLayer": root_layer} if root_layer else {}
+    cmds.setKeyframe(node_name, attribute=attribute_name, time=first_frame, **key_kwargs)
+    base_curve = get_anim_layer_curve(root_layer, plug) if root_layer else None
+    return base_curve or _get_input_anim_curve(plug)
+
+
+def bake_anim_layers_to_base(layers, start_frame=None, end_frame=None):
+    """Merges animation layers into the base animation and deletes them.
+
+    Every other layer is muted while sampling, so the base receives exactly
+    ``base + merged layers`` and the remaining layers keep stacking on top as before.
+    One key is written per frame across the playback range, extended to cover
+    every key of the merged layers. Base keys outside that range are kept.
+    The root layer is deleted when no other layer remains.
+
+    Args:
+        layers (list): Animation layers to merge.
+        start_frame (float, optional): First frame. Uses the playback start when omitted.
+        end_frame (float, optional): Last frame. Uses the playback end when omitted.
+
+    Returns:
+        dict: ``plug_count`` (int), ``start`` (float), ``end`` (float), and ``frame_count`` (int).
+    """
+    layers = [layer for layer in layers or [] if cmds.objExists(layer)]
+    root_layer = get_anim_layer_root()
+    if not layers or not root_layer:
+        return {"plug_count": 0, "start": None, "end": None, "frame_count": 0}
+    first_key, last_key = get_anim_layer_key_range(layers)
+    start_frame = cmds.playbackOptions(query=True, minTime=True) if start_frame is None else start_frame
+    end_frame = cmds.playbackOptions(query=True, maxTime=True) if end_frame is None else end_frame
+    start_frame = math.floor(min(float(start_frame), first_key if first_key is not None else start_frame))
+    end_frame = math.ceil(max(float(end_frame), last_key if last_key is not None else end_frame))
+    frames = [float(frame) for frame in range(int(start_frame), int(end_frame) + 1)]
+    plugs = []
+    for layer in layers:
+        for plug in cmds.animLayer(layer, query=True, attribute=True) or []:
+            if plug not in plugs:
+                plugs.append(plug)
+    other_layers = [layer for layer in get_anim_layers() if layer not in layers]
+    other_mute_states = {layer: cmds.getAttr(f"{layer}.mute") for layer in other_layers}
+    _set_layers_muted(other_layers, True)
+    try:
+        cmds.dgdirty(allPlugs=True)
+        baked_values = {plug: [cmds.getAttr(plug, time=frame) for frame in frames] for plug in plugs}
+        for layer in reversed(layers):
+            if cmds.objExists(layer):
+                cmds.setAttr(f"{layer}.{AnimationConstants.AnimLayer.LOCK_ATTRIBUTE}", False)
+                cmds.delete(layer)
+        if not cmds.animLayer(root_layer, query=True, children=True):
+            cmds.delete(root_layer)
+            root_layer = None
+        for plug, values in baked_values.items():
+            base_curve = _get_or_create_base_curve(plug, root_layer, frames[0])
+            if not base_curve:
+                continue
+            for frame, value in zip(frames, values):
+                cmds.setKeyframe(base_curve, time=frame, value=value)
+            frame_set = set(frames)
+            for key_time in cmds.keyframe(base_curve, query=True, time=(frames[0], frames[-1]), timeChange=True) or []:
+                if float(key_time) not in frame_set:
+                    cmds.cutKey(base_curve, time=(key_time, key_time), clear=True)
+    finally:
+        _set_layers_muted([layer for layer in other_layers if cmds.objExists(layer)], other_mute_states)
+        cmds.dgdirty(allPlugs=True)
+    return {"plug_count": len(plugs), "start": frames[0], "end": frames[-1], "frame_count": len(frames)}
+
+
+def apply_anim_layers(layers_data, existing_policy=AnimationConstants.ExistingLayerPolicy.REPLACE, time_offset=0.0):
+    """Creates animation layers from stored data, preserving hierarchy and stacking order.
+
+    Args:
+        layers_data (list): Layer data in stacking order, as returned by extract_anim_layers.
+        existing_policy (str, optional): Value from AnimationConstants.ExistingLayerPolicy.
+        time_offset (float, optional): Frames added to every stored key time.
+
+    Returns:
+        dict: ``created`` (list), ``skipped`` (list), ``key_count`` (int), and
+            ``missing_plugs`` (dict of layer name to missing stored plug keys).
+
+    Raises:
+        RuntimeError: When the policy is ``error`` and a stored layer already exists.
+    """
+    report = {"created": [], "skipped": [], "key_count": 0, "missing_plugs": {}}
+    restored_names = {}
+    for layer_data in layers_data or []:
+        stored_name = layer_data.get("name") or ""
+        if not _prepare_existing_anim_layer(stored_name, existing_policy):
+            report["skipped"].append(stored_name)
+            restored_names[stored_name] = stored_name
+            continue
+        stored_parent = layer_data.get("parent") or ""
+        parent_layer = restored_names.get(stored_parent)
+        if not parent_layer and stored_parent and cmds.objExists(stored_parent):
+            parent_layer = stored_parent if cmds.nodeType(stored_parent) == "animLayer" else None
+        result = apply_anim_layer(layer_data, parent_layer=parent_layer, time_offset=time_offset)
+        restored_names[stored_name] = result.get("layer")
+        report["created"].append(result.get("layer"))
+        report["key_count"] += result.get("key_count", 0)
+        if result.get("missing_plugs"):
+            report["missing_plugs"][result.get("layer")] = result.get("missing_plugs")
+    return report
 
 
 if __name__ == "__main__":

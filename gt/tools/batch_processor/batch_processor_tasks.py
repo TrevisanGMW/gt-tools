@@ -34,6 +34,7 @@ from gt.tools.batch_processor.tasks.task_input_strings import TaskInputStrings
 from gt.tools.batch_processor.tasks.task_input_pairs import TaskInputPairs
 from gt.tools.batch_processor.tasks.task_input_metadata import TaskInputMetadata
 from gt.tools.batch_processor.tasks.task_annotation import TaskAnnotationSnapshot
+from gt.tools.batch_processor.tasks.task_anim_layer import TaskAnimLayerSnapshot
 from gt.tools.batch_processor.tasks.task_archive import TaskArchive
 from gt.tools.batch_processor.tasks.task_auto_rig_build import TaskAutoRigBuild
 from gt.tools.batch_processor.tasks.task_batch_render import TaskBatchRender
@@ -107,6 +108,7 @@ TASK_TYPES = {
     constants.TaskType.CLIP_SPLIT: TaskClipSplit,
     constants.TaskType.CLIP_SNAPSHOT: TaskClipSnapshot,
     constants.TaskType.ANNOTATION_SNAPSHOT: TaskAnnotationSnapshot,
+    constants.TaskType.ANIM_LAYER_SNAPSHOT: TaskAnimLayerSnapshot,
     constants.TaskType.DELETE_PROJECT_FILES: TaskDeleteProjectFiles,
     constants.TaskType.ZIP_COMPRESS: TaskArchive,
     constants.TaskType.MAYA_SCENE_VALIDATE: TaskValidationMayaScene,

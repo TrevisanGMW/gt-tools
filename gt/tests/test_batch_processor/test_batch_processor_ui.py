@@ -28,11 +28,13 @@ from gt.tools.batch_processor import batch_processor_constants
 from gt.tools.batch_processor import batch_processor_model
 from gt.tools.batch_processor import batch_processor_tasks
 from gt.tools.batch_processor import batch_processor_view
+from gt.tools.batch_processor.tasks import task_anim_layer
 from gt.tools.batch_processor.tasks import task_annotation
 from gt.tools.batch_processor.tasks import task_batch_render
 from gt.tools.batch_processor.tasks import task_clip
 from gt.tools.batch_processor.tasks import task_report
 from gt.tools.batch_processor.tasks import task_utils
+from gt.tools.batch_processor.widgets import attr_widget_anim_layer
 from gt.tools.batch_processor.widgets import attr_widget_annotation
 from gt.tools.batch_processor.widgets import attr_widget_batch_render
 from gt.tools.batch_processor.widgets import attr_widget_clip
@@ -1201,6 +1203,30 @@ class TestBatchProcessorUi(unittest.TestCase):
         self.assertIn("2", files_label.text())
         self.assertIn("3", ranges_label.text())
         self.assertIn(task_annotation.SNAPSHOT_STATUS_READY, widget.status_label.text())
+
+    def test_anim_layer_snapshot_summary_displays_folder_counts(self):
+        """Ensures Anim Layer Snapshot summarizes its per-scene snapshot folder."""
+        snapshot_directory = tempfile.mkdtemp(prefix="gt_anim_layer_snapshot_ui_test_")
+        self.addCleanup(shutil.rmtree, snapshot_directory)
+        for entry_key, key_count in [("walk/walk.ma", 3), ("run.ma", 2)]:
+            plug_data = {"node": "ctrl", "attribute": "tx", "curve": {"keys": [{}] * key_count}}
+            layers = [{"name": "fix_a", "plugs": [plug_data]}]
+            payload = task_anim_layer.build_snapshot_payload(entry_key, {}, {}, layers, {})
+            snapshot_file = task_anim_layer.build_snapshot_file_path(snapshot_directory, entry_key)
+            task_anim_layer.snapshot_utils.write_json_atomically(snapshot_file, payload)
+        task = batch_processor_tasks.TaskAnimLayerSnapshot(settings={"snapshot_dir": snapshot_directory})
+        widget = attr_widget_anim_layer.AttrWidgetAnimLayerSnapshotTask(task=task, project=self.model)
+        self.addCleanup(widget.close)
+
+        files_label, _ = widget.summary_cells.get("file_count")
+        layers_label, _ = widget.summary_cells.get("layer_count")
+        keys_label, _ = widget.summary_cells.get("key_count")
+
+        self.assertIn("2", files_label.text())
+        self.assertIn("2", layers_label.text())
+        self.assertIn("5", keys_label.text())
+        self.assertIn(task_anim_layer.SNAPSHOT_STATUS_READY, widget.status_label.text())
+        self.assertIn("Folder", widget.status_label.text())
 
     def test_clip_snapshot_summary_displays_file_and_clip_counts(self):
         """Ensures Clip Snapshot displays summary counts from its JSON file."""
