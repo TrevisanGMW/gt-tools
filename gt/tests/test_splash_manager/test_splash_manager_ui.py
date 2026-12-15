@@ -41,6 +41,37 @@ class TestSplashManagerUi(unittest.TestCase):
         self.controller = self.controller_class(self.model, self.view)
         self.app.processEvents()
 
+    def test_setup_menu_round_trip(self):
+        """Exports a saved draft, checks cancellation and restores the view from the ZIP."""
+        self.assertEqual(["Import Setup…", "Export Setup…"],
+                         [action.text() for action in self.view.options.menu().actions()])
+        self.assertLessEqual(self.view.options.width(), self.view.mode.height() + 8)
+        dialogs = self.qt.QtWidgets.QFileDialog
+        question = self.qt.QtWidgets.QMessageBox
+        buttons = self.qt.QtLib.StandardButton
+        target = self.model.file.parent.parent / "sample.zip"
+        self.view.mode.setCurrentText("In Order")
+        with patch.object(dialogs, "getSaveFileName", return_value=(str(target), "")), patch.object(
+                question, "question", side_effect=[buttons.Cancel, buttons.Yes]):
+            self.view.export_setup.trigger()
+            self.assertFalse(target.exists())
+            self.assertTrue(self.controller.has_changes())
+            self.view.export_setup.trigger()
+        self.assertTrue(target.is_file(), self.view.status.text())
+        self.assertFalse(self.controller.has_changes())
+        self.view.mode.setCurrentText("Shuffle")
+        self.view.save_changes.click()
+        with patch.object(dialogs, "getOpenFileName", return_value=(str(target), "")), patch.object(
+                question, "question", side_effect=[buttons.Cancel, buttons.Yes]):
+            self.view.import_setup.trigger()
+            self.assertEqual("Shuffle", self.view.mode.currentText())
+            self.assertFalse((self.model.library_dir / "backups").exists())
+            self.view.import_setup.trigger()
+        self.assertIn("Backup saved", self.view.status.text())
+        self.assertEqual("In Order", self.view.mode.currentText())
+        self.assertEqual("In Order", self.model.read()["settings"]["mode"])
+        self.assertFalse(self.controller.has_changes())
+
     def test_changes_wait_for_save(self):
         """Checking, previewing, refreshing and selecting a mode must never publish a splash."""
         with patch.object(runtime, "synchronize", wraps=runtime.synchronize) as sync:

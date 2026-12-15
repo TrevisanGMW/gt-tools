@@ -6,6 +6,7 @@ import logging
 import os
 import sys
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 from gt.tools.splash_manager import splash_manager_appearance as appearance
@@ -134,6 +135,29 @@ def publish(path, content, replace=False):
             temp_path.unlink()
 
 
+@contextmanager
+def profile_lock(model):
+    """Serializes library edits and migrations across Maya sessions.
+
+    Args:
+        model (SplashManagerModel): Shared library and user directories.
+
+    Yields:
+        None: Exclusive access to the profile.
+    """
+    from gt.ui.qt_import import QtCore
+
+    model.file.parent.mkdir(parents=True, exist_ok=True)
+    lock = QtCore.QLockFile(str(model.file) + ".lock")
+    if not lock.tryLock(5000):
+        raise OSError("Another Maya session is updating the splash library. Try again.")
+    try:
+        file_rename.migrate_image_folder(model)
+        yield
+    finally:
+        lock.unlock()
+
+
 def read_profile(model):
     """Reads the profile and commits any legacy logo choices against the current library.
 
@@ -145,16 +169,8 @@ def read_profile(model):
     """
     if not model.file.is_file() and not model.library_dir.exists():
         return model.read()
-    from gt.ui.qt_import import QtCore
-
-    lock = QtCore.QLockFile(str(model.file) + ".lock")
-    if not lock.tryLock(5000):
-        raise OSError("Another Maya session is updating the splash library.")
-    try:
-        file_rename.migrate_image_folder(model)
+    with profile_lock(model):
         return model.read(persist_upgrade=True)
-    finally:
-        lock.unlock()
 
 
 def import_images(model, sources):
@@ -167,18 +183,19 @@ def import_images(model, sources):
     Returns:
         tuple: Imported count and names skipped.
     """
-    read_profile(model)
-    model.user_dir.mkdir(parents=True, exist_ok=True)
-    imported, skipped = 0, []
-    for source in map(Path, sources):
-        if source.suffix.lower() not in library_model.EXTENSIONS or read_image(source).isNull():
-            skipped.append(source.name)
-            continue
-        try:
-            publish(model.user_dir / source.name, source.read_bytes())
-            imported += 1
-        except FileExistsError:
-            skipped.append(source.name)
+    with profile_lock(model):
+        model.read(persist_upgrade=True)
+        model.user_dir.mkdir(parents=True, exist_ok=True)
+        imported, skipped = 0, []
+        for source in map(Path, sources):
+            if source.suffix.lower() not in library_model.EXTENSIONS or read_image(source).isNull():
+                skipped.append(source.name)
+                continue
+            try:
+                publish(model.user_dir / source.name, source.read_bytes())
+                imported += 1
+            except FileExistsError:
+                skipped.append(source.name)
     return imported, skipped
 
 
@@ -200,21 +217,22 @@ def import_logo(model, source):
     data = source.read_bytes()
     if QtGui.QImage.fromData(data, "PNG").isNull():
         raise ValueError(f"Unable to read the PNG logo: {source.name}")
-    if model.logo_dir.resolve() != model.file.parent.resolve() / library_model.NAME / "logos":
-        raise ValueError("The custom logo folder points outside the splash library.")
-    model.logo_dir.mkdir(parents=True, exist_ok=True)
-    digest = hashlib.sha256(data).hexdigest()
-    candidate = model.logo_dir / source.name
-    number = 1
-    while True:
-        try:
-            publish(candidate, data)
-            return candidate.name
-        except FileExistsError:
-            if file_digest(candidate) == digest:
+    with profile_lock(model):
+        if model.logo_dir.resolve() != model.file.parent.resolve() / library_model.NAME / "logos":
+            raise ValueError("The custom logo folder points outside the splash library.")
+        model.logo_dir.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha256(data).hexdigest()
+        candidate = model.logo_dir / source.name
+        number = 1
+        while True:
+            try:
+                publish(candidate, data)
                 return candidate.name
-            number += 1
-            candidate = model.logo_dir / f"{source.stem} ({number}).png"
+            except FileExistsError:
+                if file_digest(candidate) == digest:
+                    return candidate.name
+                number += 1
+                candidate = model.logo_dir / f"{source.stem} ({number}).png"
 
 
 def file_digest(path):
@@ -345,14 +363,7 @@ def synchronize(model, settings=None, remove_key=None, preview_order=None, renam
     Returns:
         str: User-facing operation result.
     """
-    from gt.ui.qt_import import QtCore
-
-    model.file.parent.mkdir(parents=True, exist_ok=True)
-    lock = QtCore.QLockFile(str(model.file) + ".lock")
-    if not lock.tryLock(5000):
-        raise OSError("Another Maya session is updating the splash library. Try again.")
-    try:
-        file_rename.migrate_image_folder(model)
+    with profile_lock(model):
         state = model.read()
         if state.get("rename_rollback"):
             file_rename.recover_renames(model, state)
@@ -437,8 +448,6 @@ def synchronize(model, settings=None, remove_key=None, preview_order=None, renam
             if versions:
                 message += f" Version-specific artwork takes priority in Maya {', '.join(sorted(versions))}."
         return message
-    finally:
-        lock.unlock()
 
 
 def on_maya_startup():

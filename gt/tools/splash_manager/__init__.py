@@ -1,6 +1,6 @@
 """Manage the native Maya startup splash across interactive Maya versions."""
 
-__version__ = "1.7.0"
+__version__ = "1.8.0"
 
 
 def launch_tool():

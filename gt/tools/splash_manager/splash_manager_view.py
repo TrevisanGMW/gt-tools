@@ -84,6 +84,24 @@ class SplashPreview(qt.QtWidgets.QLabel):
         painter.end()
 
 
+def options_icon():
+    """Draws the three menu dots independently of installed font glyphs.
+
+    Returns:
+        QIcon: Vertical ellipsis matching the library toolbar.
+    """
+    pixmap = qt.QtGui.QPixmap(36, 36)
+    pixmap.fill(qt.QtGui.QColor("transparent"))
+    painter = qt.QtGui.QPainter(pixmap)
+    painter.setRenderHint(qt.QtGui.QPainter.Antialiasing)
+    painter.setPen(qt.QtCore.Qt.NoPen)
+    painter.setBrush(qt.QtGui.QColor("#dddddd"))
+    for center in (6, 18, 30):
+        painter.drawEllipse(qt.QtCore.QPoint(18, center), 4, 4)
+    painter.end()
+    return qt.QtGui.QIcon(pixmap)
+
+
 def icon_button(title, icon, show_text=False):
     """Creates a compact keyboard-accessible toolbar action.
 
@@ -145,6 +163,16 @@ class SplashManagerView(metaclass=qt_utils.MayaWindowMeta):
         """)
         self.mode.addItems(MODES)
         bar.addWidget(self.mode)
+        self.options = icon_button("More Options", options_icon())
+        self.options.setToolTip("More Options — Import or Export Setup")
+        self.options.setStyleSheet("QToolButton::menu-indicator {image: none; width: 0;}")
+        self.options.setFixedWidth(self.options.iconSize().width() + 8)
+        self.options_menu = qt.QtWidgets.QMenu(self.options)
+        self.import_setup = self.options_menu.addAction("Import Setup…")
+        self.export_setup = self.options_menu.addAction("Export Setup…")
+        self.options.setMenu(self.options_menu)
+        self.options.setPopupMode(qt.QtWidgets.QToolButton.InstantPopup)
+        bar.addWidget(self.options)
         main.addLayout(bar)
         split = qt.QtWidgets.QSplitter(qt.QtLib.Orientation.Horizontal)
         split.addWidget(self._library_panel())
@@ -177,6 +205,32 @@ class SplashManagerView(metaclass=qt_utils.MayaWindowMeta):
         """)
         self.set_activity("Inactive")
         qt_utils.center_window(self)
+
+    def confirm_setup(self, settings, counts, missing):
+        """Summarizes the incoming library before replacing local preferences.
+
+        Args:
+            settings (dict): Validated incoming settings.
+            counts (dict): Custom image and logo counts.
+            missing (list): Unavailable artwork references.
+
+        Returns:
+            bool: Whether the user authorized the replacement.
+        """
+        summary = (
+            f"{counts['image_count']} custom images, {counts['logo_count']} custom logos\n"
+            f"Playback mode — {settings['mode']} ({'enabled' if settings['enabled'] else 'disabled'})\n\n"
+            "Replace the current settings, custom images and logos for all Maya versions? "
+            "A backup ZIP will be saved in the Splash Manager backups folder first."
+        )
+        if missing:
+            summary += f"\n\nUnavailable artwork ({len(missing)})\n" + "\n".join(missing[:5])
+            if len(missing) > 5:
+                summary += "\n…"
+        buttons = qt.QtLib.StandardButton
+        return qt.QtWidgets.QMessageBox.question(
+            self, "Import Setup", summary, buttons.Yes | buttons.Cancel, buttons.Cancel
+        ) == buttons.Yes
 
     def set_activity(self, status):
         """Displays the effective startup state with a read-only icon and text.

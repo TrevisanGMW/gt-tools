@@ -7,6 +7,7 @@ from gt.tools.splash_manager import splash_manager_appearance as appearance
 from gt.tools.splash_manager import splash_manager_model as library
 from gt.tools.splash_manager import splash_manager_rename as file_rename
 from gt.tools.splash_manager import splash_manager_runtime as runtime
+from gt.tools.splash_manager import splash_manager_transfer as transfer
 from gt.tools.splash_manager.splash_manager_model import image_title
 from gt.tools.splash_manager.splash_manager_preview import PlaybackPreview, source_label
 from gt.ui import qt_import as qt
@@ -56,6 +57,8 @@ class SplashManagerController:
         view = self.view
         view.enabled.toggled.connect(self.enabled_changed)
         view.save_changes.clicked.connect(self.save)
+        view.import_setup.triggered.connect(self.import_setup)
+        view.export_setup.triggered.connect(self.export_setup)
         view.import_button.clicked.connect(self.import_files)
         view.logos.import_button.clicked.connect(self.import_custom_logo)
         view.logos.delete_button.clicked.connect(self.delete_custom_logo)
@@ -201,11 +204,19 @@ class SplashManagerController:
         combo.blockSignals(False)
         self.view.fixed_row.setVisible(self.draft["mode"] == "Fixed Image")
 
+    def has_changes(self):
+        """Checks pending edits, external file changes and queued renames.
+
+        Returns:
+            bool: Whether a save is needed before transferring the setup.
+        """
+        return self.draft != self.saved or self.files != self.saved_files or bool(self.renames)
+
     def update_actions(self):
         """Updates activation availability, status and editing actions."""
         view = self.view
         active = self.saved["enabled"]
-        dirty = self.draft != self.saved or self.files != self.saved_files or bool(self.renames)
+        dirty = self.has_changes()
         issue = library.activation_issue(self.draft, self.paths)
         row = view.images.indexOfTopLevelItem(view.images.currentItem())
         view.up.setEnabled(row > 0)
@@ -348,6 +359,68 @@ class SplashManagerController:
         except ERRORS as error:
             self.save_error = f"Could not apply settings. {error}"
             self.update_actions()
+
+    def _ready_to_transfer(self):
+        """Offers to commit pending changes so the export or backup includes them.
+
+        Returns:
+            bool: True when the profile is ready to transfer.
+        """
+        if not self.has_changes() and not self.save_error:
+            return True
+        buttons = qt.QtLib.StandardButton
+        answer = qt.QtWidgets.QMessageBox.question(
+            self.view, "Unsaved Changes", "Save your changes before continuing?",
+            buttons.Yes | buttons.Cancel, buttons.Cancel,
+        )
+        if answer != buttons.Yes:
+            return False
+        self.save()
+        return not self.save_error and not self.has_changes()
+
+    def export_setup(self):
+        """Exports a complete ZIP using the native save dialog's overwrite confirmation."""
+        path, _ = qt.QtWidgets.QFileDialog.getSaveFileName(
+            self.view, "Export Setup", "splash_manager_setup.zip", "Splash Manager Setup (*.zip)"
+        )
+        if not path:
+            return
+        target = Path(path)
+        overwrite = target.is_file()
+        if target.suffix.lower() != ".zip":
+            target = Path(f"{target}.zip")
+            overwrite = False
+        if not self._ready_to_transfer():
+            return
+        try:
+            transfer.export_setup(self.model, target, overwrite)
+            self.view.status.setText(f"Exported setup to {target}.")
+        except ERRORS as error:
+            self.view.status.setText(f"Could not export setup. {error}")
+
+    def import_setup(self):
+        """Previews the validated contents and replaces the local setup after confirmation."""
+        path, _ = qt.QtWidgets.QFileDialog.getOpenFileName(
+            self.view, "Import Setup", "", "Splash Manager Setup (*.zip)"
+        )
+        if not path:
+            return
+        try:
+            with transfer.preview_setup(self.model, Path(path)) as (staged, settings, counts, missing):
+                if not self.view.confirm_setup(settings, counts, missing) or not self._ready_to_transfer():
+                    return
+                self.preview.stop()
+                backup, warning = transfer.replace_setup(self.model, staged, settings)
+        except ERRORS as error:
+            self.view.status.setText(f"Could not import setup. {error}")
+            return
+        self.sample_settings = None
+        self.save_error = ""
+        try:
+            self.load(selected=settings["fixed"])
+        except ERRORS as error:
+            warning = f"Reopen the manager to refresh the library. {error}"
+        self.view.status.setText(f"Imported setup. Backup saved to {backup}. {warning}".strip())
 
     def context_menu(self, position):
         """Opens actions for the right-clicked entry.
@@ -521,5 +594,5 @@ class SplashManagerController:
                     message += f" Skipped: {', '.join(skipped)}."
                 if not self.save_error:
                     self.view.status.setText(message)
-            except OSError as error:
+            except ERRORS as error:
                 self.view.status.setText(str(error))
