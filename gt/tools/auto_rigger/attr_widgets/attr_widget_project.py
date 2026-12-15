@@ -65,10 +65,10 @@ class AttrWidgetProject(AttrWidget):
         self.add_widget_separator_line(label_text="Preferences")
         self.add_project_preferences_attr_widget_path(
             attr_name="project_dir",
-            nice_name="Project Directory",
+            nice_name="Project Directory Override",
             dir_only=True,
             ok_caption="Set Directory",
-            placeholder='Project Directory (defaults to env-var: "{project-file-dir}")',
+            placeholder="Defaults to the folder containing the saved .rig file",
         )
 
         # Preferences

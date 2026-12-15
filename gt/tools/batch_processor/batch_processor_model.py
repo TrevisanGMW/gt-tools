@@ -7,6 +7,7 @@ tool remains usable without loading the UI.
 
 from gt.tools.batch_processor import batch_processor_constants as constants
 from gt.tools.batch_processor import batch_processor_tasks as tasks
+from gt.tools.batch_processor import batch_processor_projects as projects
 from gt.tools.batch_processor import batch_processor_run_state as run_state
 from gt.tools.batch_processor import batch_processor_input_metadata as input_metadata
 import copy
@@ -243,6 +244,8 @@ class BatchProcessorModel:
     def reset_project(self):
         """Resets this model to a new default project."""
         self.project_file_path = None
+        self.recovered_snapshot_path = None
+        self.recovered_source_path = None
         self.project_name = constants.Project.DEFAULT_NAME
         self.notes = ""
         self.environment_variables = dict(constants.Project.DEFAULT_ENVIRONMENT_VARIABLES)
@@ -310,6 +313,15 @@ class BatchProcessorModel:
         """
         return set(_RESERVED_ENVIRONMENT_KEYS)
 
+    @property
+    def project_reference_path(self):
+        """Gets the source used to resolve project tokens independently of saving.
+
+        Returns:
+            str or None: Saved path or original location of a detached snapshot.
+        """
+        return self.project_file_path or self.recovered_source_path
+
     def get_project_dir(self):
         """Gets the project folder used to resolve relative paths.
 
@@ -325,35 +337,35 @@ class BatchProcessorModel:
                 if not project_file_dir:
                     if (
                         configured_project_dir == project_file_dir_token
-                        and self.project_file_path
+                        and self.project_reference_path
                     ):
-                        return os.path.dirname(os.path.abspath(self.project_file_path))
+                        return os.path.dirname(os.path.abspath(self.project_reference_path))
                     return ""
                 configured_project_dir = configured_project_dir.replace(
                     project_file_dir_token, project_file_dir
                 )
             if os.path.isabs(str(configured_project_dir)):
                 return tasks.normalize_path(configured_project_dir)
-            if self.project_file_path:
-                project_file_dir = os.path.dirname(os.path.abspath(self.project_file_path))
+            if self.project_reference_path:
+                project_file_dir = os.path.dirname(os.path.abspath(self.project_reference_path))
                 return tasks.normalize_path(os.path.join(project_file_dir, str(configured_project_dir)))
             return ""
-        if self.project_file_path:
-            return os.path.dirname(os.path.abspath(self.project_file_path))
+        if self.project_reference_path:
+            return os.path.dirname(os.path.abspath(self.project_reference_path))
         return ""
 
     def get_project_file_dir(self):
         """Gets the directory containing the current project file.
 
         Returns:
-            str: Existing project file directory, or an empty string when the
-                project has not been saved or its file no longer exists.
+            str: Directory of the saved project or original snapshot source.
+                Returns an empty string when no location is available.
         """
-        if not self.project_file_path:
+        if not self.project_reference_path:
             return ""
 
-        project_file_path = os.path.abspath(str(self.project_file_path))
-        if not os.path.isfile(project_file_path):
+        project_file_path = os.path.abspath(str(self.project_reference_path))
+        if not self.recovered_source_path and not os.path.isfile(project_file_path):
             return ""
 
         return tasks.normalize_path(os.path.dirname(project_file_path))
@@ -1156,7 +1168,7 @@ class BatchProcessorModel:
         now = datetime.datetime.now()
         project_name = self.project_name or constants.Project.DEFAULT_NAME
         project_dir = self.get_project_dir()
-        project_path = tasks.normalize_path(self.project_file_path) if self.project_file_path else ""
+        project_path = tasks.normalize_path(self.project_reference_path) if self.project_reference_path else ""
         project_parent_dir = os.path.dirname(project_dir) if project_dir else ""
         environment_variables = {
             "input-file": "",
@@ -1501,6 +1513,19 @@ class BatchProcessorModel:
                 environment_variables[new_key] = paths.get(old_key)
         return environment_variables
 
+    def is_tracker_snapshot(self, file_path):
+        """Checks if a destination would replace the active worker snapshot.
+
+        Args:
+            file_path (str): Destination including the project extension.
+
+        Returns:
+            bool: True for the launch snapshot during recovery.
+        """
+        return bool(self.recovered_snapshot_path) and (
+            projects.canonical_path(self.recovered_snapshot_path) == projects.canonical_path(file_path)
+        )
+
     def save_to_file(self, file_path=None):
         """Saves this project to disk using an atomic JSON write.
 
@@ -1516,19 +1541,24 @@ class BatchProcessorModel:
         if not target_path.lower().endswith(constants.Project.EXTENSION):
             target_path += constants.Project.EXTENSION
         target_path = tasks.normalize_path(target_path)
+        if self.is_tracker_snapshot(target_path):
+            raise ValueError("Choose a different file to preserve the launch snapshot.")
         target_dir = os.path.dirname(target_path)
         if target_dir and not os.path.isdir(target_dir):
             os.makedirs(target_dir)
         self._atomic_write_json(target_path, self.to_dict())
         self.project_file_path = target_path
+        self.recovered_source_path = None
+        self.recovered_snapshot_path = None
         logger.info('Saved batch project: "%s"', target_path)
         return target_path
 
-    def load_from_file(self, file_path):
+    def load_from_file(self, file_path, recover_snapshot=False):
         """Loads project data from a .batch file.
 
         Args:
             file_path (str): Project file path to load.
+            recover_snapshot (bool): Detach a tracker snapshot from its source and restore its directory setting.
 
         Returns:
             BatchProcessorModel: This model after loading data.
@@ -1536,23 +1566,30 @@ class BatchProcessorModel:
         file_path = tasks.normalize_path(file_path)
         with open(file_path, "r", encoding="utf-8") as project_file:
             data = json.load(project_file)
+        runtime_options = data.get("runtime_options") or {}
+        source_path = runtime_options.get("source_project_file")
         self.read_data_from_dict(data)
-        self.project_file_path = (data.get("runtime_options") or {}).get("source_project_file") or file_path
+        self.recovered_snapshot_path = file_path if recover_snapshot else None
+        self.recovered_source_path = source_path if recover_snapshot else None
+        self.project_file_path = None if recover_snapshot else (source_path or file_path)
+        if recover_snapshot and "configured_project_dir" in runtime_options:
+            self.environment_variables["project-dir"] = runtime_options["configured_project_dir"]
         logger.info('Loaded batch project: "%s"', file_path)
         return self
 
     @classmethod
-    def from_file(cls, file_path):
+    def from_file(cls, file_path, recover_snapshot=False):
         """Creates a model by loading a project file.
 
         Args:
             file_path (str): Project file path to load.
+            recover_snapshot (bool): Detach a tracker snapshot from its source and restore its directory setting.
 
         Returns:
             BatchProcessorModel: Loaded model.
         """
         model = cls()
-        return model.load_from_file(file_path)
+        return model.load_from_file(file_path, recover_snapshot=recover_snapshot)
 
     @staticmethod
     def _atomic_write_json(file_path, data, sort_keys=True):

@@ -933,6 +933,7 @@ class MultiInstanceBatchRunner:
         data["runtime_options"] = {
             "suppress_custom_environment_query_errors": project._suppress_custom_environment_query_errors,
             "source_project_file": project.project_file_path or "",
+            "configured_project_dir": project.environment_variables.get("project-dir", ""),
         }
         environment_variables = dict(data.get("environment_variables") or {})
         environment_variables["project-dir"] = project.get_project_dir()

@@ -1123,12 +1123,13 @@ class BatchProcessorController:
         if project_name:
             first_task.settings["segment_name"] = project_name
 
-    def load_project_from_path(self, file_path, *args):
+    def load_project_from_path(self, file_path, *args, recover_snapshot=False):
         """Safely loads a project path after validating it and protecting changes.
 
         Args:
             file_path (str): Batch project file path to load.
             *args: Optional Qt signal arguments.
+            recover_snapshot (bool): Restore a detached copy of the tracker launch state.
 
         Returns:
             bool: True when the project was loaded.
@@ -1145,7 +1146,7 @@ class BatchProcessorController:
         if self.show_unsaved_changes_warning_dialog(window=self.view, is_close_event=False):
             return False
         try:
-            loaded_model = type(self.model).from_file(file_path)
+            loaded_model = type(self.model).from_file(file_path, recover_snapshot=recover_snapshot)
         except Exception as exception:
             logger.exception('Unable to load batch project: "%s"', file_path)
             self.show_project_load_warning(
@@ -1154,11 +1155,16 @@ class BatchProcessorController:
             )
             return False
         self.model = loaded_model
-        self.apply_task_index_automation()
-        self.apply_custom_environment_query_error_suppression()
+        if not recover_snapshot:
+            self.apply_task_index_automation()
+            self.apply_custom_environment_query_error_suppression()
         self.refresh_widgets()
-        self.view.set_window_title(prefix=os.path.basename(file_path))
         self.mark_project_clean()
+        if recover_snapshot:
+            self.view.set_window_title(prefix=f"[Recovered in Memory] {self.model.project_name}")
+            self.log_status("Recovered the launch snapshot. Save will ask you to choose a file.")
+            return True
+        self.view.set_window_title(prefix=os.path.basename(file_path))
         self._recent_projects.add_path(file_path)
         self.refresh_recent_projects_menu()
         self.log_status(f"Loaded project: {file_path}")
@@ -1193,6 +1199,29 @@ class BatchProcessorController:
         self.log_status("Saved project: {0}".format(self.model.project_file_path))
         return True
 
+    def confirm_appended_extension(self, file_path, item_name):
+        """Confirms overwriting a destination that changed after the file dialog closed.
+
+        Args:
+            file_path (str): Destination including the appended project extension.
+            item_name (str): Project or segment being written.
+
+        Returns:
+            bool: True if the path is available or the user approved replacement.
+        """
+        if os.path.exists(file_path):
+            # The save dialog confirmed the entered path, before adding .batch.
+            result = ui_qt.QtWidgets.QMessageBox.question(
+                self.view,
+                f"Replace Existing {item_name}",
+                f"A file already exists at:\n\n{file_path}\n\nReplace it with this {item_name.lower()}?",
+                ui_qt.QtLib.StandardButton.Yes | ui_qt.QtLib.StandardButton.No,
+                ui_qt.QtLib.StandardButton.No,
+            )
+            if result != ui_qt.QtLib.StandardButton.Yes:
+                return False
+        return True
+
     def save_project_as(self):
         """Prompts for a destination and saves the current project."""
         file_path = ui_file_dialog.file_dialog(
@@ -1205,7 +1234,15 @@ class BatchProcessorController:
             cancel_caption="Cancel",
         )
         if file_path:
-            saved_path = self.model.save_to_file(file_path)
+            if not file_path.lower().endswith(constants.Project.EXTENSION):
+                file_path += constants.Project.EXTENSION
+                if not self.confirm_appended_extension(file_path, "Project"):
+                    return False
+            try:
+                saved_path = self.model.save_to_file(file_path)
+            except (ValueError, OSError) as error:
+                self.log_status(f"Unable to save project. {error}", status="warning")
+                return False
             self.view.set_window_title(prefix=os.path.basename(saved_path))
             self.mark_project_clean()
             self._recent_projects.add_path(saved_path)
@@ -1717,23 +1754,17 @@ class BatchProcessorController:
         extension_added = not file_path.lower().endswith(constants.Project.EXTENSION)
         if extension_added:
             file_path += constants.Project.EXTENSION
-        source_path = self.model.project_file_path
+        if self.model.is_tracker_snapshot(file_path):
+            self.log_status("Choose a different file to preserve the launch snapshot.", status="warning")
+            return False
+        source_path = self.model.project_reference_path
         if source_path and os.path.normcase(os.path.realpath(file_path)) == os.path.normcase(
             os.path.realpath(source_path)
         ):
             self.log_status("Choose a different file to preserve the current project.", status="warning")
             return False
-        if extension_added and os.path.exists(file_path):
-            # The save dialog confirmed the entered path, before adding .batch.
-            result = ui_qt.QtWidgets.QMessageBox.question(
-                self.view,
-                "Replace Existing Segment",
-                f"A file already exists at:\n\n{file_path}\n\nReplace it with this segment?",
-                ui_qt.QtLib.StandardButton.Yes | ui_qt.QtLib.StandardButton.No,
-                ui_qt.QtLib.StandardButton.No,
-            )
-            if result != ui_qt.QtLib.StandardButton.Yes:
-                return False
+        if extension_added and not self.confirm_appended_extension(file_path, "Segment"):
+            return False
         try:
             saved_path = segment_project.save_to_file(file_path)
         except Exception as exception:

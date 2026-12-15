@@ -1,5 +1,6 @@
 """Regression tests for tracker launch preferences and upcoming segments."""
 
+import os
 import tempfile
 import types
 import unittest
@@ -7,7 +8,9 @@ from unittest import mock
 
 import gt.core.prefs as core_prefs
 import gt.ui.qt_import as ui_qt
+from gt.tools.batch_processor import batch_processor_worker
 from gt.tools.batch_processor.batch_processor_controller import BatchProcessorController
+from gt.tools.batch_processor.batch_processor_model import BatchProcessorModel
 from gt.tools.batch_processor.batch_processor_view import BatchProcessorView
 from gt.tools.batch_processor.tracker import tracker_constants
 from gt.tools.batch_processor.tracker import tracker_controller
@@ -66,6 +69,76 @@ class TestTrackerPreferencesAndSegments(unittest.TestCase):
              "definitions": [{"id": f"task-{index}", "number": 1, "name": f"Task {index + 1}"}]}
             for index in range(2)
         ]
+
+    def test_file_menu_distinguishes_current_project_from_launch_snapshot(self):
+        """Routes each menu action to its own file and handles either file disappearing."""
+        controller = self.create_controller()
+        source = os.path.join(self.root, "saved.batch")
+        snapshot = os.path.join(self.root, "snapshot.batch")
+        model = BatchProcessorModel()
+        model.save_to_file(source)
+        model.save_to_file(snapshot)
+        controller.session.source_project_file = source
+        controller.scheduler.options.project_file = snapshot
+        controller.scheduler.options.mayapy = "mayapy"
+        view = controller.view
+        view.file_menu.aboutToShow.emit()
+        with mock.patch.object(tracker_controller.subprocess, "Popen") as launch:
+            view.open_batch_processor_action.trigger()
+            self.assertEqual(["--project-file", source], launch.call_args[0][0][-2:])
+            os.remove(source)
+            view.file_menu.aboutToShow.emit()
+            self.assertFalse(view.open_batch_processor_action.isEnabled())
+            self.assertTrue(view.recover_project_action.isEnabled())
+            view.recover_project_action.trigger()
+            self.assertEqual(["--project-file", snapshot, "--recover-snapshot"], launch.call_args[0][0][-3:])
+            os.remove(snapshot)
+            view.file_menu.aboutToShow.emit()
+            self.assertFalse(view.recover_project_action.isEnabled())
+            self.assertEqual(2, launch.call_count)
+
+    def test_recovered_editor_prompts_for_a_destination_on_save_and_save_as(self):
+        """Checks editor identity, protected paths, recent files and standalone Save As."""
+        project = BatchProcessorModel()
+        source = project.save_to_file(os.path.join(self.root, "saved.batch"))
+        project.notes = "At launch"
+        project.run_settings["ignore_disabled_tasks_for_task_index"] = True
+        snapshot = batch_processor_worker.MultiInstanceBatchRunner._write_project_snapshot(project)
+        self.addCleanup(os.remove, snapshot)
+        project.notes = "After launch"
+        project.save_to_file()
+        view = BatchProcessorView()
+        self.addCleanup(view.deleteLater)
+        with mock.patch.object(view, "show"):
+            editor = BatchProcessorController(BatchProcessorModel(), view)
+        self.assertTrue(editor.load_project_from_path(snapshot, recover_snapshot=True))
+        self.assertEqual("At launch", editor.model.notes)
+        self.assertTrue(editor.model.run_settings["ignore_disabled_tasks_for_task_index"])
+        self.assertIn("Recovered in Memory", view.windowTitle())
+        self.assertFalse(editor.has_unsaved_changes())
+        self.assertEqual([], editor._recent_projects.get_paths())
+        destination = os.path.join(self.root, "copy.batch")
+        with mock.patch("gt.ui.file_dialog.core_session.is_script_in_interactive_maya", return_value=False), \
+                mock.patch.object(ui_qt.QtWidgets.QFileDialog, "getSaveFileName") as dialog:
+            dialog.side_effect = [("", ""), (snapshot, ""), (os.path.splitext(source)[0], ""), (destination, "")]
+            self.assertFalse(editor.save_project())
+            self.assertEqual(1, dialog.call_count)
+            self.assertFalse(editor.save_project_as())
+            with mock.patch.object(
+                ui_qt.QtWidgets.QMessageBox, "question", return_value=ui_qt.QtLib.StandardButton.No
+            ) as confirm:
+                self.assertFalse(editor.save_project_as())
+                confirm.assert_called_once()
+            self.assertIsNone(editor.model.project_file_path)
+            self.assertTrue(editor.save_project())
+            self.assertTrue(editor.save_project())
+            self.assertEqual(4, dialog.call_count)
+            self.assertEqual(os.path.expanduser("~"), dialog.call_args[0][2])
+        self.assertNotIn("Recovered", view.windowTitle())
+        self.assertEqual([destination], editor._recent_projects.get_paths())
+        self.assertEqual("At launch", BatchProcessorModel.from_file(destination).notes)
+        self.assertTrue(editor.load_project_from_path(source))
+        self.assertEqual("After launch", editor.model.notes)
 
     def test_first_launch_shows_completed_rows(self):
         """Starts with Hide Completed unchecked when no preference exists."""

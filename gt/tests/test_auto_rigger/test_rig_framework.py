@@ -988,7 +988,7 @@ class TestRigFramework(unittest.TestCase):
                 "export_anim_blendshapes": False,
                 "apply_control_rig_pose": False,
                 "hide_skeleton": True,
-                "project_dir": "{project-file-dir}",
+                "project_dir": "",
                 "view_fit_skeleton": True,
             },
         }

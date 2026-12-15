@@ -681,6 +681,7 @@ class Icon:
     ui_trash = get_icon_path(r"ui_trash.svg")
     ui_new = get_icon_path(r"ui_new.svg")
     ui_open = get_icon_path(r"ui_open.svg")
+    ui_recover_project = get_icon_path(r"ui_recover_project.svg")
     ui_refresh = get_icon_path(r"ui_refresh.svg")
     ui_relaunch_outside_maya = get_icon_path(r"ui_relaunch_outside_maya.svg")
     ui_maximize = get_icon_path(r"ui_maximize.svg")

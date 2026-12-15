@@ -15,11 +15,12 @@ __version_suffix__ = ""
 __version__ = ".".join(str(number) for number in __version_tuple__) + __version_suffix__
 
 
-def launch_tool(project_path=None):
+def launch_tool(project_path=None, recover_snapshot=False):
     """Launches the Batch Processor and optionally loads a project.
 
     Args:
         project_path (str, optional): Batch project to load after constructing the tool.
+        recover_snapshot (bool): Open a tracker snapshot as a detached project.
     """
     from gt.tools.batch_processor import batch_processor_controller
     from gt.tools.batch_processor import batch_processor_model
@@ -31,7 +32,7 @@ def launch_tool(project_path=None):
         _model = batch_processor_model.BatchProcessorModel()
         _controller = batch_processor_controller.BatchProcessorController(model=_model, view=_view)
         if project_path:
-            _controller.load_project_from_path(project_path)
+            _controller.load_project_from_path(project_path, recover_snapshot=recover_snapshot)
 
 
 def launch_project(
