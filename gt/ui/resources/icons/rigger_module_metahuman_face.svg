@@ -14,13 +14,13 @@
       }
 
       .cls-2 {
-        fill: #ff9931;
+        fill: #1f8f80;
         stroke-width: 6px;
       }
     </style>
     <linearGradient id="linear-gradient" x1="97.5" y1="249" x2="410.6" y2="249" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffcb4b"/>
-      <stop offset="1" stop-color="#ffd748"/>
+      <stop offset="0" stop-color="#3cc9b0"/>
+      <stop offset="1" stop-color="#62dcc6"/>
     </linearGradient>
   </defs>
   <path class="cls-2" d="M229.3,54.3c1.6,7.9-3.5,15.7-11.5,17.3-70.9,14.4-126.8,70.3-141.2,141.2-1.6,7.9-9.4,13.1-17.3,11.5-7.9-1.6-13.1-9.4-11.5-17.3C64.6,124.5,129.5,59.6,212,42.9c7.9-1.6,15.7,3.5,17.3,11.5Z"/>

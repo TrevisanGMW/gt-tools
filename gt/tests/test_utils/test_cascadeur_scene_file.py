@@ -18,7 +18,7 @@ from unittest import mock
 tools_root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 if tools_root_dir not in sys.path:
     sys.path.append(tools_root_dir)
-import gt.utils.cascadeur_scene_file as scene_file
+import gt.utils.cascadeur as scene_file
 
 AUTO_PHYSICS_TEXT = json.dumps(
     {

@@ -11,13 +11,13 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 # Import Tested Scripts
 tools_root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 if tools_root_dir not in sys.path:
     sys.path.append(tools_root_dir)
 import gt.utils.cascadeur as utils_cascadeur
-import gt.utils.cascadeur_runner as cascadeur_runner
 
 
 class TestCascadeurLaunchHelpers(unittest.TestCase):
@@ -32,13 +32,13 @@ class TestCascadeurLaunchHelpers(unittest.TestCase):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def test_bootstrap_code_compiles_and_names_paths(self):
-        runner_path = "C:\\tools\\gt\\utils\\cascadeur_runner.py"
+        runner_path = "C:\\tools\\gt\\utils\\cascadeur.py"
         job_path = "C:\\temp\\job folder\\job.json"
 
         code = utils_cascadeur.build_bootstrap_code(runner_path, job_path)
 
         compile(code, "<bootstrap>", "exec")
-        expected = "'C:/tools/gt/utils/cascadeur_runner.py'"
+        expected = "'C:/tools/gt/utils/cascadeur.py'"
         self.assertIn(expected, code)
         expected = "'C:/temp/job folder/job.json'"
         self.assertIn(expected, code)
@@ -216,11 +216,24 @@ class TestCascadeurRunner(unittest.TestCase):
 
     def setUp(self):
         """Creates a temporary folder."""
-        self.temp_dir = tempfile.mkdtemp(prefix="gt_test_cascadeur_runner_")
+        self.temp_dir = tempfile.mkdtemp(prefix="gt_test_cascadeur_job_")
 
     def tearDown(self):
         """Removes the temporary folder."""
         shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_default_bootstrap_runs_consolidated_module(self):
+        """Checks that the default command runs this utility by path outside Cascadeur."""
+        job_path = os.path.join(self.temp_dir, "job.json")
+        result_path = os.path.join(self.temp_dir, "result.json")
+        utils_cascadeur.write_json_file(job_path, {"result_path": result_path})
+        command = utils_cascadeur.build_launch_command("cascadeur.exe", job_path)
+        self.assertEqual(os.path.abspath(utils_cascadeur.__file__), utils_cascadeur.RUNNER_PATH)
+        with mock.patch.dict(sys.modules, {"csc": None}):
+            exec(command[-1], {})
+        result = utils_cascadeur.read_json_file(result_path)
+        self.assertEqual("failed", result["status"])
+        self.assertIn("csc", result["error"])
 
     def test_run_job_writes_failed_result_without_csc(self):
         result_path = os.path.join(self.temp_dir, "result.json")
@@ -231,7 +244,7 @@ class TestCascadeurRunner(unittest.TestCase):
         saved_csc = sys.modules.get("csc")
         sys.modules["csc"] = None
         try:
-            result = cascadeur_runner.run_job(job_path)
+            result = utils_cascadeur.run_job(job_path)
         finally:
             if saved_csc is None:
                 sys.modules.pop("csc", None)
@@ -247,13 +260,13 @@ class TestCascadeurRunner(unittest.TestCase):
         self.assertTrue(os.path.isfile(log_path))
 
     def test_run_job_handles_missing_job_file(self):
-        result = cascadeur_runner.run_job(os.path.join(self.temp_dir, "missing.json"))
+        result = utils_cascadeur.run_job(os.path.join(self.temp_dir, "missing.json"))
 
         expected = "failed"
         self.assertEqual(expected, result["status"])
 
     def test_get_extension_is_lowercase(self):
-        result = cascadeur_runner.get_extension("C:/scenes/Hero.CASC")
+        result = utils_cascadeur.get_extension("C:/scenes/Hero.CASC")
 
         expected = ".casc"
         self.assertEqual(expected, result)
@@ -264,7 +277,7 @@ class TestCascadeurRunner(unittest.TestCase):
         with open(log_path, "w", encoding="utf-8") as log_file, open(
             stream_path, "w", encoding="utf-8"
         ) as stream_file:
-            writer = cascadeur_runner.TeeWriter(log_file, stream_file)
+            writer = utils_cascadeur.TeeWriter(log_file, stream_file)
             writer.write("hello\n")
             writer.flush()
 

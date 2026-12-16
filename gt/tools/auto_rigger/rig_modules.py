@@ -12,7 +12,8 @@ import gt.tools.auto_rigger.modules.module_head as tools_mod_head
 import gt.tools.auto_rigger.modules.module_utils as tools_mod_utils
 import gt.tools.auto_rigger.modules.module_ngskin as tools_mod_ngskin
 import gt.tools.auto_rigger.modules.module_blend_shapes as tools_mod_blend_shapes
-import gt.tools.auto_rigger.modules.module_face_meta as tools_mod_face_meta
+import gt.tools.auto_rigger.modules.module_metahuman_face as tools_mod_metahuman_face
+import gt.tools.auto_rigger.modules.module_metahuman_body as tools_mod_metahuman_body
 import gt.tools.auto_rigger.modules.module_socket as tools_mod_socket
 import gt.tools.auto_rigger.modules.module_attr_hub as tools_mod_attr_switcher
 import gt.tools.auto_rigger.modules.module_chain as tools_mod_chain
@@ -68,8 +69,13 @@ class RigModules:
         ModuleBipedLeg = tools_mod_leg.ModuleBipedLeg
         ModuleBipedLegLeft = tools_mod_leg.ModuleBipedLegLeft
         ModuleBipedLegRight = tools_mod_leg.ModuleBipedLegRight
-        ModuleFaceMetaHuman = tools_mod_face_meta.ModuleFaceMetaHuman
         ModuleAnimMassReferences = tools_mod_ref_mass.ModuleAnimMassReferences
+
+    class External:
+        icon = ui_res_lib.Icon.rigger_category_external
+        # Modules that rely on software outside gt-tools (skipped with a clear reason when it is missing)
+        ModuleMetaHumanFace = tools_mod_metahuman_face.ModuleMetaHumanFace
+        ModuleMetaHumanBody = tools_mod_metahuman_body.ModuleMetaHumanBody
 
     class Quadruped:
         icon = ui_res_lib.Icon.rigger_template_quadruped

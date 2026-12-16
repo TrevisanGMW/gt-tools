@@ -93,9 +93,13 @@ CLEANUP_TOOLTIP = (
     "Default: glitches of 15+ degrees, regions up to 1 second.\n"
     "Strong: glitches of 10+ degrees, bigger regions up to 2 seconds (can soften sharp real impacts),\n"
     "then a Noise Filter (8 Hz low-pass) removes the fine shake that adds up into flickering hands/feet.\n"
-    "Max: as Strong with a 6 Hz filter (smoothest; softens fast motion and snappy gestures more)."
+    "Max: as Strong with a 6 Hz filter (smoothest; softens fast motion and snappy gestures more).\n"
 )
 CLEANUP_LABELS = {"default": "Default", "strong": "Strong", "max": "Max"}
+JOINT_TOOLTIP = (
+    "Repair short, extreme rotations between reliable poses. Runs independently of Glitch Cleanup.\n"
+    "Uses each clip's usual joint orientations. Long holds and ambiguous boundaries are left for review."
+)
 ACCEPTANCE_TOOLTIP = (
     "When a patched file is kept. With Revalidate on, each repair is scored and undone when it\n"
     "does not help, and the whole file must beat its original score; otherwise nothing is saved\n"
@@ -444,6 +448,10 @@ class AttrWidgetRepairAnimationTask(AttrWidgetAnimationValidationTask):
         self.cleanup_combo = self.add_value_combo_cell(cleanup_row, CLEANUP_LABELS, "cleanup_strength",
                                                        CLEANUP_TOOLTIP)
         self.fill_row_cells(cleanup_row)
+        joint_row = self.add_labeled_layout("Joint Limits", tooltip=JOINT_TOOLTIP, parent_layout=layout)
+        for key, label in (("wrists", "Wrists"), ("head", "Neck / Head"), ("feet", "Feet")):
+            self.add_refreshing_checkbox(joint_row, label, f"cleanup_{key}", JOINT_TOOLTIP, False)
+        self.fill_row_cells(joint_row)
 
     def on_fallback_toggled(self, profile_key, state):
         """Adds or removes a fallback profile, keeping the built-in order.

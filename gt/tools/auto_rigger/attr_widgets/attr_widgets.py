@@ -22,7 +22,7 @@ from gt.tools.auto_rigger.attr_widgets.attr_widget_ribbon_base import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_ribbon_generic import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_ribbon_quad_spine import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_socket import *
-from gt.tools.auto_rigger.attr_widgets.attr_widget_face_meta import *
+from gt.tools.auto_rigger.attr_widgets.attr_widget_metahuman import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_piston import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_anim_mass_references import *
 from gt.tools.auto_rigger.attr_widgets.attr_widget_group import *

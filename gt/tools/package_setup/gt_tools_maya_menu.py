@@ -249,6 +249,12 @@ def load_menu(*args):
         icon=ui_res_lib.Icon.tool_make_ik_stretchy,
     )
     menu.add_menu_item(
+        label="MetaHuman Manager",
+        command=IMPORT_TOOL + 'initialize_tool("metahuman_manager")',
+        tooltip="Sets up MetaHuman for Maya, builds character packages, fits faces and exports biped rig projects.",
+        icon=ui_res_lib.Icon.tool_metahuman_manager,
+    )
+    menu.add_menu_item(
         label="Mirror Cluster Tool",
         command=IMPORT_TOOL + 'initialize_tool("mirror_cluster_tool")',
         tooltip="Automated solution for mirroring clusters.",

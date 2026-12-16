@@ -344,6 +344,7 @@ class Icon:
     # Rigging
     tool_auto_rigger_legacy = get_icon_path(r"tool_auto_rigger_legacy.svg")
     tool_auto_rigger = get_icon_path(r"tool_auto_rigger.svg")
+    tool_metahuman_manager = get_icon_path(r"tool_metahuman_manager.svg")
     tool_rig_interface = get_icon_path(r"tool_rig_interface.svg")
     tool_retarget_assistant = get_icon_path(r"tool_retarget_assistant.svg")
     tool_control_picker = get_icon_path(r"tool_control_picker.svg")
@@ -522,7 +523,9 @@ class Icon:
     rigger_module_import_file = get_icon_path(r"rigger_module_import_file.svg")
     rigger_module_socket = get_icon_path(r"rigger_module_socket.svg")
     rigger_module_face = get_icon_path(r"rigger_module_face.svg")
-    rigger_module_face_mh = get_icon_path(r"rigger_module_face_mh.svg")
+    rigger_module_metahuman_face = get_icon_path(r"rigger_module_metahuman_face.svg")
+    rigger_module_metahuman_body = get_icon_path(r"rigger_module_metahuman_body.svg")
+    rigger_category_external = get_icon_path(r"rigger_category_external.svg")
     rigger_module_ribbon = get_icon_path(r"rigger_module_ribbon.svg")
     rigger_module_chain = get_icon_path(r"rigger_module_chain.svg")
     rigger_module_ref_mass = get_icon_path(r"rigger_module_ref_mass.svg")

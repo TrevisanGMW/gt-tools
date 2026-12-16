@@ -72,8 +72,10 @@ def get_module_attr_widgets(module):
         return tools_rig_attr_widget.AttrWidgetModuleBipedLeg
     if isinstance(module, tools_rig_modules.RigModules.Biped.ModuleBipedFingers):
         return tools_rig_attr_widget.AttrWidgetModuleBipedFinger
-    if isinstance(module, tools_rig_modules.RigModules.Biped.ModuleFaceMetaHuman):
-        return tools_rig_attr_widget.AttrWidgetModuleFaceMetaHuman
+    if isinstance(module, tools_rig_modules.RigModules.External.ModuleMetaHumanFace):
+        return tools_rig_attr_widget.AttrWidgetModuleMetaHumanFace
+    if isinstance(module, tools_rig_modules.RigModules.External.ModuleMetaHumanBody):
+        return tools_rig_attr_widget.AttrWidgetModuleMetaHumanBody
     if isinstance(module, tools_rig_modules.RigModules.Biped.ModuleAnimMassReferences):
         return tools_rig_attr_widget.AttrWidgetModuleAnimMassReferences
     if isinstance(module, tools_rig_modules.RigModules.General.ModuleChain):

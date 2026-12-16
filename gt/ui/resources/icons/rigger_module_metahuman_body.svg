@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="body-gradient" x1="46" y1="256" x2="466" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3cc9b0"/>
+      <stop offset="1" stop-color="#62dcc6"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(14 6) scale(0.86)">
+    <path fill="url(#body-gradient)" fill-rule="evenodd" stroke="#1d1d1d" stroke-width="7" d="M313.453,494.959 c-20.931,0-37.908-16.977-37.908-37.908v-99.058h-38.838v99.058c0,20.931-16.977,37.908-37.908,37.908s-38.14-16.977-38.14-37.908 V236.813H83.912c-20.931,0-37.908-16.977-37.908-37.908s16.977-37.908,37.908-37.908h344.194 c20.931,0,37.908,16.977,37.908,37.908s-16.977,37.908-37.908,37.908h-76.746v220.238 C351.361,477.982,334.384,494.959,313.453,494.959z M256.01,150.532c-36.745,0-66.746-30.001-66.746-66.746 s30.001-66.746,66.746-66.746s66.746,30.001,66.746,66.746C322.755,120.764,292.755,150.532,256.01,150.532z"/>
+    <path fill="none" stroke="#1f8f80" stroke-width="16" stroke-linecap="round" d="M150,236 L150,300 M362,236 L362,300"/>
+  </g>
+  <text x="378" y="496" text-anchor="middle" font-family="Arial, sans-serif" font-size="180" font-weight="700" textLength="222" lengthAdjust="spacingAndGlyphs" fill="none" stroke="#1d1d1d" stroke-width="22" stroke-linejoin="round">MH</text>
+  <text x="378" y="496" text-anchor="middle" font-family="Arial, sans-serif" font-size="180" font-weight="700" textLength="222" lengthAdjust="spacingAndGlyphs" fill="#bdbdbd">MH</text>
+</svg>

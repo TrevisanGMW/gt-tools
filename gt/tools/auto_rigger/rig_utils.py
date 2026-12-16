@@ -274,6 +274,15 @@ def find_skeleton_group():
     return find_object_with_attr(tools_rig_const.RiggerConstants.REF_ATTR_SKELETON, obj_type="transform")
 
 
+def find_geometry_group():
+    """
+    Looks for the rig geometry group (transform) by searching for objects containing the expected attribute.
+    Returns:
+        Node or None: The existing geometry group, otherwise None.
+    """
+    return find_object_with_attr(tools_rig_const.RiggerConstants.REF_ATTR_GEOMETRY, obj_type="transform")
+
+
 def find_setup_group():
     """
     Looks for the rig setup group (transform) by searching for objects containing the expected attribute.
