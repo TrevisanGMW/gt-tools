@@ -4,6 +4,8 @@ import json
 import shutil
 import tempfile
 import unittest
+from unittest import mock
+from gt.core.metahuman import session_env
 
 # Import Utility
 tools_root_dir = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
@@ -316,6 +318,69 @@ class TestPackageInstall(TempDirTestCase):
         second_job.run()
         self.assertTrue(second_job.skipped)
         self.assertEqual(job.package_root, second_job.package_root)
+
+    def test_cache_preference_and_reinstall(self):
+        """Prefers a cached version to its original download and supports reinstalling it."""
+        source = build_fake_package(os.path.join(self.temp_dir, "download"))
+        prefs = mock.Mock()
+        prefs.get_string.return_value = source
+        with mock.patch.object(package_install, "get_gt_tools_dir", return_value=self.temp_dir), mock.patch.object(
+            session_env, "_get_prefs", return_value=prefs
+        ):
+            job = package_install.PackageInstallJob(source)
+            job.run()
+            self.assertEqual("", job.error)
+            self.assertEqual(job.package_root, session_env.get_saved_package_dir())
+            self.assertEqual(0, package_install.remove_managed_package(job.package_root))
+            self.assertFalse(os.path.exists(job.package_root))
+            self.assertEqual(source, package_env.find_package_root(source))
+            reinstall = package_install.PackageInstallJob(source)
+            reinstall.run()
+            self.assertEqual("", reinstall.error)
+            self.assertFalse(reinstall.skipped)
+            self.assertEqual(job.package_root, reinstall.package_root)
+
+    def test_update_keeps_previous_version_available(self):
+        """Selects the newest cache over an older download and removes only the chosen version."""
+        prefs = mock.Mock()
+        with mock.patch.object(package_install, "get_gt_tools_dir", return_value=self.temp_dir), mock.patch.object(
+            session_env, "_get_prefs", return_value=prefs
+        ):
+            copies = []
+            for version in ("1.9.0", "1.10.0"):
+                source = build_fake_package(os.path.join(self.temp_dir, version))
+                write_json(os.path.join(source, constants.PACKAGE_INFO_FILE), {"Version": version})
+                job = package_install.PackageInstallJob(source)
+                job.run()
+                self.assertEqual("", job.error)
+                copies.append(job.package_root)
+            prefs.get_string.return_value = os.path.join(self.temp_dir, "1.9.0")
+            self.assertEqual(copies[1], session_env.get_saved_package_dir())
+            self.assertEqual(0, package_install.remove_managed_package(copies[1]))
+            self.assertEqual(copies[0], session_env.get_saved_package_dir())
+
+    def test_cleanup_only_removes_pending_cache_copies(self):
+        """Retries a locked copy without touching unrelated folders in the external directory."""
+        external = package_install.get_external_dir(self.temp_dir)
+        other = build_fake_package(os.path.join(external, "other.removing"))
+        backup = build_fake_package(os.path.join(external, "MetaHumanForMaya_backup"))
+        for folder in (other, backup, self.temp_dir):
+            with self.assertRaises(ValueError):
+                package_install.remove_managed_package(folder, self.temp_dir)
+        source = build_fake_package(os.path.join(self.temp_dir, "download"))
+        job = package_install.PackageInstallJob(source, base_dir=self.temp_dir)
+        job.run()
+        self.assertEqual("", job.error)
+        with mock.patch.object(package_install, "_delete_folder", return_value=1):
+            self.assertEqual(1, package_install.remove_managed_package(job.package_root, self.temp_dir))
+        self.assertEqual([], package_install.find_managed_packages(self.temp_dir))
+        self.assertEqual(0, package_install.purge_removed_packages(self.temp_dir))
+        self.assertEqual({os.path.basename(other), os.path.basename(backup)}, set(os.listdir(external)))
+
+    def test_invalid_cache_version(self):
+        """Rejects package metadata that would place the copy outside its version folder."""
+        with self.assertRaises(ValueError):
+            package_install.get_managed_package_dir("../../other", self.temp_dir)
 
     def test_is_trusted_path(self):
         trusted = [os.path.join(self.temp_dir, "external")]

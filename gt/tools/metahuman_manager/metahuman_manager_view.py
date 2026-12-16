@@ -318,6 +318,7 @@ class MetaHumanManagerView(metaclass=ui_qt_utils.MayaWindowMeta):
         )
         self.add_row(layout, [self.install_btn, self.trust_chk], stretch=True)
         self.cache_label = ui_qt.QtWidgets.QLabel()
+        self.cache_label.setTextFormat(ui_qt.QtCore.Qt.TextFormat.PlainText)
         self.cache_label.setWordWrap(True)
         self.cache_label.setTextInteractionFlags(ui_qt.QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
         self.set_tip(self.cache_label, "What the local cache (gt-tools' external folder) holds and which package "
@@ -807,7 +808,8 @@ class MetaHumanManagerView(metaclass=ui_qt_utils.MayaWindowMeta):
             busy (bool): True while busy.
         """
         for widget in (self.build_btn, self.apply_fit_btn, self.check_btn, self.install_btn, self.source_zip_btn,
-                       self.package_root_browse_btn, self.export_project_btn, self.remove_cache_btn):
+                       self.package_root_field, self.package_root_browse_btn, self.export_project_btn,
+                       self.remove_cache_btn):
             widget.setEnabled(not busy)
         self.cancel_btn.setEnabled(busy)
         if not busy:

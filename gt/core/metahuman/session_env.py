@@ -58,7 +58,7 @@ def get_saved_package_dir():
     try:
         from gt.core.metahuman import package_install
 
-        if saved_exists and package_install.is_managed_package(saved_dir):
+        if saved_exists and package_install.get_managed_folder(saved_dir):
             return saved_dir
         managed_packages = package_install.find_managed_packages()
     except Exception as error:

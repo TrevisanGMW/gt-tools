@@ -195,13 +195,13 @@ class MetaHumanManagerController:
 
     @staticmethod
     def get_cached_package_root():
-        """Gets the package in the local cache that would be used (the newest version).
+        """Gets the selected cached package or the newest available version.
 
         Returns:
             str: Package root, or an empty string when the cache is empty.
         """
         saved_dir = session_env.get_saved_package_dir()
-        if saved_dir and package_install.is_managed_package(saved_dir):
+        if saved_dir and package_install.get_managed_folder(saved_dir):
             return saved_dir
         managed_packages = package_install.find_managed_packages()
         return managed_packages[0][1] if managed_packages else ""
@@ -216,7 +216,21 @@ class MetaHumanManagerController:
         Returns:
             str: Field text.
         """
-        return "" if package_install.is_managed_package(package_root) else (package_root or "")
+        return "" if package_install.get_managed_folder(package_root) else (package_root or "")
+
+    @staticmethod
+    def riglogic_needs_restart(package_root):
+        """Checks whether the loaded RigLogic plug-in belongs to a different package.
+
+        Args:
+            package_root (str): Selected package folder.
+
+        Returns:
+            bool: True when the current session still uses a different copy.
+        """
+        plugin_path = session_env.get_plugin_path(mh_constants.RIG_LOGIC_PLUGIN)
+        folder_key = os.path.normcase(os.path.abspath(package_root)) + os.sep
+        return bool(plugin_path) and not os.path.normcase(os.path.abspath(plugin_path)).startswith(folder_key)
 
     def update_cache_label(self, package_root):
         """Describes the local cache and whether this session uses it.
@@ -230,9 +244,11 @@ class MetaHumanManagerController:
                 "Local cache is empty. Pick the downloaded zip ('Zip...') to extract it there.", in_use=False)
             return
         versions = ", ".join(version or "unknown" for version, _ in managed_packages)
-        if package_install.is_managed_package(package_root):
+        if package_install.get_managed_folder(package_root):
             version = package_env.read_package_info(package_root).get("Version", "") or "unknown"
-            text = f"✔ Using the local cache: MetaHuman for Maya {version}\n{package_root}"
+            text = f"✔ Local cache selected: MetaHuman for Maya {version}\n{package_root}"
+            if self.riglogic_needs_restart(package_root):
+                text += "\nRigLogic is loaded from another location. Restart Maya to switch copies."
             if len(managed_packages) > 1:
                 text += f"\nVersions in the cache: {versions}"
             self.view.set_cache_state(text, in_use=True)
@@ -245,7 +261,7 @@ class MetaHumanManagerController:
         """Enables and highlights the Setup actions that make sense for the package in the field."""
         package_root = self.get_package_root()
         busy = self.job is not None
-        can_copy = bool(package_root) and not package_install.is_managed_package(package_root) and not busy
+        can_copy = bool(package_root) and not package_install.get_managed_folder(package_root) and not busy
         self.view.install_btn.setEnabled(can_copy)
         self.view.trust_chk.setEnabled(can_copy)
         self.view.set_highlighted(self.view.install_btn, can_copy)
@@ -309,7 +325,7 @@ class MetaHumanManagerController:
         package_root = self.get_package_root()
         if package_input and not package_root:
             self.view.set_status("No MetaHuman for Maya package found there. Pick the zip or the extracted folder.")
-        elif package_root and not package_install.is_managed_package(package_root):
+        elif package_root and not package_install.get_managed_folder(package_root):
             self.view.set_status("Package found. 'Copy Package To Local Cache' is recommended: one stable, trusted "
                                  "place for every Maya version.")
         elif package_root:
@@ -326,7 +342,7 @@ class MetaHumanManagerController:
             self.view.set_status("Wait for the current background work to finish (or cancel it).")
             return
         source_root = self.get_package_root()
-        if source_root and package_install.is_managed_package(source_root):
+        if source_root and package_install.get_managed_folder(source_root):
             self.view.set_status("This package is already in the local cache.")
             return
         is_zip = os.path.isfile(source_path)
@@ -358,7 +374,10 @@ class MetaHumanManagerController:
                 logger.debug(f"Unable to add trusted location: {error}")
         self.refresh_dependencies(apply_package=True, quiet=True)
         reused = "An existing copy of this version was reused." if job.skipped else "Copy complete."
-        self.view.set_status(f"{reused} Using the local cache; the download can be deleted.{trusted_text}")
+        if self.riglogic_needs_restart(package_root):
+            self.view.set_status(f"{reused} Restart Maya before deleting the download.{trusted_text}")
+        else:
+            self.view.set_status(f"{reused} You can delete the download.{trusted_text}")
 
     def open_external_folder(self):
         """Opens the local cache folder (creates it first)."""
@@ -387,6 +406,10 @@ class MetaHumanManagerController:
             self.view.set_status("Wait for the current background work to finish (or cancel it).")
             return
         folder = package_install.get_managed_folder(package_root)
+        if not folder:
+            self.view.set_status("The cached package changed. Check the package again.")
+            self.update_setup_actions()
+            return
         size_gb = package_install.get_folder_size(folder) / (1024.0 ** 3)
         message_box = ui_qt.QtWidgets.QMessageBox
         answer = message_box.question(
@@ -398,18 +421,18 @@ class MetaHumanManagerController:
         if answer != message_box.StandardButton.Yes:
             self.view.set_status("Nothing was removed.")
             return
-        autoload_text = self.disable_autoload_from(folder)
         try:
             leftover_count = package_install.remove_managed_package(package_root)
         except Exception as error:
             self.report_error("Removing the local cache copy", error)
             return
-        session_env.set_saved_package_dir("")
-        self.view.package_root_field.setText("")
+        autoload_text = self.disable_autoload_from(folder)
+        if not self.view.package_root_field.text().strip():
+            session_env.set_saved_package_dir("")
         self.refresh_dependencies(apply_package=False, quiet=True)
         leftover_text = (f" {leftover_count} file(s) in use by this Maya session are deleted the next time the "
                          "MetaHuman Manager opens (restart Maya first).") if leftover_count else ""
-        self.view.set_status(f"Removed {folder}.{leftover_text}{autoload_text} Pick a zip to install it again.")
+        self.view.set_status(f"Removed {folder}.{leftover_text}{autoload_text}")
 
     @staticmethod
     def disable_autoload_from(folder):
@@ -458,7 +481,7 @@ class MetaHumanManagerController:
             self.report_error("Dependency check", error)
             self.update_setup_actions()
             return False
-        if package_root and not package_install.is_managed_package(package_root):
+        if package_root and not package_install.get_managed_folder(package_root):
             checks.append(package_env.make_check(
                 "location", "Package location", mh_constants.STATUS_INFO,
                 "Loaded from outside the local cache. 'Copy Package To Local Cache' gives every Maya version a "

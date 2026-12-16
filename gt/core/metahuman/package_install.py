@@ -9,11 +9,11 @@ Why a managed copy:
 
 Safety:
     - The source folder or zip is only read.
-    - Files are written to a "<destination>.partial" folder first and renamed when complete, so an interrupted copy
+    - Files are written to a "<destination>.<id>.partial" folder first and renamed when complete, so an interrupted copy
       never looks like a valid package.
     - An existing copy of the same version is kept (skip-existing) unless overwrite is requested.
     - Zip entries that would escape the destination folder are rejected.
-    - Removing a copy only touches folders inside the external folder. The copy is renamed to "<copy>.removing"
+    - Removing a copy only touches folders inside the external folder. The copy is renamed to "<copy>.removing.<id>"
       first, so a file that the running Maya keeps open never leaves a half-deleted package that still looks valid;
       leftovers are deleted the next time (purge_removed_packages).
 
@@ -28,6 +28,9 @@ import logging
 import shutil
 import json
 import os
+import re
+import uuid
+import tempfile
 
 # Logging Setup
 logging.basicConfig()
@@ -72,7 +75,10 @@ def get_managed_package_dir(version, base_dir=None):
     Returns:
         str: Folder path. e.g. ".../external/MetaHumanForMaya_1.3.3".
     """
-    return os.path.join(get_external_dir(base_dir), f"{constants.PACKAGE_NAME}_{version or 'unknown'}")
+    version = str(version or "unknown")
+    if not re.fullmatch(r"[\w.+-]+", version) or version.endswith((".", PARTIAL_SUFFIX)) or REMOVING_SUFFIX in version:
+        raise ValueError(f"Invalid package version {version!r}.")
+    return os.path.join(get_external_dir(base_dir), f"{constants.PACKAGE_NAME}_{version}")
 
 
 def is_managed_package(package_root, base_dir=None):
@@ -89,7 +95,13 @@ def is_managed_package(package_root, base_dir=None):
         return False
     external_dir = os.path.normcase(os.path.abspath(get_external_dir(base_dir)))
     candidate = os.path.normcase(os.path.abspath(package_root))
-    return candidate.startswith(external_dir + os.sep)
+    if not candidate.startswith(external_dir + os.sep):
+        return False
+    relative_path = os.path.relpath(candidate, external_dir)
+    folder_name = relative_path.split(os.sep)[0]
+    return folder_name.startswith(os.path.normcase(f"{constants.PACKAGE_NAME}_")) and not (
+        REMOVING_SUFFIX in folder_name or folder_name.endswith(PARTIAL_SUFFIX)
+    )
 
 
 def find_managed_packages(base_dir=None):
@@ -107,13 +119,9 @@ def find_managed_packages(base_dir=None):
     packages = []
     for folder_name in os.listdir(external_dir):
         folder_path = os.path.join(external_dir, folder_name)
-        if folder_name.endswith((PARTIAL_SUFFIX, REMOVING_SUFFIX)) or not folder_name.startswith(
-                constants.PACKAGE_NAME):
-            continue
-        package_root = package_env.find_package_root(folder_path)
-        if package_root:
-            version = package_env.read_package_info(package_root).get("Version", "")
-            packages.append((version, package_root))
+        if get_managed_folder(folder_path, base_dir):
+            version = package_env.read_package_info(folder_path).get("Version", "")
+            packages.append((version, folder_path))
     packages.sort(key=lambda entry: get_version_key(entry[0]), reverse=True)
     return packages
 
@@ -142,9 +150,22 @@ def get_managed_folder(package_root, base_dir=None):
     """
     if not is_managed_package(package_root, base_dir):
         return ""
-    external_dir = os.path.abspath(get_external_dir(base_dir))
-    relative_path = os.path.relpath(os.path.abspath(package_root), external_dir)
-    return os.path.join(external_dir, relative_path.split(os.sep)[0])
+    folder = os.path.abspath(package_root)
+    if not os.path.isfile(os.path.join(folder, constants.PACKAGE_INFO_FILE)):
+        return ""
+    info = package_env.read_package_info(folder)
+    if not isinstance(info, dict) or not info:
+        return ""
+    version = info.get("Version", "")
+    try:
+        expected = os.path.abspath(get_managed_package_dir(version, base_dir))
+    except ValueError:
+        return ""
+    if os.path.normcase(folder) != os.path.normcase(expected):
+        return ""
+    # Never remove a link or junction pointing outside the cache.
+    resolved = os.path.join(os.path.realpath(os.path.dirname(folder)), os.path.basename(folder))
+    return folder if os.path.normcase(os.path.realpath(folder)) == os.path.normcase(resolved) else ""
 
 
 def get_folder_size(folder):
@@ -169,8 +190,8 @@ def get_folder_size(folder):
 def remove_managed_package(package_root, base_dir=None):
     """Removes a managed copy from the external folder.
 
-    The copy is renamed to "<copy>.removing" first (so it is never found again), then deleted. Files the running
-    Maya keeps open (loaded plug-ins or libraries) stay in the ".removing" folder until purge_removed_packages runs
+    The copy is renamed to "<copy>.removing.<id>" first (so it is never found again), then deleted. Files the running
+    Maya keeps open (loaded plug-ins or libraries) stay in the renamed folder until purge_removed_packages runs
     in a later session.
 
     Args:
@@ -187,11 +208,7 @@ def remove_managed_package(package_root, base_dir=None):
     folder = get_managed_folder(package_root, base_dir)
     if not folder or not os.path.isdir(folder):
         raise ValueError(f'Not a copy inside the local cache: "{package_root}".')
-    removing_folder = f"{folder}{REMOVING_SUFFIX}"
-    index = 1
-    while os.path.exists(removing_folder):
-        removing_folder = f"{folder}{REMOVING_SUFFIX}{index}"
-        index += 1
+    removing_folder = f"{folder}{REMOVING_SUFFIX}.{uuid.uuid4().hex}"
     os.rename(folder, removing_folder)
     return _delete_folder(removing_folder)
 
@@ -208,10 +225,15 @@ def purge_removed_packages(base_dir=None):
     external_dir = get_external_dir(base_dir)
     if not os.path.isdir(external_dir):
         return 0
+    prefix = re.escape(f"{constants.PACKAGE_NAME}_")
+    suffix = re.escape(REMOVING_SUFFIX)
     leftover_count = 0
     for folder_name in os.listdir(external_dir):
         folder_path = os.path.join(external_dir, folder_name)
-        if REMOVING_SUFFIX in folder_name and os.path.isdir(folder_path):
+        if not re.fullmatch(rf"{prefix}[\w.+-]+{suffix}\.[0-9a-f]{{32}}", folder_name):
+            continue
+        expected = os.path.join(os.path.realpath(external_dir), folder_name)
+        if os.path.isdir(folder_path) and os.path.realpath(folder_path) == expected:
             leftover_count += _delete_folder(folder_path)
     return leftover_count
 
@@ -294,6 +316,7 @@ class PackageInstallJob(threading.Thread):
         self.overwrite = overwrite
         self.done_count = 0
         self.total_count = 0
+        self.partial_destination = ""
         self.finished = False
         self.skipped = False
         self.error = ""
@@ -315,6 +338,8 @@ class PackageInstallJob(threading.Thread):
             logger.debug("Package install failed.", exc_info=True)
             self.error = str(error) or type(error).__name__
         finally:
+            if self.partial_destination:
+                shutil.rmtree(self.partial_destination, ignore_errors=True)
             self.finished = True
 
     def _prepare_destination(self, version):
@@ -327,15 +352,18 @@ class PackageInstallJob(threading.Thread):
             tuple: (str, str) Final destination and partial destination, or ("", "") when an existing copy is kept.
         """
         destination = get_managed_package_dir(version, self.base_dir)
-        if os.path.isdir(destination) and package_env.find_package_root(destination) and not self.overwrite:
+        if os.path.lexists(destination):
+            if not get_managed_folder(destination, self.base_dir):
+                raise ValueError(f"Cannot replace an unrecognized cache folder {destination!r}.")
+        if os.path.isdir(destination) and not self.overwrite:
             self.skipped = True
-            self.package_root = package_env.find_package_root(destination)
+            self.package_root = destination
             return "", ""
-        partial_destination = f"{destination}{PARTIAL_SUFFIX}"
-        if os.path.isdir(partial_destination):
-            shutil.rmtree(partial_destination)
-        os.makedirs(partial_destination)
-        return destination, partial_destination
+        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        self.partial_destination = tempfile.mkdtemp(
+            prefix=f"{os.path.basename(destination)}.", suffix=PARTIAL_SUFFIX, dir=os.path.dirname(destination)
+        )
+        return destination, self.partial_destination
 
     def _finish(self, destination, partial_destination):
         """Swaps the partial copy into place, or deletes it when cancelled.
@@ -345,12 +373,14 @@ class PackageInstallJob(threading.Thread):
             partial_destination (str): Partial destination.
         """
         if self.cancel_requested:
-            shutil.rmtree(partial_destination, ignore_errors=True)
             self.error = "Cancelled. Nothing was installed."
             return
         if os.path.isdir(destination):
+            if not self.overwrite or not get_managed_folder(destination, self.base_dir):
+                raise FileExistsError(destination)
             shutil.rmtree(destination)
         os.rename(partial_destination, destination)
+        self.partial_destination = ""
         self.package_root = package_env.find_package_root(destination) or destination
 
     def _install_from_folder(self):
