@@ -441,6 +441,22 @@ def build_steps(entry, fix_key, preset_name="", params=None, report=None, nodes=
     """
     if entry.get("report_only") and not include_review:
         return []
+    if fix_key == "stance_cleanup":
+        if not report or not report.get("frame_range") or report.get("ignored_frames") or nodes:
+            return []
+        if (report.get("settings") or {}).get("ignore_ranges"):
+            return []
+        if entry.get("key") != "planted_foot_drift" or not entry.get("contact_events"):
+            return []
+        if not all((report.get("roles") or {}).get(f"{side}_{part}") for side in ("left", "right")
+                   for part in ("up_leg", "leg", "foot", "toe", "heel")):
+            return []
+        settings = {"settings": report.get("settings", {}), "planted_foot_drift": entry.get("parameters", {})}
+        for check in report.get("checks", []):
+            if check["key"] in ("loss_of_support", "contact_flicker"):
+                settings[check["key"]] = check.get("parameters", {})
+        return [{"fix": fix_key, "frames": list(report["frame_range"]), "nodes": [], "params": dict(params or {}),
+                 "preset": preset_name or registry.DEFAULT_PRESET, "check": entry["key"], "stance": settings}]
     if entry.get("contact_events") is not None and fix_key in CONTACT_FIXES and not nodes:
         return contact_steps(entry, fix_key, preset_name, params or {}, report or {}, include_review)
     node_mode = get_node_mode(fix_key)

@@ -34,6 +34,7 @@ import subprocess
 import gt.tests.test_curve_library as test_curve_library
 import gt.tests.test_auto_rigger as test_auto_rigger
 import gt.tests.test_sample_tool as test_sample_tool
+import gt.tests.test_metahuman_manager as test_metahuman_manager
 import gt.tests.test_multi_file_importer as test_multi_file_importer
 import gt.tests.test_control_picker as test_control_picker
 import gt.tests.test_script_library as test_script_library
@@ -75,6 +76,7 @@ modules_to_test = [
     test_auto_rigger.test_template_biped,
     test_curve_library.test_curve_library_model,
     test_sample_tool.test_sample_tool_model,
+    test_metahuman_manager.test_metahuman_manager_model,
     test_multi_file_importer.test_multi_file_importer_formats,
     test_multi_file_importer.test_multi_file_importer_layout,
     test_multi_file_importer.test_multi_file_importer_model,

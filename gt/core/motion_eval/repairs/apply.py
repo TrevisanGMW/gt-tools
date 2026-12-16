@@ -131,6 +131,9 @@ def run_step(scene, step, base_dir, take_name, log):
     params = definition.merge_params(step.get("params"), step.get("preset"))
     if step.get("contact"):
         params["_contact"] = step["contact"]
+    if step["fix"] == "stance_cleanup":
+        for key in ("settings", "planted_foot_drift", "loss_of_support", "contact_flicker"):
+            params[key] = (step.get("stance") or {}).get(key, {})
     result = definition.function(scene, tuple(step["frames"]), list(step.get("nodes") or []), params)
     result["step"] = f"{registry.get_rung_key(definition.key, step.get('preset'))} {list(step['frames'])}"
     return result

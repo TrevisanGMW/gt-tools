@@ -19,6 +19,8 @@ Presets:
 
 Options (``cleanup`` argument of run_cleanup and auto_repair.run_profiles):
     preset (str): One of CLEANUP_PRESETS.
+    glitches (bool): Apply the strength preset before independent joint stages.
+    joints (list): Optional groups from JOINT_GROUPS.
     params (dict): Parameter overrides of glitch_cleanup.
     filter_params (dict): Parameter overrides of noise_filter.
     max_drop (float): Score (merit) each stage may cost. Default 1.0.
@@ -33,6 +35,10 @@ CLEANUP_FIX = "glitch_cleanup"
 FILTER_FIX = "noise_filter"
 CLEANUP_PRESETS = ("default", "strong", "max")
 # Stages of each preset: (fix, fix preset), run in order.
+WRIST_FIX = "wrist_cleanup"
+JOINT_FIX = "joint_limit_cleanup"
+JOINT_GROUPS = {"wrists": ("left_hand", "right_hand"), "head": ("neck", "head"),
+                "feet": ("left_foot", "right_foot")}
 PRESET_STAGES = {
     "default": ((CLEANUP_FIX, "default"),),
     "strong": ((CLEANUP_FIX, "strong"), (FILTER_FIX, "default")),
@@ -64,13 +70,19 @@ def normalize_cleanup(cleanup):
     if isinstance(cleanup, str):
         cleanup = {"preset": cleanup}
     preset = str(cleanup.get("preset") or "default").lower()
-    if preset not in CLEANUP_PRESETS:
+    if preset in ("wrist", "max_wrist"):
+        cleanup = dict(cleanup, glitches=preset == "max_wrist", joints=["wrists"])
+        preset = "max" if cleanup["glitches"] else "default"
+    if preset not in PRESET_STAGES:
         raise ValueError(f'Cleanup preset must be one of {", ".join(CLEANUP_PRESETS)}, not "{preset}".')
     max_drop = cleanup.get("max_drop")
-    return {"preset": preset, "params": dict(cleanup.get("params") or {}),
-            "filter_params": dict(cleanup.get("filter_params") or {}),
-            "max_drop": DEFAULT_MAX_DROP if max_drop is None else float(max_drop),
-            "repair_drops": bool(cleanup.get("repair_drops", True))}
+    options = {"preset": preset, "params": dict(cleanup.get("params") or {}),
+               "filter_params": dict(cleanup.get("filter_params") or {}),
+               "max_drop": DEFAULT_MAX_DROP if max_drop is None else float(max_drop),
+               "repair_drops": bool(cleanup.get("repair_drops", True))}
+    if "joints" in cleanup or "glitches" in cleanup:
+        options.update(joints=list(cleanup.get("joints") or []), glitches=bool(cleanup.get("glitches", True)))
+    return options
 
 
 def get_body_groups(roles):
@@ -104,11 +116,19 @@ def get_stages(cleanup):
         list: {"fix", "preset", "params", "title", "unit", "label"} per stage, in order.
     """
     stages = []
-    for fix, preset in PRESET_STAGES[cleanup["preset"]]:
+    base = PRESET_STAGES[cleanup["preset"]] if cleanup.get("glitches", True) else ()
+    for fix, preset in base:
         title, unit, label = STAGE_INFO[fix]
         params = cleanup["filter_params"] if fix == FILTER_FIX else cleanup["params"]
         stages.append({"fix": fix, "preset": preset, "params": dict(params), "title": title, "unit": unit,
                        "label": label})
+    for group in JOINT_GROUPS:
+        if group not in cleanup.get("joints", ()):
+            continue
+        wrist = group == "wrists"
+        stages.append({"fix": WRIST_FIX if wrist else JOINT_FIX, "preset": "default",
+                       "params": {} if wrist else {"group": group}, "title": f"{group.title()} Cleanup",
+                       "unit": "regions", "label": f"motion_eval_repair_{group}"})
     return stages
 
 
@@ -257,7 +277,55 @@ def build_cleanup_attempt(name, stage, steps, status, before, after, reason, sum
     return record
 
 
-def try_cleanup(state, name, roles, stage, cleanup, policy, evaluate, apply_steps, revert, label, log):
+def unaffected_ranges(before, after):
+    """Excludes new guarded issues and nearby interpolation frames from a glitch retry.
+
+    Args:
+        before (dict): Original evaluation.
+        after (dict): Rejected evaluation.
+
+    Returns:
+        list: Inclusive ranges for a single bounded retry, or empty when unsuitable.
+    """
+    from . import contact_quality
+
+    original = contact_quality.entries_by_key(before)
+    current = contact_quality.entries_by_key(after)
+    first, last = before["frame_range"]
+    excluded = set()
+    for key in contact_quality.GUARDED.intersection(original, current):
+        new_frames = contact_quality.flagged(current[key]) - contact_quality.flagged(original[key])
+        for frame in new_frames:
+            # Match the ten frames of context sampled by glitch cleanup on either side.
+            excluded.update(range(max(first, frame - 10), min(last, frame + 10) + 1))
+    if not excluded:
+        return []
+    ranges = []
+    start = first
+    for frame in sorted(excluded) + [last + 1]:
+        if frame - start >= 3:
+            ranges.append([start, frame - 1])
+        start = frame + 1
+    return ranges if len(ranges) <= 8 else []
+
+
+def wrist_frames(report):
+    """Gets the combined wrist count when the review check is active.
+
+    Args:
+        report (dict): Evaluation result.
+
+    Returns:
+        int or None: Flagged frame count or None when unavailable.
+    """
+    for entry in report.get("checks", []):
+        if entry["key"] == "wrist_excursion" and entry.get("score") is not None:
+            return entry.get("flagged_frames")
+    return None
+
+
+def try_cleanup(state, name, roles, stage, cleanup, policy, evaluate, apply_steps, revert, label, log,
+                ranges=None):
     """Applies one cleanup stage and keeps it when the score holds.
 
     Args:
@@ -272,12 +340,15 @@ def try_cleanup(state, name, roles, stage, cleanup, policy, evaluate, apply_step
         revert (callable): revert(label).
         label (str): Unique label.
         log (callable): Message printer.
+        ranges (list, optional): Restricted frame ranges for the retry.
 
     Returns:
         dict: Attempt record.
     """
     before = state["report"]
     steps = build_cleanup_steps(before, stage, roles)
+    if ranges:
+        steps = [dict(steps[0], frames=span) for span in ranges]
     summary = apply_steps(steps, label)
     if all(step.get("status") == "failed" for step in summary.get("steps") or []) or not count_rebuilt(summary):
         revert(label)
@@ -290,7 +361,13 @@ def try_cleanup(state, name, roles, stage, cleanup, policy, evaluate, apply_step
         return build_cleanup_attempt(name, stage, steps, "applied", before, None, "not revalidated", summary)
     accepted, reason = judge_cleanup(before, after, cleanup, policy, state["steps"])
     repair_steps, repair_labels = [], []
-    if not accepted and cleanup["repair_drops"]:
+    if stage["fix"] in (WRIST_FIX, JOINT_FIX):
+        if get_worse_checks(before, after):
+            accepted, reason = False, "joint cleanup lowered a scored check"
+        previous, current = wrist_frames(before), wrist_frames(after)
+        if stage["fix"] == WRIST_FIX and previous is not None and (current is None or current >= previous):
+            accepted, reason = False, "wrist excursions did not decrease"
+    elif not accepted and cleanup["repair_drops"]:
         after, repair_steps, repair_labels = repair_worse_checks(before, after, policy, evaluate, apply_steps,
                                                                  revert, label, log)
         if repair_steps:
@@ -301,7 +378,10 @@ def try_cleanup(state, name, roles, stage, cleanup, policy, evaluate, apply_step
         for repair_label in reversed(repair_labels):
             revert(repair_label)
         revert(label)
-        return build_cleanup_attempt(name, stage, steps, "rejected", before, after, reason, summary)
+        attempt = build_cleanup_attempt(name, stage, steps, "rejected", before, after, reason, summary)
+        if roles and not ranges and stage["fix"] == CLEANUP_FIX:
+            attempt["retry_ranges"] = unaffected_ranges(before, after)
+        return attempt
     state.update(report=after, steps=state["steps"] + steps + repair_steps,
                  labels=state["labels"] + [label] + repair_labels)
     return build_cleanup_attempt(name, stage, steps + repair_steps, "accepted", before, after, reason, summary)
@@ -329,8 +409,17 @@ def run_stage(state, stage, cleanup, policy, evaluate, apply_steps, revert, log)
     groups = get_body_groups((state["report"] or {}).get("roles"))
     if attempts[0]["status"] == "rejected" and len(groups) > 1:
         for index, (name, roles) in enumerate(groups):
+            if stage["fix"] in (WRIST_FIX, JOINT_FIX):
+                group = stage["params"].get("group", "wrists")
+                if not set(roles).intersection(JOINT_GROUPS[group]):
+                    continue
             attempts.append(try_cleanup(state, name, roles, stage, cleanup, policy, evaluate, apply_steps, revert,
                                         f"{stage['label']}_{index + 1}", log))
+            ranges = attempts[-1].pop("retry_ranges", [])
+            if ranges:
+                log(f"  Retrying {name} glitch cleanup outside new issues: {ranges}")
+                attempts.append(try_cleanup(state, name, roles, stage, cleanup, policy, evaluate, apply_steps,
+                                            revert, f"{stage['label']}_{index + 1}_partial", log, ranges))
     return attempts
 
 
@@ -357,9 +446,13 @@ def run_cleanup(state, cleanup, policy, evaluate, apply_steps, revert, log=None,
     clock = clock or time.monotonic
     started = clock()
     before = state["report"]
-    log(f"Cleanup ({cleanup['preset']}, score {before.get('score')})")
+    stages = get_stages(cleanup)
+    if not stages:
+        return None
+    titles = ", ".join(stage["title"] for stage in stages)
+    log(f"Cleanup ({titles}, score {before.get('score')})")
     attempts = []
-    for stage in get_stages(cleanup):
+    for stage in stages:
         attempts.extend(run_stage(state, stage, cleanup, policy, evaluate, apply_steps, revert, log))
     kept = any(attempt["status"] in ("accepted", "applied") for attempt in attempts)
     status = "accepted" if kept else ("rejected" if any(attempt["status"] == "rejected" for attempt in attempts)

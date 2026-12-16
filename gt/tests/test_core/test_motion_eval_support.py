@@ -4,12 +4,12 @@ import copy
 import json
 import math
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from gt.core.motion_eval import batch_summary, checks_base, contacts, evaluation, presets, scene_io
 from gt.core.motion_eval import math_utils, report_graphs, sampling, templates
 from gt.core.motion_eval.repairs import cleanup, contact_quality, manifest, planner, policy, registry
-from gt.core.motion_eval.repairs import repair_summary, support_solvers
+from gt.core.motion_eval.repairs import auto_repair, fixes_stance, repair_summary, stance, support_solvers
 
 
 def build_clip(count=90, fps=30):
@@ -80,6 +80,101 @@ def drift_clip():
     for index in range(20, 51):
         move(sample, "left", index, 3.0 * math.sin(math.pi * (index - 20) / 30))
     return sample
+
+
+class TestStanceCleanup(unittest.TestCase):
+    """Checks bounded corrections and explicit selection of the whole-stance repair."""
+
+    def test_arc_requires_travel_and_preserves_pivot(self):
+        """A stationary toe blocks a step, while moving sole markers get a bounded arc."""
+        track = [(min(10, max(0, index - 8)), 0, 0) for index in range(30)]
+        pivot = [(0, 0, 0)] * len(track)
+        self.assertEqual({}, stance.step_arcs([track, pivot], [(0, 28)], 90, 30, 0.04))
+        self.assertEqual({}, stance.step_arcs([track], [(0, 3)], 90, 30, 0.04))
+        lifts = stance.step_arcs([track], [(0, 28)], 90, 30, 0.04)
+        self.assertTrue(lifts)
+        self.assertLessEqual(max(vector[1] for vector in lifts.values()), 3.6)
+        self.assertTrue(all(0 < index < 29 for index in lifts))
+
+    def test_pin_limits_and_blend(self):
+        """Keeps a horizontal correction inside contact plus its transition margin."""
+        track = [(0, 1, 0)] * 8 + [(15, 2, 0)] * 4
+        changes = stance.stance_offsets({"toe": track}, {(3, 9): "toe"}, 2.0, 0.8, 2)
+        self.assertEqual((1, 11), (min(changes), max(changes)))
+        self.assertEqual((-2.0, 0.0, 0.0), changes[9])
+        self.assertLess(abs(changes[10][0]), 2.0)
+
+    def test_hover_requires_clearance_and_short_duration(self):
+        """Leaves grounded contacts and sustained flight untouched."""
+        track = [(0, 6 if 20 <= index <= 40 else 0, 0) for index in range(60)]
+        self.assertEqual({}, stance.hover_offsets([track], [(20, 40)], 90, 30))
+        self.assertEqual({}, stance.hover_offsets([track, [(0, 0, 0)] * 60], [(20, 25)], 90, 30))
+        drops = stance.hover_offsets([track], [(20, 25)], 90, 30)
+        self.assertLessEqual(max(drops.values()), 0.035 * 90 + 1e-8)
+
+    def test_stance_plan_is_opt_in(self):
+        """Excludes broad edits from automatic, confidence-only and ignored ranges."""
+        report = evaluate(drift_clip())
+        key = "planted_foot_drift"
+        entry = contact_quality.entries_by_key(report)[key]
+        settings = policy.resolve_policy({"max_attempts": 10})
+        options = policy.get_check_options(entry, report, settings)
+        self.assertNotIn("stance_cleanup", [option["fix"] for option in options])
+        settings["checks"][key]["rung"] = "stance_cleanup/support"
+        self.assertEqual("stance_cleanup", policy.get_check_options(entry, report, settings)[0]["fix"])
+        self.assertEqual([], policy.get_check_options(entry, report, dict(settings, confidence_only=True)))
+        steps = planner.build_steps(entry, "stance_cleanup", "support", report=report)
+        self.assertEqual(1, len(steps))
+        self.assertEqual([101, 190], steps[0]["frames"])
+        self.assertEqual([], manifest.validate_step(steps[0], "", 1))
+        self.assertEqual([], planner.build_steps(entry, "stance_cleanup", report=dict(report, ignored_frames=1)))
+
+    def test_retry_restores_original_sample(self):
+        """A newly flickering interval excludes nearby lifts on the second attempt."""
+        sample = build_clip()
+        original = list(sample["nodes"]["hips"]["matrices"][0])
+        before = checks_base.CheckResult(flagged=[5])
+        after = checks_base.CheckResult(flagged=[5, 20])
+
+        def edit(candidate, params, arcs, blocked=None):
+            """Records whether the retry receives an unmodified sample.
+
+            Args:
+                candidate (dict): Motion sample.
+                params (dict): Fix settings.
+                arcs (bool): True during lift planning.
+                blocked (dict, optional): Retry weights.
+
+            Returns:
+                dict: No changed leg indexes.
+            """
+            if arcs and not blocked:
+                candidate["nodes"]["hips"]["matrices"][0] = [0] * 16
+            elif arcs:
+                self.assertEqual(original, candidate["nodes"]["hips"]["matrices"][0])
+                self.assertEqual(0.0, blocked[20])
+                self.assertNotIn(5, blocked)
+            return {}
+
+        with patch.object(fixes_stance, "_measure", side_effect=[(None, before), (None, after)]), \
+                patch.object(fixes_stance, "_adjust_legs", side_effect=edit) as solver:
+            fixes_stance._plan(sample, {"settle": False})
+        self.assertEqual(4, solver.call_count)
+
+    def test_cached_leg_solve(self):
+        """Reduces drift without altering upper body or extending either bone."""
+        sample = drift_clip()
+        before = copy.deepcopy(sample)
+        params = registry.get_fix("stance_cleanup").get_defaults()
+        fixes_stance._adjust_legs(sample, params, False)
+        self.assertEqual(before["nodes"]["hips"], sample["nodes"]["hips"])
+        self.assertEqual(before["nodes"]["right_leg"], sample["nodes"]["right_leg"])
+        self.assertGreater(evaluate(sample)["score"], evaluate(before)["score"])
+        for first, last in (("left_up_leg", "left_leg"), ("left_leg", "left_foot")):
+            lengths = [math_utils.distance(clip["nodes"][first]["matrices"][35][12:15],
+                                           clip["nodes"][last]["matrices"][35][12:15])
+                       for clip in (before, sample)]
+            self.assertAlmostEqual(lengths[0], lengths[1], places=5)
 
 
 class TestContactMarkers(unittest.TestCase):
@@ -382,6 +477,24 @@ class TestSupportRepairs(unittest.TestCase):
         contact_quality.entries_by_key(broken)["loss_of_support"]["spans"] = [[130, 132]]
         self.assertFalse(policy.judge_result(before, broken, hybrid, 0, steps)[0])
         self.assertFalse(policy.judge_result(before, after, policy.resolve_policy({}), 100, steps)[0])
+
+    def test_followup_cannot_break_kept_contact(self):
+        """Rejects a later edit even if its own incremental score passes."""
+        before = evaluate(drift_clip())
+        fixed = evaluate(build_clip())
+        entry = contact_quality.entries_by_key(before)["planted_foot_drift"]
+        steps = planner.build_steps(entry, "foot_lock", report=before)
+        hybrid = policy.resolve_policy({"acceptance_mode": "hybrid"})
+        loop = auto_repair.AutoRepair(before, Mock(), Mock(), Mock(), hybrid)
+        loop.keep_candidate("contact", steps, fixed)
+        broken = copy.deepcopy(fixed)
+        frame = steps[0]["frames"][0]
+        contact_quality.entries_by_key(broken)["loss_of_support"]["spans"] = [[frame, frame]]
+        proposal = [{"check": "jitter", "frames": [frame, frame]}]
+        self.assertTrue(policy.judge_result(fixed, broken, hybrid, 0, proposal)[0])
+        accepted, reason = loop.judge_candidate(broken, proposal, 0)
+        self.assertFalse(accepted)
+        self.assertIn("new loss_of_support", reason)
 
     def test_compact_report_preserves_scope(self):
         """Keeps advisory contact metadata in the batch and scene report paths."""

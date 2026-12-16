@@ -276,6 +276,28 @@ class TestAutoRepair(unittest.TestCase):
         return auto_repair.run_auto_repair(scene.evaluate(), scene.evaluate, scene.apply_steps, scene.revert,
                                            policy_values)
 
+    def test_floating_tries_gentle_after_rejected_descent(self):
+        """Reverts full grounding before trying a softer correction with the same guards."""
+        scene = FakeScene({"floating": (50, "failed")}, {
+            "ground_snap/lower": {"floating": 20, "_all": -5},
+            "ground_snap/gentle": {"floating": 15, "_all": 10},
+        })
+        result = self.run_loop(scene, passes=1, acceptance_mode="hybrid")
+        self.assertEqual(["rejected", "accepted"], [attempt["status"] for attempt in result["attempts"]])
+        self.assertEqual(["gentle"], [step["preset"] for step in result["steps"]])
+        self.assertEqual(60, scene.evaluate()["score"])
+
+    def test_restore_verified_sequence_on_cumulative_drop(self):
+        """Keeps the earlier undo chunk when two small drops exceed the final limit."""
+        scene = self.build_scene({"span_smooth/light": {"jitter": 10, "foot_slide": -6, "_all": 8},
+                                  "foot_lock/default": {"foot_slide": -6, "_all": 5}})
+        result = self.run_loop(scene, passes=1, max_check_drop=10)
+        self.assertEqual(auto_repair.STATUS_ACCEPTED, result["status"])
+        self.assertEqual(58, result["report"]["score"])
+        self.assertEqual(result["report"], scene.evaluate())
+        self.assertEqual(["accepted", "rejected"], [item["status"] for item in result["attempts"]])
+        self.assertEqual(["span_smooth"], [step["fix"] for step in result["steps"]])
+
     def test_one_at_a_time_keeps_only_helpful_repairs(self):
         scene = self.build_scene({
             "foot_lock/default": {"foot_slide": -5, "_all": -5},

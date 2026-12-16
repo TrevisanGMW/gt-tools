@@ -377,6 +377,19 @@ class TestRepairFixes(unittest.TestCase):
         self.assertAlmostEqual(95.0, hips[1], places=4)
         self.assertAlmostEqual(10.0, result["floor"], places=4)
 
+    def test_ground_snap_partial_descent(self):
+        """Applies the requested fraction without writing blend keys outside playback."""
+        host = build_leg_host(hips_step=0.0)
+        scene = RepairScene(host=host, template=build_template())
+        definition = registry.get_fix("ground_snap")
+        params = definition.merge_params({"floor": 5.0, "contacts": ["left_foot"]}, "gentle")
+        definition.function(scene, (13, 14), [], params)
+        hips = math_utils.matrix_position(host.sample_world_matrices([HIPS], 13, 13)[HIPS][0])
+        self.assertAlmostEqual(91.5, hips[1], places=4)
+        self.assertEqual(list(range(host.frame_range[0], host.frame_range[1] + 1)), host.key_calls[-1][1])
+        with self.assertRaises(ValueError):
+            definition.function(scene, (13, 14), [], dict(params, strength=1.2))
+
     def test_span_bridge_removes_rotation_pop(self):
         host = build_leg_host(hips_step=0.0)
         popped = math_utils.compose_matrix((10.0, -5.0, 0.0), (0.5, 0.0, 0.0, 0.866))

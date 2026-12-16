@@ -420,6 +420,65 @@ def run_twist_limit(data, parameters, joint_key, offender_suffix=""):
     return result
 
 
+def measure_wrist_excursion(data, side):
+    """Estimates combined bend and roll relative to this take's median pose.
+
+    Args:
+        data (MotionData): Sampled motion.
+        side (str): Arm side.
+
+    Returns:
+        list or None: Relative excursion per frame, or None without a mapped arm.
+    """
+    paths = get_part_paths(data, side, ARM_PARTS)
+    if not paths:
+        return None
+    arm, forearm, hand = paths
+    bends = measure_wrist_bend(data, side)
+    rolls = measure_twist(data, arm, (arm, forearm), hand, (forearm, hand))
+    # Empirical review envelope. Arm roll can include legitimate pronation.
+    wrists = data.get_positions(hand)
+    elbows = data.get_positions(forearm)
+    speeds = math_utils.speeds(wrists, data.fps)
+    values = []
+    for index, (bend, roll) in enumerate(zip(bends, rolls)):
+        if bend is None or roll is None:
+            values.append(None)
+            continue
+        # A nearly stationary wrist below a steep forearm may be bearing weight.
+        # Exclude it from interpolation, including the padded blend into a nearby repair.
+        length = math_utils.distance(elbows[index], wrists[index])
+        supported = (elbows[index][1] - wrists[index][1] > 0.7 * length
+                     and speeds[index] * data.meters_per_unit < 0.08)
+        if supported and 60.0 <= bend <= 110.0 and abs(roll) < 90.0:
+            values.append(None)
+            continue
+        extension = 110.0 - 25.0 * math_utils.smoothstep(min(1.0, abs(roll) / 65.0))
+        values.append(math.hypot(bend / extension, roll / 115.0))
+    return values
+
+
+def check_wrist_excursion(data, parameters):
+    """Reports sustained combined wrist excursions.
+
+    Args:
+        data (MotionData): Sampled motion.
+        parameters (dict): Minimum duration and reporting options.
+
+    Returns:
+        CheckResult: Findings by side.
+    """
+    result = CheckResult()
+    for side in SIDES:
+        values = measure_wrist_excursion(data, side)
+        if values is not None:
+            flag_limit(result, values, 1.0, parameters["min_run"], f"{side} wrist")
+    if not result.series:
+        return CheckResult.skipped("No mapped arm chain.")
+    result.set_chart("relative bend and roll", 1.0, "Review threshold")
+    return result
+
+
 def check_wrist_bend(data, parameters):
     """Flags hands bending too far away from the forearm.
 
@@ -558,6 +617,18 @@ def build_min_run_parameter():
 
 
 LIMIT_CHECKS = [
+    CheckDefinition(
+        key="wrist_excursion",
+        label="Combined Wrist Bend and Roll",
+        mode=MODE_BIPED,
+        description="Reviews unusual combinations of wrist bend and arm roll relative to this clip.",
+        function=check_wrist_excursion,
+        parameters=[
+            build_min_run_parameter(),
+            ParameterSpec("report_only", "Report Only", True, tooltip="Report poses without changing the score."),
+        ],
+        weight=0.5, warn_below=90, fail_below=50, event_penalty=0.0, frame_penalty=2.0,
+    ),
     CheckDefinition(
         key="elbow_hyperextension",
         label="Elbow Hyperextension",

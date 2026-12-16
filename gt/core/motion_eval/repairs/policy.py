@@ -372,6 +372,10 @@ def get_check_options(entry, report, policy):
     check = policy["checks"].get(entry.get("key", "")) or resolve_check_policy(policy, entry.get("key", ""))
     available = planner.get_repair_options(entry, report, get_check_statuses(policy))
     fix_key, preset_name = parse_rung(check["rung"])
+    # Whole-stance reconstruction can affect review events. Require an explicit choice and revalidation.
+    if (fix_key != "stance_cleanup" or policy.get("confidence_only")
+            or policy["strategy"] == STRATEGY_ALL_AT_ONCE):
+        available = [option for option in available if option["fix"] != "stance_cleanup"]
     if fix_key is not None:
         chosen_key = registry.get_rung_key(fix_key, preset_name)
         keys = [option["key"] for option in available]

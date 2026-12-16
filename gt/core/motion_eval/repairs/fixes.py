@@ -28,6 +28,9 @@ from .fixes_body import airborne_arc
 from .fixes_body import leg_spread
 from .fixes_body import speed_clamp
 from .fixes_contact import contact_settle
+from .fixes_joint_limits import joint_limit_cleanup
+from .fixes_wrist import wrist_cleanup
+from .fixes_stance import stance_cleanup
 from .fixes_support import pelvis_stabilize, support_lock, weight_transfer
 from .fixes_data import bone_length_restore
 from .fixes_data import channel_restore

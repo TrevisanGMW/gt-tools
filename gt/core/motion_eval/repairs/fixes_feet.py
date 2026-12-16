@@ -404,7 +404,7 @@ def ground_snap(scene, frames, nodes, params):
         scene (RepairScene): Scene access.
         frames (tuple): (start, end) frames.
         nodes (list): Optional [body node] to move. Defaults to the "hips" role.
-        params (dict): mode, floor, contacts, blend, smooth, envelope.
+        params (dict): mode, floor, contacts, blend, smooth, envelope, strength.
 
     Returns:
         dict: Fix result.
@@ -417,10 +417,16 @@ def ground_snap(scene, frames, nodes, params):
     contacts = [scene.resolve_node(name) for name in contact_names]
     up_index = solvers.get_axis_index(scene.get_up_axis())
     blend = max(0, int(params.get("blend", 4)))
-    window_start, window_end = start_frame - blend, end_frame + blend
+    strength = float(params.get("strength", 1.0))
+    if not 0.0 <= strength <= 1.0:
+        raise ValueError("Ground Snap strength must be between zero and one.")
+    if not strength:
+        return build_result(frames, [body])
+    clip_start, clip_end = scene.host.get_time_range("playback")
+    window_start = max(start_frame - blend, min(start_frame, int(clip_start)))
+    window_end = min(end_frame + blend, max(end_frame, int(clip_end)))
     floor = params.get("floor")
     if floor in (None, ""):
-        clip_start, clip_end = scene.host.get_time_range("playback")
         clip_matrices = scene.host.sample_world_matrices(contacts, int(clip_start), int(clip_end))
         lowest = [min(clip_matrices[path][index][12 + up_index] for path in contacts)
                   for index in range(len(clip_matrices[contacts[0]]))]
@@ -446,14 +452,14 @@ def ground_snap(scene, frames, nodes, params):
                         lowest[index] = min(values)
     offsets = solvers.build_ground_offsets(lowest, float(floor), str(params.get("mode") or "both"),
                                            int(params.get("smooth", 2)), int(params.get("envelope", 0) or 0))
-    weights = solvers.build_blend_weights(frame_count, blend, blend + end_frame - start_frame, blend)
+    weights = solvers.build_blend_weights(frame_count, start_frame - window_start, end_frame - window_start, blend)
     body_parents = get_parent_matrices(matrices, parents.get(body), frame_count)
     keyed_frames, new_worlds, parent_worlds = [], [], []
     for index, weight in enumerate(weights):
         if weight <= 0.0:
             continue
         position = list(math_utils.matrix_position(matrices[body][index]))
-        position[up_index] += offsets[index] * weight
+        position[up_index] += offsets[index] * weight * strength
         keyed_frames.append(window_start + index)
         new_worlds.append(transform_math.replace_position(matrices[body][index], position))
         parent_worlds.append(body_parents[index])

@@ -131,9 +131,12 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
             "fallback_profiles": list(profiles_module.DEFAULT_CHAIN),
             "target_score": 95,
             "time_limit_enabled": True,
-            "time_limit_minutes": 10,
+            "time_limit_minutes": 30,
             "cleanup_enabled": True,
             "cleanup_strength": "max",
+            "cleanup_wrists": False,
+            "cleanup_head": False,
+            "cleanup_feet": False,
             "revalidate": True,
             "min_gain": 1,
             "min_step_gain": 1,
@@ -181,7 +184,12 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
         fallback_profiles = self.settings.get("fallback_profiles")
         if not isinstance(fallback_profiles, list):
             self.settings["fallback_profiles"] = list(profiles_module.DEFAULT_CHAIN)
-        if self.settings.get("cleanup_strength") not in cleanup_module.CLEANUP_PRESETS:
+        strength = self.settings.get("cleanup_strength")
+        if strength in ("wrist", "max_wrist"):
+            self.settings["cleanup_wrists"] = bool(self.settings.get("cleanup_enabled"))
+            self.settings["cleanup_enabled"] = strength == "max_wrist" and self.settings["cleanup_wrists"]
+            self.settings["cleanup_strength"] = "max" if strength == "max_wrist" else "default"
+        elif strength not in cleanup_module.CLEANUP_PRESETS:
             self.settings["cleanup_strength"] = cleanup_module.CLEANUP_PRESETS[0]
 
     # ------------------------------------------------ Policy ------------------------------------------------
@@ -262,14 +270,17 @@ class TaskRepairAnimation(validation_animation.TaskValidationAnimation):
         return float(minutes) * 60.0
 
     def get_cleanup(self):
-        """Gets the glitch cleanup preset run after the repairs.
+        """Collects independent glitch and joint cleanup stages.
 
         Returns:
-            str or None: "default" or "strong", None when Glitch Cleanup is off.
+            str, dict or None: Preset, combined stage options, or no cleanup.
         """
-        if not self.settings.get("cleanup_enabled"):
-            return None
-        return self.settings.get("cleanup_strength") or cleanup_module.CLEANUP_PRESETS[0]
+        strength = self.settings.get("cleanup_strength") or cleanup_module.CLEANUP_PRESETS[0]
+        enabled = bool(self.settings.get("cleanup_enabled"))
+        joints = [group for group in cleanup_module.JOINT_GROUPS if self.settings.get(f"cleanup_{group}")]
+        if joints:
+            return {"preset": strength, "glitches": enabled, "joints": joints}
+        return strength if enabled else None
 
     def cleans_out_of_scope(self, score, policy):
         """Checks whether a file the repairs leave alone still gets the glitch cleanup.

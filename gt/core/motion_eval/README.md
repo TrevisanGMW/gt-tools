@@ -631,8 +631,35 @@ available the task runs General checks only, with a notice in the log and compar
 Select **Custom Skeleton** for other joint names. Saved explicit choices, including **None**, remain
 unchanged. The task records the matched skeleton for each repaired take in exported manifests.
 
+**Stance Cleanup** is an opt-in second pass for **Planted Foot Drift**. Select it in the repair
+choices with revalidation enabled. It needs hips and both leg chains including toes and heels.
+Use it on a mapped biped with baked animation. The planner skips ignored ranges by declining the
+whole pass. Automatic ladder selection and high-confidence-only runs exclude this option.
+
+The solver examines the full evaluated interval, including uncertain contacts. It separates short
+travelling steps from stationary pivots, then uses two-bone IK to reduce horizontal marker drift
+toward the median position of each remaining stance. The default horizontal limit is 4 percent
+of leg length. **Light** caps it at 2.8 percent. **Support** can also lower the hips by up to
+3.5 percent of leg length during brief hovers. If the candidate creates contact flicker, the
+solver retries once with reduced step lift and skips nearby hover edits. The ordinary score and
+check-drop rules still decide whether to keep the result. Inspect intentional slides, pivots,
+knee motion and externally supported poses before using a take.
+
+For floating spans, Ground Snap first tries the full descent. The gentle fallback applies 70 percent
+of the correction with a wider smoothing window and a 16-frame blend. It changes vertical translation
+only. The same revalidation and check-drop limits apply to both options.
+
+During incremental and staged repairs, Hybrid and Issue Improvement recheck previously accepted contacts
+before keeping another edit. If final validation fails, the loop restores the last sequence that passed
+all checks. This preserves dependencies between earlier steps. When a body part fails glitch cleanup
+with new guarded issues, the tool retries once outside those frames and a ten-frame margin. It skips
+the retry if more than eight ranges remain. The retry must pass the same validation.
+
 New **Repair Animation** tasks use Hybrid acceptance with revalidation, up to five attempts per check
-and **Repair High-Confidence Issues** enabled. With a skeleton selected, the inline preset scores
+and **Repair High-Confidence Issues** enabled. Fallback profiles share a default budget of 30 minutes
+per file after the first profile. Cleanup runs separately. Existing tasks keep their saved limits.
+
+With a skeleton selected, the inline preset scores
 **Planted Foot Drift** (minimum drift duration 0.08 seconds) and **Loss of Support**. **Vertical Body
 Motion** stays advisory. Standalone evaluator presets start with these checks disabled and **Report
 Only** selected. External presets retain their own settings.
@@ -815,6 +842,14 @@ sample 07 (`run_repair_animation.py`).
   leaves (small rotation noise on every frame adds up along a limb into a visibly flickering hand,
   and no single frame stands out); `cleanup="max"` uses a 6 Hz filter. `params` and `filter_params`
   override the two fixes.
+- **Joint Limits** runs independently of Glitch Cleanup. Enable Wrists, Neck / Head, or Feet
+  separately. For example, `cleanup={"glitches": False, "joints": ["wrists", "head", "feet"]}`
+  runs only these rotation repairs. Older `wrist` and `max_wrist` settings migrate automatically.
+  Each pass interpolates local rotation between clean anchors for excursions lasting two frames
+  to one second. The wrist check combines bend and roll and excludes likely weight-bearing poses.
+  Neck and head checks include head rotation relative to the torso. Feet use the mapped shin.
+  These are clip-relative heuristics. Sustained poses, clip edges, missing roles and uncertain
+  transitions can require manual review. Enable revalidation to reject losses on scored checks.
 - `repairs.report_index`: finds the earlier report of a file in a batch report, a per-file report,
   or a folder of reports (by path, then file name, then name without extension).
 - `repairs.repair_summary`: per-file records, batch summaries, and a patch manifest of the kept steps.

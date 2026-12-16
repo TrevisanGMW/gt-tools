@@ -210,6 +210,12 @@ def validate_step(step, base_dir, index):
             errors.append(f"{label}: script not found: {script_path}")
     else:
         errors.append(f'{label} needs "fix" or "script".')
+    if "stance" in step:
+        context = step["stance"]
+        keys = {"settings", "planted_foot_drift", "loss_of_support", "contact_flicker"}
+        if (step.get("fix") != "stance_cleanup" or not isinstance(context, dict)
+                or any(key not in keys or not isinstance(value, dict) for key, value in context.items())):
+            errors.append(f"{label}: invalid stance evaluation settings.")
     if "contact" in step:
         event = step["contact"]
         if not isinstance(event, dict) or event.get("side") not in ("left", "right"):

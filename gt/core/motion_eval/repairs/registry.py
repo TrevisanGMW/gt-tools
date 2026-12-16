@@ -99,6 +99,20 @@ SUPPORT_PARAMS = {
 
 FIXES = [
     FixDefinition(
+        key="stance_cleanup", label="Stance Cleanup", function=fixes.stance_cleanup,
+        summary="Separate short steps and stabilize planted markers across the clip, including uncertain contacts.",
+        parameters={
+            "strength": (0.8, "Fraction of planar drift to correct, between zero and one."),
+            "limit": (0.04, "Maximum horizontal shift in leg lengths, up to 0.06."),
+            "clearance": (0.045, "Maximum step lift in leg lengths, up to 0.08. Zero disables lifts."),
+            "settle": (False, "Also ease the hips down through brief hovers."),
+        },
+        presets={"support": ({"settle": True}, "Include small corrections for short gaps in support."),
+                 "light": ({"limit": 0.028, "clearance": 0.06}, "Limit ankle displacement more tightly.")},
+        checks=["planted_foot_drift"], needs_nodes="mapped biped with both toes and heels",
+        side_effects="Inspect intentional shuffles, pivots and knee bends. This option includes review contacts.",
+    ),
+    FixDefinition(
         key="support_lock", label="Support Lock", function=fixes.support_lock,
         summary="Anchor the supporting toe, heel or ankle through an interval.",
         parameters=dict(SUPPORT_PARAMS), checks=["loss_of_support", "planted_foot_drift"],
@@ -241,6 +255,7 @@ FIXES = [
                 "during the span, blending in and out.",
         function=fixes.ground_snap,
         parameters={
+            "strength": (1.0, "Fraction of the vertical correction to apply, from zero to one."),
             "support_aware": (True, "Prefer sole markers on the supporting leg during single support."),
             "mode": ("both", '"raise" fixes sinking, "lower" fixes floating, "both" does both.'),
             "floor": (None, "Floor height in scene units. Default: 10th percentile of the lowest contact "
@@ -251,9 +266,12 @@ FIXES = [
             "envelope": (0, "Above 0: follow the lowest (or highest) contact within this many frames instead "
                             "of every frame, so the body does not bob with each foot roll."),
         },
-        presets={"raise": ({"mode": "raise"}, "Only lift (sinking)."),
-                 "lower": ({"mode": "lower", "envelope": 8}, "Only lower (floating), following the float "
-                                                             "rather than each step.")},
+        presets={
+            "raise": ({"mode": "raise"}, "Only lift (sinking)."),
+            "lower": ({"mode": "lower", "envelope": 8}, "Lower floating motion without following each step."),
+            "gentle": ({"mode": "lower", "strength": 0.7, "blend": 16, "smooth": 8, "envelope": 20,
+                        "support_aware": False}, "Ease down toward the lowest sole over a wider window."),
+        },
         checks=["below_ground", "floating", "ground_penetration", "contact_flicker"],
         needs_nodes="optional [body node]; defaults to the hips role",
         side_effects="Moves both feet; a planted foot may start sliding. Re-check foot_slide.",
@@ -501,6 +519,27 @@ FIXES = [
                      "keeps the flip. smooth: fast real wrist rolls inside the span are slowed down.",
     ),
     FixDefinition(
+        key="joint_limit_cleanup",
+        label="Neck, Head or Foot Cleanup",
+        summary="Bridges short, extreme neck, head or ankle rotations using clean adjacent poses.",
+        function=fixes.joint_limit_cleanup,
+        checks=["head_turn", "leg_twist"],
+        needs_nodes="optional mapped joints in the selected group",
+        side_effects="Can soften deliberately exaggerated rotation.",
+        parameters={"group": ("head", "head for neck and head, feet for ankles."),
+                    "max_seconds": (1.0, "Maximum excursion duration to rebuild.")},
+    ),
+    FixDefinition(
+        key="wrist_cleanup",
+        label="Wrist Cleanup",
+        summary="Bridges brief combined bend and roll excursions using local hand rotation.",
+        function=fixes.wrist_cleanup,
+        checks=["wrist_excursion"],
+        needs_nodes="optional hand roles or paths, otherwise both hands",
+        side_effects="Can soften intentional gestures involving large forearm rolls.",
+        parameters={"max_seconds": (1.0, "Maximum excursion duration to rebuild.")},
+    ),
+    FixDefinition(
         key="glitch_cleanup",
         label="Glitch Cleanup",
         summary="Rebuilds frames where a joint jumps off its own motion curve and comes back (hand shakes, "
@@ -552,6 +591,9 @@ LADDERS = {
         ("foot_lock", "contact", "Use the full available stance for easing."),
         ("foot_lock", "still", "Choose the most stable marker sample."),
         ("support_lock", "compensate", "Allow a small pelvis correction with both feet constrained."),
+        ("stance_cleanup", "default", "Separate steps before reducing stance drift (opt-in)."),
+        ("stance_cleanup", "light", "Try a smaller stance correction (opt-in)."),
+        ("stance_cleanup", "support", "Include brief hover corrections (opt-in)."),
     ],
     "loss_of_support": [
         ("weight_transfer", "roll", "Release through the next observed swing."),
@@ -592,6 +634,7 @@ LADDERS = {
     ],
     "floating": [
         ("ground_snap", "lower", "The body floats: lower it."),
+        ("ground_snap", "gentle", "Try a softer descent if full grounding disrupts contacts."),
     ],
     "position_pops": [
         ("spike_clamp", "source", "Find the node that really jumps (often a parent of the reported nodes) and "

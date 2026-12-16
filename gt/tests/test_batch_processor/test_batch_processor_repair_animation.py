@@ -298,7 +298,7 @@ class TestTaskRepairAnimation(unittest.TestCase):
         task = self.create_task()
         self.assertEqual(["default", "alternate", "thorough", "staged"], task.build_profile_chain())
         self.assertEqual(95, task.get_target_score())
-        self.assertEqual(600.0, task.get_time_limit())
+        self.assertEqual(1800.0, task.get_time_limit())
         task.settings.update(fallback_profiles=["gentle"], time_limit_enabled=False)
         self.assertEqual(["default", "gentle"], task.build_profile_chain())
         self.assertEqual(None, task.get_time_limit())
@@ -306,6 +306,21 @@ class TestTaskRepairAnimation(unittest.TestCase):
         self.assertEqual(["default"], task.build_profile_chain())
         task.settings.update(revalidate=True, fallback_profiles=["nope"])
         self.assertTrue(any("nope" in error for error in task.validate(self.project).errors))
+
+    def test_independent_joint_cleanup(self):
+        """Joint options work with the strength control disabled."""
+        task = self.create_task(cleanup_enabled=False, cleanup_head=True, cleanup_feet=True)
+        self.assertEqual(["head", "feet"], task.get_cleanup()["joints"])
+        self.assertFalse(task.get_cleanup()["glitches"])
+        self.assertTrue(task.cleans_out_of_scope(100, task.build_policy()))
+
+    def test_migrate_wrist_presets(self):
+        """Older presets retain their intended stages."""
+        for preset, enabled in (("wrist", False), ("max_wrist", True)):
+            task = repair_animation.TaskRepairAnimation(settings={"cleanup_strength": preset})
+            self.assertEqual(["wrists"], task.get_cleanup()["joints"])
+            self.assertEqual(enabled, task.get_cleanup()["glitches"])
+            self.assertNotIn(task.settings["cleanup_strength"], ("wrist", "max_wrist"))
 
     def test_cleanup_follows_settings(self):
         task = self.create_task()

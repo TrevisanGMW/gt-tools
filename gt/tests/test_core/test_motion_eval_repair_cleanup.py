@@ -9,6 +9,7 @@ from gt.core.motion_eval.repairs import fixes
 from gt.core.motion_eval.repairs import cleanup as cleanup_module
 from gt.core.motion_eval.repairs import planner
 from gt.core.motion_eval.repairs import registry
+from gt.core.motion_eval.repairs import fixes_wrist
 from gt.core.motion_eval.repairs import rotation_filter
 from gt.core.motion_eval.repairs import rotation_glitches
 from gt.core.motion_eval.repairs.scene import RepairScene
@@ -272,6 +273,27 @@ class TestCleanupPass(unittest.TestCase):
         with self.assertRaises(ValueError):
             cleanup_module.normalize_cleanup("wild")
 
+    def test_retry_only_unaffected_glitch_ranges(self):
+        """Keeps safe arm spans while excluding a hitch introduced by the full edit."""
+        scene = FakeCleanupScene(95, {}, self.roles)
+        original = build_report(95, self.roles, [{"key": "motion_hitches", "score": 95, "spans": [[5, 6]]}])
+
+        def evaluate():
+            """Builds a localized regression only when the entire arm was touched.
+
+            Returns:
+                dict: Evaluation for the current undo stack.
+            """
+            if any("left_hand" in nodes and not label.endswith("_partial") for label, nodes in scene.applied):
+                return build_report(95, self.roles, [{"key": "motion_hitches", "score": 95,
+                                                      "spans": [[5, 6]], "more_spans": [[50, 52]]}])
+            return original
+
+        result = auto_repair.run_cleanup_only(original, evaluate, scene.apply_steps, scene.revert,
+                                              policy={"acceptance_mode": "hybrid"}, cleanup="default")
+        spans = [step["frames"] for step in result["steps"] if "left_hand" in step["nodes"]]
+        self.assertEqual([[0, 39], [63, 100]], spans)
+
     def test_whole_body_cleanup_is_kept(self):
         scene = FakeCleanupScene(96, {}, self.roles)
         result = auto_repair.run_cleanup_only(scene.evaluate(), scene.evaluate, scene.apply_steps, scene.revert, {},
@@ -356,6 +378,60 @@ class TestCleanupPass(unittest.TestCase):
         definition = registry.get_fix("glitch_cleanup")
         self.assertEqual(10.0, definition.merge_params({}, "strong")["min_angle"])
         self.assertEqual("nodes", planner.get_node_mode("glitch_cleanup"))
+
+
+class TestJointLimits(unittest.TestCase):
+    """Exercises joint limits on a moving synthetic hierarchy."""
+
+    def test_motion_relative_to_parent(self):
+        """Preserves body turns, deep poses and offsets while removing brief flips."""
+        parents = {"chest": None, "neck": "chest", "head": "neck",
+                   "left_leg": "chest", "left_foot": "left_leg"}
+        poses = {"chest": (150, 150), "neck": (65, 35), "head": (85, 45),
+                 "left_leg": (0, 0), "left_foot": (160, 78)}
+        local = {}
+        for role, (extreme, natural) in poses.items():
+            angles = [0] * 15 + [extreme] * 6 + [0] * 22 + [natural] * 6 + [0] * 16
+            local[role] = [build_x_rotation(angle, (0, 10, 0)) for angle in angles]
+        host = repair_tests.FakeKeyHost(parents, local, frame_range=(0, 64))
+        scene = RepairScene(host=host, template={"roles": {role: [role] for role in parents}})
+        for group in ("head", "feet"):
+            fixes.joint_limit_cleanup(scene, (0, 64), [], {"group": group})
+        self.assertEqual(["head", "left_foot"], [call[0] for call in host.key_calls])
+        for role in ("head", "left_foot"):
+            for expected, actual in zip(local[role][0], host.local_frames[role][18]):
+                self.assertAlmostEqual(expected, actual)
+            self.assertEqual(local[role][45], host.local_frames[role][45])
+
+
+class TestWristCleanup(unittest.TestCase):
+    """Checks conservative hand-only reconstruction."""
+
+    def test_rejects_unchanged_excursions(self):
+        """Reverts an ineffective cleanup even when the overall score holds."""
+        roles = {"left_hand": "hand"}
+        scene = FakeCleanupScene(96, {}, roles)
+        report = build_report(96, roles, [{"key": "wrist_excursion", "score": 90,
+                                          "report_only": True, "flagged_frames": 4}])
+        result = auto_repair.run_cleanup_only(report, lambda: report, scene.apply_steps, scene.revert, {}, "wrist")
+        self.assertFalse(result["changed"])
+        self.assertEqual([], scene.applied)
+
+    def test_bridges_short_pose(self):
+        """Replaces the suspect orientation between clean anchors."""
+        rotations = build_quaternions([0] * 10 + [120] * 4 + [0] * 10)
+        values = [0.0] * 10 + [1.2] * 4 + [0.0] * 10
+        regions = fixes_wrist.plan_wrist_cleanup(values, rotations, 30)
+        self.assertEqual(1, len(regions))
+        start, changes = regions[0]
+        self.assertEqual(3, start)
+        self.assertAlmostEqual(1.0, changes[10 - start][-1])
+
+    def test_leaves_uncertain_poses(self):
+        """Keeps isolated, sustained, unbracketed and poorly sampled motion."""
+        for values in ([1.1] * 2 + [0] * 15, [0] * 10 + [1.2] * 31 + [0] * 10,
+                       [0] * 10 + [1.2] + [0] * 10, [0] * 10 + [None, 1.2, 1.3] + [0] * 10):
+            self.assertEqual([], fixes_wrist.plan_wrist_cleanup(values, build_quaternions([0] * len(values)), 30))
 
 
 if __name__ == "__main__":

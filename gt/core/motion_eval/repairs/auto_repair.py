@@ -25,7 +25,7 @@ Strategies:
         once, keep or revert all.
 
 Gains are measured on the unclamped score (policy.get_report_merit). At the end the whole result
-must gain min_gain over the baseline, or every kept repair is reverted. Without revalidation
+must pass final validation or the last verified sequence is restored. Without revalidation
 (evaluate returns None) the patch is applied unverified.
 
 ``result["status"]``: "accepted", "rejected", "unverified", or "nothing" (no repair to try).
@@ -232,6 +232,7 @@ class AutoRepair:
         self.current = baseline
         self.attempts = []
         self.kept = []
+        self.checkpoint = None
         self.counter = 0
         self.tried = set()
         self.label_prefix = label_prefix
@@ -345,6 +346,44 @@ class AutoRepair:
             if self.policy["split_steps"] and len(steps) > 1 and self.try_steps_one_by_one(check_key, option, steps):
                 return
 
+    def judge_candidate(self, after, steps, threshold):
+        """Rejects a conflicting edit before it can invalidate earlier contact repairs.
+
+        Args:
+            after (dict): Evaluated scene with the proposed edit.
+            steps (list): Proposed steps in the current undo chunk.
+            threshold (float): Required incremental gain.
+
+        Returns:
+            tuple: Acceptance flag and reason.
+        """
+        accepted, reason = policy_module.judge_result(self.current, after, self.policy, threshold, steps=steps)
+        if accepted and self.kept and self.policy["acceptance_mode"] != "score":
+            from . import contact_quality
+
+            combined = [step for kept in self.kept for step in kept["steps"]] + steps
+            if any(step.get("contact") for step in combined):
+                measured, improved, problem = contact_quality.compare(self.baseline, after, combined)
+                if measured and not improved:
+                    return False, f"combined contact verification failed: {problem}"
+        return accepted, reason
+
+    def keep_candidate(self, label, steps, after):
+        """Remembers the latest sequence passing final validation, including its dependencies.
+
+        Args:
+            label (str): Undo chunk label.
+            steps (list): Accepted steps.
+            after (dict): Evaluated result.
+        """
+        self.kept.append({"label": label, "steps": steps})
+        self.current = after
+        combined = [step for kept in self.kept for step in kept["steps"]]
+        accepted, _ = policy_module.judge_result(self.baseline, after, self.policy,
+                                                  self.policy["min_gain"], steps=combined)
+        if accepted:
+            self.checkpoint = (len(self.kept), len(self.attempts), after)
+
     def try_option(self, check_key, option, steps, min_gain=None):
         """Applies one repair, scores it, and keeps or reverts it.
 
@@ -373,7 +412,7 @@ class AutoRepair:
                                                reason="applied without revalidation", summary=summary))
             return True
         threshold = self.policy["min_step_gain"] if min_gain is None else min_gain
-        accepted, reason = policy_module.judge_result(self.current, after, self.policy, threshold, steps=steps)
+        accepted, reason = self.judge_candidate(after, steps, threshold)
         status = ATTEMPT_ACCEPTED if accepted else ATTEMPT_REJECTED
         self.attempts.append(build_attempt(check_key, option, steps, status, self.current, after, reason,
                                            summary))
@@ -381,8 +420,7 @@ class AutoRepair:
         if not accepted:
             self.revert(label)
             return False
-        self.kept.append({"label": label, "steps": steps})
-        self.current = after
+        self.keep_candidate(label, steps, after)
         return True
 
     def try_steps_one_by_one(self, check_key, option, steps):
@@ -472,15 +510,14 @@ class AutoRepair:
                     self.attempts.append(build_attempt(check_key, option, check_steps, ATTEMPT_APPLIED,
                                                        self.current, summary=summary))
                 continue
-            accepted, reason = policy_module.judge_result(self.current, after, self.policy, 0, steps=steps)
+            accepted, reason = self.judge_candidate(after, steps, 0)
             status = ATTEMPT_ACCEPTED if accepted else ATTEMPT_REJECTED
             for check_key, option, check_steps in planned:
                 self.attempts.append(build_attempt(check_key, option, check_steps, status, self.current, after,
                                                    f"stage {stage_label}: {reason}", summary))
             self.log(f"  {status}: {reason}")
             if accepted:
-                self.kept.append({"label": label, "steps": steps})
-                self.current = after
+                self.keep_candidate(label, steps, after)
                 continue
             self.revert(label)
             if self.policy["split_steps"] and len(planned) > 1:
@@ -537,7 +574,7 @@ class AutoRepair:
 
     # ------------------------------------------------ Result -------------------------------------------------
     def finish(self, skipped):
-        """Checks the whole result against the baseline and reverts everything when it falls short.
+        """Restores the last verified sequence if the final result fails validation.
 
         Args:
             skipped (dict): Checks left out, with reasons.
@@ -555,12 +592,20 @@ class AutoRepair:
                 if attempt["status"] == ATTEMPT_APPLIED:
                     attempt["status"] = ATTEMPT_ACCEPTED
             return self.build_result(STATUS_ACCEPTED, reason, skipped)
-        for kept in reversed(self.kept):
+        count, offset, report = self.checkpoint or (0, 0, self.baseline)
+        for kept in reversed(self.kept[count:]):
             self.revert(kept["label"])
-        for attempt in self.attempts:
+        for attempt in self.attempts[offset:]:
             if attempt["status"] in (ATTEMPT_ACCEPTED, ATTEMPT_APPLIED):
                 attempt["status"] = ATTEMPT_REJECTED
-                attempt["reason"] = f"whole result rejected: {reason}"
+                scope = "later changes" if count else "whole result"
+                attempt["reason"] = f"{scope} rejected: {reason}"
+        if count:
+            self.kept = self.kept[:count]
+            self.current = report
+            message = f"Restored {count} verified repair groups after rejection: {reason}"
+            self.log(message)
+            return self.build_result(STATUS_ACCEPTED, message, skipped)
         rejected_report = self.current
         self.kept = []
         self.current = self.baseline
