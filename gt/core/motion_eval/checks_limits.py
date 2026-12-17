@@ -1,5 +1,5 @@
 """
-Motion Evaluation Joint Limit Checks - Biomechanically impossible elbow, knee, wrist, forearm, and head poses.
+Motion Evaluation Joint Limit Checks - Biomechanically impossible elbow, knee, wrist, twist, and head poses.
 
 Joint axis conventions differ between skeletons, so no check reads rotation
 values or assumes which local axis is a hinge. Instead each joint learns its
@@ -280,7 +280,7 @@ def measure_wrist_bend(data, side):
     return values
 
 
-def measure_twist(data, parent_path, parent_axis_paths, child_path, child_axis_paths):
+def measure_twist(data, parent_path, parent_axis_paths, child_path, child_axis_paths, signed=False):
     """Measures how far a child joint rolls around its bone relative to a parent, from the median roll.
 
     Each joint gets a reference vector perpendicular to its bone. The parent's
@@ -293,9 +293,10 @@ def measure_twist(data, parent_path, parent_axis_paths, child_path, child_axis_p
         parent_axis_paths (tuple): Start and end node paths of the parent bone.
         child_path (str): Child joint node path (for example the hand).
         child_axis_paths (tuple): Start and end node paths of the twist axis (child bone).
+        signed (bool): Keep the roll direction (-180 to 180) instead of the absolute twist.
 
     Returns:
-        list: Absolute twist away from the median roll, in degrees per frame (None = not measured).
+        list: Twist away from the median roll, in degrees per frame (None = not measured).
     """
     parent_rotations = data.get_rotations(parent_path)
     child_rotations = data.get_rotations(child_path)
@@ -321,7 +322,161 @@ def measure_twist(data, parent_path, parent_axis_paths, child_path, child_axis_p
             child_rotations[index], math_utils.rotate_from_to(child_reference, child_neutral, child_local[index]))
         angles[index] = math_utils.signed_angle(parent_world, child_world, child_directions[index])
     center = math_utils.circular_median_degrees(angles)
-    return [abs(math_utils.wrap_degrees(angle - center)) if angle is not None else None for angle in angles]
+    offsets = [math_utils.wrap_degrees(angle - center) if angle is not None else None for angle in angles]
+    return offsets if signed else [abs(offset) if offset is not None else None for offset in offsets]
+
+
+def get_twist_joints(data):
+    """Lists the rolls the twist checks can measure on this skeleton.
+
+    Each entry describes a child joint rolling around its bone relative to a parent joint
+    (see measure_twist). Entries whose roles are not mapped are left out.
+
+    Args:
+        data (MotionData): Sampled motion.
+
+    Returns:
+        list: Dicts with "key" ("forearm", "leg", "head", or "spine"), "label", and the
+            measure_twist arguments "parent", "parent_axis", "child", "child_axis".
+    """
+    joints = []
+    for side in SIDES:
+        for key, parts, joint_name in (("forearm", ARM_PARTS, "forearm"), ("leg", LEG_PARTS, "shin")):
+            paths = get_part_paths(data, side, parts)
+            if paths:
+                upper_path, middle_path, end_path = paths
+                joints.append({"key": key, "label": f"{side} {joint_name}", "parent": upper_path,
+                               "parent_axis": (upper_path, middle_path), "child": end_path,
+                               "child_axis": (middle_path, end_path)})
+    torso_path = data.get_role_path("chest") or data.get_role_path("spine")
+    head_path = data.get_role_path("head")
+    neck_path = data.get_role_path("neck")
+    if torso_path and head_path:
+        base_path = neck_path or torso_path
+        joints.append({"key": "head", "label": "head", "parent": torso_path,
+                       "parent_axis": (torso_path, base_path if neck_path else head_path), "child": head_path,
+                       "child_axis": (base_path, head_path)})
+    hips_path, spine_path, chest_path = [data.get_role_path(role) for role in ("hips", "spine", "chest")]
+    chest_end = neck_path or head_path
+    if hips_path and spine_path and chest_path and chest_end and spine_path != chest_path:
+        joints.append({"key": "spine", "label": "spine", "parent": hips_path, "parent_axis": (hips_path, spine_path),
+                       "child": chest_path, "child_axis": (chest_path, chest_end)})
+    return joints
+
+
+def measure_joint_twist(data, joint):
+    """Measures one twist joint (cached), keeping the roll direction.
+
+    Args:
+        data (MotionData): Sampled motion.
+        joint (dict): Entry of get_twist_joints.
+
+    Returns:
+        list: Signed degrees from the median roll per frame (None = not measured).
+    """
+    cache_key = f"twist_{joint['label']}"
+    if cache_key not in data.cache:
+        data.cache[cache_key] = measure_twist(data, joint["parent"], joint["parent_axis"], joint["child"],
+                                              joint["child_axis"], signed=True)
+    return data.cache[cache_key]
+
+
+def get_twist_speeds(values, fps):
+    """Converts a signed twist series into roll speeds, wrapping across 180 degrees.
+
+    Args:
+        values (list): Signed degrees per frame (None = not measured).
+        fps (float): Frames per second.
+
+    Returns:
+        list: Degrees per second per frame (None on the first frame and around unmeasured frames).
+    """
+    speeds = [None] * len(values)
+    for index in range(1, len(values)):
+        if values[index] is not None and values[index - 1] is not None:
+            speeds[index] = abs(math_utils.wrap_degrees(values[index] - values[index - 1])) * fps
+    return speeds
+
+
+def run_twist_limit(data, parameters, joint_key, offender_suffix=""):
+    """Flags twist joints of one kind rolled past a limit from their median roll.
+
+    Args:
+        data (MotionData): Sampled motion.
+        parameters (dict): angle_threshold, min_run.
+        joint_key (str): Joint kind from get_twist_joints.
+        offender_suffix (str): Text added to each offender label.
+
+    Returns:
+        CheckResult: Findings (series empty when no joint of that kind is mapped).
+    """
+    result = CheckResult()
+    for joint in get_twist_joints(data):
+        if joint["key"] != joint_key:
+            continue
+        values = [abs(value) if value is not None else None for value in measure_joint_twist(data, joint)]
+        flag_limit(result, values, parameters["angle_threshold"], parameters["min_run"],
+                   f"{joint['label']}{offender_suffix}")
+    return result
+
+
+def measure_wrist_excursion(data, side):
+    """Estimates combined bend and roll relative to this take's median pose.
+
+    Args:
+        data (MotionData): Sampled motion.
+        side (str): Arm side.
+
+    Returns:
+        list or None: Relative excursion per frame, or None without a mapped arm.
+    """
+    paths = get_part_paths(data, side, ARM_PARTS)
+    if not paths:
+        return None
+    arm, forearm, hand = paths
+    bends = measure_wrist_bend(data, side)
+    rolls = measure_twist(data, arm, (arm, forearm), hand, (forearm, hand))
+    # Empirical review envelope. Arm roll can include legitimate pronation.
+    wrists = data.get_positions(hand)
+    elbows = data.get_positions(forearm)
+    speeds = math_utils.speeds(wrists, data.fps)
+    values = []
+    for index, (bend, roll) in enumerate(zip(bends, rolls)):
+        if bend is None or roll is None:
+            values.append(None)
+            continue
+        # A nearly stationary wrist below a steep forearm may be bearing weight.
+        # Exclude it from interpolation, including the padded blend into a nearby repair.
+        length = math_utils.distance(elbows[index], wrists[index])
+        supported = (elbows[index][1] - wrists[index][1] > 0.7 * length
+                     and speeds[index] * data.meters_per_unit < 0.08)
+        if supported and 60.0 <= bend <= 110.0 and abs(roll) < 90.0:
+            values.append(None)
+            continue
+        extension = 110.0 - 25.0 * math_utils.smoothstep(min(1.0, abs(roll) / 65.0))
+        values.append(math.hypot(bend / extension, roll / 115.0))
+    return values
+
+
+def check_wrist_excursion(data, parameters):
+    """Reports sustained combined wrist excursions.
+
+    Args:
+        data (MotionData): Sampled motion.
+        parameters (dict): Minimum duration and reporting options.
+
+    Returns:
+        CheckResult: Findings by side.
+    """
+    result = CheckResult()
+    for side in SIDES:
+        values = measure_wrist_excursion(data, side)
+        if values is not None:
+            flag_limit(result, values, 1.0, parameters["min_run"], f"{side} wrist")
+    if not result.series:
+        return CheckResult.skipped("No mapped arm chain.")
+    result.set_chart("relative bend and roll", 1.0, "Review threshold")
+    return result
 
 
 def check_wrist_bend(data, parameters):
@@ -394,6 +549,63 @@ def check_head_turn(data, parameters):
     return result
 
 
+def check_leg_twist(data, parameters):
+    """Flags feet rolled too far around the shin relative to the thigh (twisted knees).
+
+    Args:
+        data (MotionData): Sampled motion.
+        parameters (dict): angle_threshold, min_run.
+
+    Returns:
+        CheckResult: Findings.
+    """
+    result = run_twist_limit(data, parameters, "leg")
+    if not result.series:
+        return CheckResult.skipped(f"Missing roles: {', '.join(get_missing_side_roles(data, LEG_PARTS))}")
+    result.set_chart("degrees of roll from the median pose", parameters["angle_threshold"], "Max Angle")
+    return result
+
+
+def check_spine_twist(data, parameters):
+    """Flags the chest twisted too far around the spine relative to the hips.
+
+    Args:
+        data (MotionData): Sampled motion.
+        parameters (dict): angle_threshold, min_run.
+
+    Returns:
+        CheckResult: Findings.
+    """
+    result = run_twist_limit(data, parameters, "spine")
+    if not result.series:
+        return CheckResult.skipped("Needs separate hips, spine, and chest roles plus a neck or head role.")
+    result.set_chart("degrees of twist from the median pose", parameters["angle_threshold"], "Max Angle")
+    return result
+
+
+def check_twist_flip(data, parameters):
+    """Flags joints rolling around their bone faster than a body can (interpolation flips).
+
+    Bad interpolation between keys often spins a forearm, shin, head, or chest around its own
+    bone in a few frames while the bone barely moves, so position checks and pop checks miss it.
+
+    Args:
+        data (MotionData): Sampled motion.
+        parameters (dict): max_twist_speed, min_run.
+
+    Returns:
+        CheckResult: Findings.
+    """
+    result = CheckResult()
+    for joint in get_twist_joints(data):
+        speeds = get_twist_speeds(measure_joint_twist(data, joint), data.fps)
+        flag_limit(result, speeds, parameters["max_twist_speed"], parameters["min_run"], joint["label"])
+    if not result.series:
+        return CheckResult.skipped("No twist joints are mapped (forearms, legs, head, or spine).")
+    result.set_chart("degrees per second of roll", parameters["max_twist_speed"], "Twist Speed")
+    return result
+
+
 # ------------------------------------------------ Definitions ------------------------------------------------
 def build_min_run_parameter():
     """Builds the shared Min Run parameter.
@@ -405,6 +617,18 @@ def build_min_run_parameter():
 
 
 LIMIT_CHECKS = [
+    CheckDefinition(
+        key="wrist_excursion",
+        label="Combined Wrist Bend and Roll",
+        mode=MODE_BIPED,
+        description="Reviews unusual combinations of wrist bend and arm roll relative to this clip.",
+        function=check_wrist_excursion,
+        parameters=[
+            build_min_run_parameter(),
+            ParameterSpec("report_only", "Report Only", True, tooltip="Report poses without changing the score."),
+        ],
+        weight=0.5, warn_below=90, fail_below=50, event_penalty=0.0, frame_penalty=2.0,
+    ),
     CheckDefinition(
         key="elbow_hyperextension",
         label="Elbow Hyperextension",
@@ -489,5 +713,48 @@ LIMIT_CHECKS = [
         ],
         required_roles=["spine", "head"],
         weight=0.5, warn_below=90, fail_below=50, event_penalty=0.0, frame_penalty=2.0,
+    ),
+    CheckDefinition(
+        key="leg_twist",
+        label="Leg Twist",
+        mode=MODE_BIPED,
+        description=("Feet rolled too far around the shin relative to the thigh (a twisted knee), "
+                     "from the median roll. A knee only allows a few tens of degrees of shin rotation."),
+        function=check_leg_twist,
+        parameters=[
+            ParameterSpec("angle_threshold", "Max Angle", 90.0, 0.0, 180.0,
+                          "Roll (degrees) away from the median shin roll before it is flagged.", decimals=1),
+            build_min_run_parameter(),
+        ],
+        required_roles=LEG_ROLES,
+        weight=0.5, warn_below=90, fail_below=50, event_penalty=0.0, frame_penalty=2.0,
+    ),
+    CheckDefinition(
+        key="spine_twist",
+        label="Spine Twist",
+        mode=MODE_BIPED,
+        description=("Chest twisted too far around the spine relative to the hips, from the median twist. "
+                     "Needs separate hips, spine, and chest roles."),
+        function=check_spine_twist,
+        parameters=[
+            ParameterSpec("angle_threshold", "Max Angle", 90.0, 0.0, 180.0,
+                          "Twist (degrees) away from the median spine twist before it is flagged.", decimals=1),
+            build_min_run_parameter(),
+        ],
+        weight=0.5, warn_below=90, fail_below=50, event_penalty=0.0, frame_penalty=2.0,
+    ),
+    CheckDefinition(
+        key="twist_flip",
+        label="Twist Flip",
+        mode=MODE_BIPED,
+        description=("Forearms, shins, head, or chest spinning around their own bone faster than a body "
+                     "can, usually a flip from bad interpolation between keys."),
+        function=check_twist_flip,
+        parameters=[
+            ParameterSpec("max_twist_speed", "Twist Speed", 1440.0, 10.0, 100000.0,
+                          "Roll speed (degrees per second) before a frame is flagged.", decimals=1),
+            ParameterSpec("min_run", "Min Run", 1, 1, 60, "Consecutive frames past the speed needed."),
+        ],
+        weight=1.0, warn_below=90, fail_below=50, event_penalty=15.0, frame_penalty=0.0,
     ),
 ]

@@ -167,7 +167,9 @@ class TaskValidationMayaScene(task_base.BatchTask):
         )
         results = self.run_validators()
         has_issues = any(result_data.get("status_value", 0) > 1 for result_data in results)
-        run_state.record_validation(project, bool(results) and not has_issues)
+        highest_status = max((result.get("status_value", 0) for result in results), default=0)
+        outcome = "warning" if highest_status == 2 else None
+        run_state.record_validation(project, bool(results) and not has_issues, outcome=outcome)
         self.write_validation_log_if_needed(
             work_item=work_item,
             step_output_dir=step_output_dir,
@@ -378,7 +380,8 @@ class TaskValidationFileIntegrity(task_base.BatchTask):
         context = context or {}
         issues = self.collect_file_issues(work_item, context.get("work_items") or [])
         has_issues = bool(issues)
-        run_state.record_validation(project, not has_issues)
+        only_warnings = has_issues and all(issue.get("severity") == "Warning" for issue in issues)
+        run_state.record_validation(project, not has_issues, outcome="warning" if only_warnings else None)
         self.write_validation_log_if_needed(work_item, step_output_dir, issues, has_issues, context=context)
         from gt.tools.batch_processor.batch_processor_file_control import apply_issue_action
 

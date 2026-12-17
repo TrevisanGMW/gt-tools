@@ -1,0 +1,85 @@
+{
+    "name": "|rig|controls|C_global_CTRL|C_globalOffset_CTRL|C_hips_JNT_driver|L_rearUpperLeg_offset|L_rearUpperLeg_parentOffset|L_rearUpperLeg_CTRL|L_rearLowerLeg_offset|L_rearLowerLeg_CTRL|L_rearPaw_offset|L_rearPaw_CTRL|L_rearToes_offset|L_rearToes_CTRL|L_rearBall_offset|L_rearBall_CTRL",
+    "transform": null,
+    "shapes": [
+        {
+            "name": "circle_pos_xShape",
+            "points": [
+                [
+                    0.0,
+                    -2.272,
+                    -2.272
+                ],
+                [
+                    0.0,
+                    -0.0,
+                    -3.211
+                ],
+                [
+                    0.0,
+                    2.272,
+                    -2.272
+                ],
+                [
+                    0.0,
+                    3.211,
+                    -0.0
+                ],
+                [
+                    0.0,
+                    2.272,
+                    2.272
+                ],
+                [
+                    0.0,
+                    -0.0,
+                    3.211
+                ],
+                [
+                    0.0,
+                    -2.272,
+                    2.272
+                ],
+                [
+                    0.0,
+                    -3.211,
+                    -0.0
+                ],
+                [
+                    0.0,
+                    -2.272,
+                    -2.272
+                ],
+                [
+                    0.0,
+                    -0.0,
+                    -3.211
+                ],
+                [
+                    0.0,
+                    2.272,
+                    -2.272
+                ]
+            ],
+            "degree": 3,
+            "knot": [
+                -2.0,
+                -1.0,
+                0.0,
+                1.0,
+                2.0,
+                3.0,
+                4.0,
+                5.0,
+                6.0,
+                7.0,
+                8.0,
+                9.0,
+                10.0
+            ],
+            "periodic": true,
+            "is_bezier": false
+        }
+    ],
+    "uuid": "boykvwe1n337-fk-rearBall"
+}

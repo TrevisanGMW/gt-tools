@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bust-gradient" x1="60" y1="256" x2="452" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#B79EE4"/>
+      <stop offset="1" stop-color="#9A7DDF"/>
+    </linearGradient>
+  </defs>
+  <!-- Scan frame corners -->
+  <path fill="none" stroke="#bdbdbd" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"
+        d="M42,120 V42 H120 M392,42 H470 V120"/>
+  <!-- Shoulders -->
+  <path fill="url(#bust-gradient)" stroke="#1D1D1D" stroke-width="8"
+        d="M64,486 C64,398 130,344 210,330 L302,330 C382,344 448,398 448,486 Z"/>
+  <!-- Neck -->
+  <path fill="url(#bust-gradient)" stroke="#1D1D1D" stroke-width="8" d="M214,286 H298 V346 C272,362 240,362 214,346 Z"/>
+  <!-- Head -->
+  <path fill="url(#bust-gradient)" stroke="#1D1D1D" stroke-width="8"
+        d="M256,70 C330,70 372,124 372,196 C372,262 322,318 256,318 C190,318 140,262 140,196 C140,124 182,70 256,70 Z"/>
+  <!-- Face landmarks -->
+  <path fill="none" stroke="#1D1D1D" stroke-width="7" stroke-linejoin="round"
+        d="M206,180 L256,228 L306,180 M206,180 L218,266 L256,228 L294,266 L306,180 M218,266 H294"/>
+  <g fill="#1D1D1D">
+    <circle cx="206" cy="180" r="15"/>
+    <circle cx="306" cy="180" r="15"/>
+    <circle cx="256" cy="228" r="15"/>
+    <circle cx="218" cy="266" r="13"/>
+    <circle cx="294" cy="266" r="13"/>
+  </g>
+  <!-- Body joints -->
+  <path fill="none" stroke="#1D1D1D" stroke-width="7" stroke-linecap="round" d="M160,420 L256,392 L352,420 M256,392 V486"/>
+  <g fill="#bdbdbd" stroke="#1D1D1D" stroke-width="6">
+    <circle cx="160" cy="420" r="16"/>
+    <circle cx="352" cy="420" r="16"/>
+    <circle cx="256" cy="392" r="16"/>
+  </g>
+</svg>

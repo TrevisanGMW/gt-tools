@@ -1,6 +1,6 @@
 """Read-only browser for resolved Batch Processor environment variables."""
 
-from gt.ui.environment_variables_dialog import (
+from gt.ui.env_vars_dialog import (
     EnvironmentVariablesDialog as _EnvironmentVariablesDialog,
 )
 

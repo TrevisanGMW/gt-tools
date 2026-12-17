@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_frame">
+		<!-- Viewport corners. -->
+		<path d="M52,168 V52 H168 M344,52 H460 V168 M460,344 V460 H344 M168,460 H52 V344" style="fill:none;stroke:#1D1D1D;stroke-width:80;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M52,168 V52 H168 M344,52 H460 V168 M460,344 V460 H344 M168,460 H52 V344" style="fill:none;stroke:#E0E0E0;stroke-width:32;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Framed button. -->
+		<rect x="144" y="176" width="224" height="160" rx="30" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

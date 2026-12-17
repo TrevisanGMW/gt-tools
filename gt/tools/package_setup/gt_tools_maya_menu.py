@@ -6,6 +6,7 @@
 from gt.core.version import get_package_version
 import gt.ui.resource_library as ui_res_lib
 from gt.core.prefs import PackagePrefs
+from gt.tools.splash_manager.splash_manager_runtime import on_maya_startup
 from gt.ui.maya_menu import MayaMenu
 from gt.utils.dependency import is_auto_install_enabled
 import logging
@@ -53,6 +54,7 @@ def load_menu(*args):
     logger.debug(f"Args: {str(args)}")
     package_version = get_package_version() or "?.?.?"
 
+    on_maya_startup()
     menu = MayaMenu(MENU_NAME)
     # ------------------------------------ General / Tools ------------------------------------
     menu.add_sub_menu("General", icon=ui_res_lib.Icon.root_general, parent_to_root=True)
@@ -247,6 +249,12 @@ def load_menu(*args):
         icon=ui_res_lib.Icon.tool_make_ik_stretchy,
     )
     menu.add_menu_item(
+        label="MetaHuman Manager",
+        command=IMPORT_TOOL + 'initialize_tool("metahuman_manager")',
+        tooltip="Sets up MetaHuman for Maya, builds character packages, fits faces and exports biped rig projects.",
+        icon=ui_res_lib.Icon.tool_metahuman_manager,
+    )
+    menu.add_menu_item(
         label="Mirror Cluster Tool",
         command=IMPORT_TOOL + 'initialize_tool("mirror_cluster_tool")',
         tooltip="Automated solution for mirroring clusters.",
@@ -305,6 +313,12 @@ def load_menu(*args):
         icon=ui_res_lib.Icon.tool_clip_tracker,
     )
     menu.add_menu_item(
+        label="Control Picker",
+        command=IMPORT_TOOL + 'initialize_tool("control_picker")',
+        tooltip="Opens picker panels that select and drive rig controls, with an Edit Mode to build them.",
+        icon=ui_res_lib.Icon.tool_control_picker,
+    )
+    menu.add_menu_item(
         label="Copy/Paste Animation",
         command=IMPORT_TOOL + 'initialize_tool("anim_copy_paste")',
         tooltip="Copies persistent animation data with scoped keyframe support and character namespace mapping.",
@@ -350,12 +364,6 @@ def load_menu(*args):
     # ------------------------------------ Miscellaneous ------------------------------------
     menu.add_sub_menu("Miscellaneous", icon=ui_res_lib.Icon.root_miscellaneous, parent_to_root=True)
     menu.add_menu_item(
-        label="fSpy Importer",
-        command=IMPORT_TOOL + 'initialize_tool("fspy_importer")',
-        tooltip="Imports the JSON data exported out of fSpy (Camera Matching software).",
-        icon=ui_res_lib.Icon.tool_fspy_importer,
-    )
-    menu.add_menu_item(
         label="Maya to Discord",
         command=IMPORT_TOOL + 'initialize_tool("maya_to_discord")',
         tooltip="Send images and videos (playblasts) from Maya to Discord using a "
@@ -367,6 +375,12 @@ def load_menu(*args):
         command=IMPORT_TOOL + 'initialize_tool("render_calculator")',
         tooltip="Helps calculate how long it's going to take to render an image sequence.",
         icon=ui_res_lib.Icon.tool_render_calculator,
+    )
+    menu.add_menu_item(
+        label="Splash Manager",
+        command=IMPORT_TOOL + 'initialize_tool("splash_manager")',
+        tooltip="Choose and rotate startup artwork across Maya versions.",
+        icon=ui_res_lib.Icon.tool_splash_manager,
     )
     menu.add_menu_item(
         label="Startup Scripts",
@@ -579,6 +593,12 @@ def load_menu(*args):
     if package_prefs.is_legacy_menu_visible():
         menu.add_sub_menu("Legacy", icon=ui_res_lib.Icon.root_rigging, parent_to_root=True)
         menu.add_divider(parent="Legacy", divider_label="General")
+        menu.add_menu_item(
+            label="fSpy Importer",
+            command=IMPORT_TOOL + 'initialize_tool("legacy_fspy_importer")',
+            tooltip="Imports the JSON data exported out of fSpy (Camera Matching software).",
+            icon=ui_res_lib.Icon.tool_fspy_importer,
+        )
         menu.add_menu_item(
             label="Render Checklist",
             command=IMPORT_TOOL + 'initialize_tool("legacy_render_checklist")',

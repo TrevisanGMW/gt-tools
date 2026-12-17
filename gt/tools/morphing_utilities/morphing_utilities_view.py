@@ -28,14 +28,12 @@ class MorphingUtilitiesView(metaclass=MayaWindowMeta):
 
         Args:
             parent (QWidget, optional): Maya main window parent.
-            version (str, optional): Version displayed in the title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = None
         self.version = version
         title = "Morphing Utilities"
-        if version:
-            title += f" - (v{version})"
         self.setWindowTitle(title)
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_morphing_utils))
         self.setMinimumWidth(340)

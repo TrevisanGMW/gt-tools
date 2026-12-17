@@ -672,3 +672,207 @@ class TestAnimCore(unittest.TestCase):
         result = core_anim.get_double_keyframes(obj_list=["cube_double"])
         expected = ["cube_double_rotateY", "cube_double_scaleY", "cube_double_translateX"]
         self.assertEqual(expected, result)
+
+
+def create_anim_layer_test_scene(namespace=""):
+    """Creates a keyed control with a fix layer and a nested override layer.
+
+    Args:
+        namespace (str, optional): Namespace receiving the control.
+
+    Returns:
+        str: Long name of the animated control.
+    """
+    if namespace:
+        cmds.namespace(add=namespace)
+        cmds.namespace(set=namespace)
+    cmds.circle(name="ctrl", constructionHistory=False)
+    cmds.namespace(set=":")
+    control = cmds.ls(f"{namespace}:ctrl" if namespace else "ctrl", long=True)[0]
+    for key_time, key_value in [(1, 0), (12, 4), (24, 1)]:
+        cmds.setKeyframe(control, attribute="translateX", time=key_time, value=key_value)
+    cmds.playbackOptions(minTime=1, maxTime=24)
+    return control
+
+
+def add_fix_layers(control):
+    """Adds an additive fix layer and a child override layer to a control.
+
+    Args:
+        control (str): Animated control.
+
+    Returns:
+        tuple: Additive layer name and override layer name.
+    """
+    fix_layer = cmds.animLayer("fix_offset")
+    cmds.animLayer(fix_layer, edit=True, attribute=f"{control}.translateX")
+    cmds.setKeyframe(control, attribute="translateX", animLayer=fix_layer, time=5)
+    fix_curve = core_anim.get_anim_layer_curve(fix_layer, f"{control}.translateX")
+    cmds.setKeyframe(fix_curve, time=5, value=0.5)
+    cmds.setKeyframe(fix_curve, time=10, value=-1.0)
+    cmds.keyTangent(fix_curve, edit=True, index=(1, 1), lock=False)
+    cmds.keyTangent(fix_curve, edit=True, index=(1, 1), inAngle=30, outAngle=-15)
+    override_layer = cmds.animLayer("fix_pose", override=True, parent=fix_layer)
+    cmds.animLayer(override_layer, edit=True, attribute=f"{control}.translateY")
+    cmds.setKeyframe(control, attribute="translateY", animLayer=override_layer, time=3)
+    cmds.setKeyframe(core_anim.get_anim_layer_curve(override_layer, f"{control}.translateY"), time=3, value=7)
+    cmds.setAttr(f"{override_layer}.weight", 0.5)
+    return fix_layer, override_layer
+
+
+class TestAnimLayerCore(unittest.TestCase):
+    def setUp(self):
+        maya_test_tools.force_new_scene()
+
+    @classmethod
+    def setUpClass(cls):
+        maya_test_tools.import_maya_standalone(initialize=True)  # Start Maya Headless (mayapy.exe)
+
+    def test_match_name_patterns(self):
+        expected = [True, False, True, True]
+        result = [
+            core_anim.match_name_patterns("fix_arm", "fix_*"),
+            core_anim.match_name_patterns("pipeline_layer", "fix_*, manual_*"),
+            core_anim.match_name_patterns("Manual_Leg", ["fix_*", "manual_*"]),
+            core_anim.match_name_patterns("anything", ""),
+        ]
+        self.assertEqual(expected, result)
+
+    def test_build_sample_times(self):
+        expected = [1.0, 12.5, 24.0]
+        result = core_anim.build_sample_times(1, 24, 3)
+        self.assertEqual(expected, result)
+
+    def test_compare_animation_samples(self):
+        expected = {"max_deviation": 0.5, "changed_plugs": ["a.tx"], "missing_plugs": ["c.tx"]}
+        result = core_anim.compare_animation_samples(
+            {"a.tx": [1.0, 2.0], "b.tx": [0.0, 0.0], "c.tx": [1.0]},
+            {"a.tx": [1.0, 2.5], "b.tx": [0.0, 0.001]},
+            tolerance=0.01,
+        )
+        self.assertEqual(expected, result)
+
+    def test_get_anim_layers_stacking_order(self):
+        control = create_anim_layer_test_scene()
+        add_fix_layers(control)
+        cmds.animLayer("pipeline_layer")
+        expected = ["fix_offset", "fix_pose", "pipeline_layer"]
+        result = core_anim.get_anim_layers()
+        self.assertEqual(expected, result)
+
+    def test_extract_anim_layers_filters_and_records_hierarchy(self):
+        control = create_anim_layer_test_scene()
+        add_fix_layers(control)
+        cmds.animLayer("pipeline_layer")
+        result = core_anim.extract_anim_layers("fix_*")
+        expected = [("fix_offset", ""), ("fix_pose", "fix_offset")]
+        self.assertEqual(expected, [(layer["name"], layer["parent"]) for layer in result])
+        expected = True
+        self.assertEqual(expected, bool(result[1]["properties"]["override"]))
+
+    def test_apply_anim_layers_round_trip_matches_evaluated_animation(self):
+        control = create_anim_layer_test_scene()
+        add_fix_layers(control)
+        sample_times = [float(frame) for frame in range(1, 25)]
+        expected_values = {
+            attribute_name: [cmds.getAttr(f"{control}.{attribute_name}", time=frame) for frame in sample_times]
+            for attribute_name in ["translateX", "translateY"]
+        }
+        layers_data = core_anim.extract_anim_layers("fix_*")
+        maya_test_tools.force_new_scene()
+        new_control = create_anim_layer_test_scene(namespace="chr")
+        report = core_anim.apply_anim_layers(layers_data)
+        expected = ["fix_offset", "fix_pose"]
+        self.assertEqual(expected, report.get("created"))
+        expected = {}
+        self.assertEqual(expected, report.get("missing_plugs"))
+        for attribute_name, values in expected_values.items():
+            result = [cmds.getAttr(f"{new_control}.{attribute_name}", time=frame) for frame in sample_times]
+            for expected_value, result_value in zip(values, result):
+                self.assertAlmostEqual(expected_value, result_value, places=5)
+        expected = "fix_offset"
+        self.assertEqual(expected, cmds.animLayer("fix_pose", query=True, parent=True))
+
+    def test_apply_anim_layers_existing_policy(self):
+        control = create_anim_layer_test_scene()
+        add_fix_layers(control)
+        layers_data = core_anim.extract_anim_layers("fix_offset")
+        result = core_anim.apply_anim_layers(
+            layers_data, existing_policy=core_anim.AnimationConstants.ExistingLayerPolicy.SKIP
+        )
+        expected = ["fix_offset"]
+        self.assertEqual(expected, result.get("skipped"))
+        with self.assertRaises(RuntimeError):
+            core_anim.apply_anim_layers(
+                layers_data, existing_policy=core_anim.AnimationConstants.ExistingLayerPolicy.ERROR
+            )
+        result = core_anim.apply_anim_layers(layers_data)
+        expected = ["fix_offset"]
+        self.assertEqual(expected, result.get("created"))
+        expected = 1
+        self.assertEqual(expected, len([layer for layer in cmds.ls(type="animLayer") if "fix_offset" in layer]))
+
+    def test_apply_anim_layers_reports_missing_nodes(self):
+        control = create_anim_layer_test_scene()
+        add_fix_layers(control)
+        layers_data = core_anim.extract_anim_layers("fix_offset")
+        maya_test_tools.force_new_scene()
+        result = core_anim.apply_anim_layers(layers_data)
+        expected = {"fix_offset": ["ctrl.translateX"]}
+        self.assertEqual(expected, result.get("missing_plugs"))
+
+    def test_sample_base_animation_ignores_layers(self):
+        control = create_anim_layer_test_scene()
+        plugs = {"tx": f"{control}.translateX"}
+        sample_times = core_anim.build_sample_times(1, 24, 5)
+        expected = core_anim.sample_base_animation(plugs, sample_times)
+        add_fix_layers(control)
+        result = core_anim.sample_base_animation(plugs, sample_times)
+        self.assertEqual(expected, result)
+
+    def test_temporary_value_units_restores_units(self):
+        with core_anim.temporary_value_units({"linear": "m", "angle": "rad"}):
+            expected = ("m", "rad")
+            result = (cmds.currentUnit(query=True, linear=True), cmds.currentUnit(query=True, angle=True))
+            self.assertEqual(expected, result)
+        expected = ("cm", "deg")
+        result = (cmds.currentUnit(query=True, linear=True), cmds.currentUnit(query=True, angle=True))
+        self.assertEqual(expected, result)
+
+    def test_bake_anim_layers_to_base_matches_and_removes_layers(self):
+        control = create_anim_layer_test_scene()
+        cmds.setKeyframe(control, attribute="translateX", time=40, value=9)
+        fix_layer, override_layer = add_fix_layers(control)
+        sample_times = [float(frame) for frame in range(1, 25)]
+        cmds.dgdirty(allPlugs=True)
+        expected_values = [cmds.getAttr(f"{control}.translateX", time=frame) for frame in sample_times]
+        result = core_anim.bake_anim_layers_to_base([fix_layer, override_layer])
+        expected = (1.0, 24.0)
+        self.assertEqual(expected, (result.get("start"), result.get("end")))
+        expected = []
+        self.assertEqual(expected, cmds.ls(type="animLayer"))
+        cmds.dgdirty(allPlugs=True)
+        result_values = [cmds.getAttr(f"{control}.translateX", time=frame) for frame in sample_times]
+        for expected_value, result_value in zip(expected_values, result_values):
+            self.assertAlmostEqual(expected_value, result_value, places=5)
+        expected = 9.0
+        self.assertAlmostEqual(expected, cmds.getAttr(f"{control}.translateX", time=40), places=5)
+
+    def test_bake_anim_layers_to_base_keeps_other_layers_stacking(self):
+        control = create_anim_layer_test_scene()
+        fix_layer, _ = add_fix_layers(control)
+        pipeline_layer = cmds.animLayer("pipeline_layer")
+        cmds.animLayer(pipeline_layer, edit=True, attribute=f"{control}.translateX")
+        cmds.setKeyframe(control, attribute="translateX", animLayer=pipeline_layer, time=1)
+        pipeline_curve = core_anim.get_anim_layer_curve(pipeline_layer, f"{control}.translateX")
+        cmds.setKeyframe(pipeline_curve, time=1, value=1.0)
+        sample_times = [float(frame) for frame in range(1, 25)]
+        cmds.dgdirty(allPlugs=True)
+        expected_values = [cmds.getAttr(f"{control}.translateX", time=frame) for frame in sample_times]
+        core_anim.bake_anim_layers_to_base([fix_layer, "fix_pose"])
+        expected = ["BaseAnimation", "pipeline_layer"]
+        self.assertEqual(expected, sorted(cmds.ls(type="animLayer")))
+        cmds.dgdirty(allPlugs=True)
+        result_values = [cmds.getAttr(f"{control}.translateX", time=frame) for frame in sample_times]
+        for expected_value, result_value in zip(expected_values, result_values):
+            self.assertAlmostEqual(expected_value, result_value, places=5)

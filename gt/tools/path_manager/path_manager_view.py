@@ -20,7 +20,7 @@ class PathManagerView(metaclass=MayaWindowMeta):
         Args:
             parent (QWidget, optional): Parent widget.
             controller (PathManagerController, optional): Connected controller.
-            version (str, optional): Tool version shown in the window title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = controller
@@ -39,8 +39,6 @@ class PathManagerView(metaclass=MayaWindowMeta):
     def _set_window_properties(self):
         """Configures the dockable window's title, icon, and size limits."""
         title = constants.TOOL_NAME
-        if self.version:
-            title += f" - (v{self.version})"
         self.setWindowTitle(title)
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_path_manager))
         self.setMinimumSize(constants.WINDOW_MINIMUM_WIDTH, constants.WINDOW_MINIMUM_HEIGHT)

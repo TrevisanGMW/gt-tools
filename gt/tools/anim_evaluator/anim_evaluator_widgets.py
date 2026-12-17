@@ -10,6 +10,7 @@ from gt.core.motion_eval import presets
 import gt.ui.qt_import as ui_qt
 from functools import partial
 import os
+import re
 
 MAX_SPIN_VALUE = 1000000
 PRESET_FILE_FILTER = "Evaluation Preset (*.json);;All Files (*)"
@@ -37,6 +38,176 @@ HEADER_STYLESHEET = (
     "QHeaderView::section { background-color: #3A3A3A; color: #CCCCCC; border: none; "
     "border-right: 1px solid #2B2B2B; padding: 3px 4px; }"
 )
+
+
+SENTENCE_BREAK = re.compile(r"(?<=[a-z0-9)\]\"'%][.!?])[ \t]+(?=[A-Z(\"'])")
+TOOLTIP_LINE_LENGTH = 90
+
+
+def wrap_tooltip_line(line, width=TOOLTIP_LINE_LENGTH):
+    """Wraps one long tooltip line at word boundaries, keeping its indentation.
+
+    Args:
+        line (str): Line without newlines.
+        width (int): Longest line length.
+
+    Returns:
+        list: Wrapped lines.
+    """
+    indent = line[:len(line) - len(line.lstrip())]
+    lines, current = [], ""
+    for word in line.split():
+        candidate = f"{current} {word}" if current else word
+        if current and len(indent) + len(candidate) > width:
+            lines.append(indent + current)
+            current = word
+        else:
+            current = candidate
+    lines.append(indent + current)
+    return lines
+
+
+def format_tooltip(text):
+    """Puts every sentence of a tooltip on its own line and wraps very long lines.
+
+    Args:
+        text (str): Tooltip text.
+
+    Returns:
+        str: Formatted tooltip.
+    """
+    if not text:
+        return text or ""
+    lines = []
+    for line in str(text).split("\n"):
+        for sentence in SENTENCE_BREAK.split(line):
+            lines.extend(wrap_tooltip_line(sentence) if sentence.strip() else [sentence])
+    return "\n".join(lines)
+
+
+def format_child_tooltips(root):
+    """Formats the tooltips of a widget and all of its children (see format_tooltip).
+
+    Args:
+        root (QWidget): Top widget.
+    """
+    for widget in [root] + root.findChildren(ui_qt.QtWidgets.QWidget):
+        tooltip = widget.toolTip()
+        if tooltip:
+            widget.setToolTip(format_tooltip(tooltip))
+
+
+DEFAULT_VISIBLE_CHECK_ROWS = 10
+
+
+class HeightGrip(ui_qt.QtWidgets.QWidget):
+    """A bar under a widget that changes the widget's height when dragged.
+
+    Double-click fits the target to its full content when a fit getter is given.
+    """
+
+    def __init__(self, target, minimum_height=40, fit_height_getter=None, parent=None):
+        """Initializes the grip.
+
+        Args:
+            target (QWidget): Widget whose height is changed.
+            minimum_height (int): Smallest height the drag allows.
+            fit_height_getter (callable, optional): Returns the height that shows all content.
+            parent (QWidget, optional): Parent widget.
+        """
+        super().__init__(parent)
+        self.target = target
+        self.minimum_height = int(minimum_height)
+        self.fit_height_getter = fit_height_getter
+        self.press_y = None
+        self.press_height = 0
+        self.hovered = False
+        self.setFixedHeight(12)
+        self.setCursor(ui_qt.QtGui.QCursor(ui_qt.QtCore.Qt.SizeVerCursor))
+        self.setToolTip("Drag to make the list taller or shorter.\nDouble-click to show every row.")
+
+    def get_event_y(self, event):
+        """Gets the global vertical position of a mouse event.
+
+        Args:
+            event (QMouseEvent): Event.
+
+        Returns:
+            float: Global Y.
+        """
+        if hasattr(event, "globalPosition"):
+            return event.globalPosition().y()
+        return event.globalPos().y()
+
+    def mousePressEvent(self, event):
+        """Starts a drag.
+
+        Args:
+            event (QMouseEvent): Event.
+        """
+        self.press_y = self.get_event_y(event)
+        self.press_height = self.target.height()
+
+    def mouseMoveEvent(self, event):
+        """Resizes the target while dragging.
+
+        Args:
+            event (QMouseEvent): Event.
+        """
+        if self.press_y is None:
+            return
+        height = int(self.press_height + self.get_event_y(event) - self.press_y)
+        self.target.setFixedHeight(max(self.minimum_height, height))
+
+    def mouseReleaseEvent(self, event):
+        """Ends a drag.
+
+        Args:
+            event (QMouseEvent): Event.
+        """
+        self.press_y = None
+
+    def mouseDoubleClickEvent(self, event):
+        """Fits the target to its content.
+
+        Args:
+            event (QMouseEvent): Event.
+        """
+        if callable(self.fit_height_getter):
+            self.target.setFixedHeight(max(self.minimum_height, int(self.fit_height_getter())))
+
+    def enterEvent(self, event):
+        """Highlights the grip.
+
+        Args:
+            event (QEvent): Event.
+        """
+        self.hovered = True
+        self.update()
+
+    def leaveEvent(self, event):
+        """Removes the highlight.
+
+        Args:
+            event (QEvent): Event.
+        """
+        self.hovered = False
+        self.update()
+
+    def paintEvent(self, event):
+        """Draws a short bar with grip lines.
+
+        Args:
+            event (QPaintEvent): Event.
+        """
+        painter = ui_qt.QtGui.QPainter(self)
+        color = ui_qt.QtGui.QColor("#8A8A8A" if self.hovered else "#5A5A5A")
+        painter.setPen(ui_qt.QtGui.QPen(color, 1))
+        center_x = self.width() // 2
+        center_y = self.height() // 2
+        for offset in (-2, 1):
+            painter.drawLine(center_x - 24, center_y + offset, center_x + 24, center_y + offset)
+        painter.end()
 
 
 class EmptyClickDeselector(ui_qt.QtCore.QObject):
@@ -120,7 +291,7 @@ def create_parameter_widget(spec, value, callback):
         widget = ui_qt.QtWidgets.QLineEdit(str(value))
         widget.setPlaceholderText("e.g. 10-24, 80")
         widget.editingFinished.connect(lambda: callback(widget.text()))
-    widget.setToolTip(spec.tooltip or spec.label)
+    widget.setToolTip(format_tooltip(spec.tooltip or spec.label))
     return widget
 
 
@@ -200,10 +371,13 @@ class PresetEditorWidget(ui_qt.QtWidgets.QWidget):
         self.checks_label = None
         self.check_table = None
         self.advanced_group = None
+        self.advanced_title = None
+        self.table_grip = None
         self.advanced_stack = None
         self.summary_label = None
         self.build_ui()
         self.refresh()
+        format_child_tooltips(self)
 
     # ------------------------------------------------ Build ------------------------------------------------
     def build_ui(self):
@@ -222,13 +396,12 @@ class PresetEditorWidget(ui_qt.QtWidgets.QWidget):
         self.check_table = ui_qt.QtWidgets.QTableWidget(0, len(CHECK_TABLE_COLUMNS))
         self.check_table.setHorizontalHeaderLabels(CHECK_TABLE_COLUMNS)
         for column, tooltip in enumerate(CHECK_TABLE_TOOLTIPS):
-            self.check_table.horizontalHeaderItem(column).setToolTip(tooltip)
+            self.check_table.horizontalHeaderItem(column).setToolTip(format_tooltip(tooltip))
         self.check_table.verticalHeader().setVisible(False)
         self.check_table.setSelectionBehavior(ui_qt.QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
         self.check_table.setSelectionMode(ui_qt.QtLib.SelectionMode.SingleSelection)
         self.check_table.setEditTriggers(ui_qt.QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
         self.check_table.setAutoScroll(False)
-        self.check_table.setMinimumHeight(240)
         header = self.check_table.horizontalHeader()
         header.setStretchLastSection(False)
         header.setSectionResizeMode(1, ui_qt.QtLib.QHeaderView.Stretch)
@@ -236,19 +409,52 @@ class PresetEditorWidget(ui_qt.QtWidgets.QWidget):
             header.setSectionResizeMode(column, ui_qt.QtLib.QHeaderView.Interactive)
         self.check_table.itemSelectionChanged.connect(self.on_check_selection_changed)
         install_empty_click_deselect(self.check_table)
-        layout.addWidget(self.check_table, 1)
-        self.advanced_group = ui_qt.QtWidgets.QGroupBox("Detection Settings")
+        self.check_table.setMinimumHeight(120)
+        # The group draws its title as a label inside the frame: a QGroupBox title is clipped when
+        # display scaling makes the font taller than the stylesheet's title margin.
+        self.advanced_group = ui_qt.QtWidgets.QFrame()
+        self.advanced_group.setObjectName("detectionSettings")
+        self.advanced_group.setStyleSheet(
+            "QFrame#detectionSettings { border: 1px solid #4A4A4A; border-radius: 4px; }"
+        )
         self.advanced_group.setToolTip("Settings of the selected check. Hover each field for details.")
         advanced_layout = ui_qt.QtWidgets.QVBoxLayout(self.advanced_group)
-        advanced_layout.setContentsMargins(8, 8, 8, 8)
+        advanced_layout.setContentsMargins(8, 6, 8, 8)
+        self.advanced_title = ui_qt.QtWidgets.QLabel("Detection Settings")
+        self.advanced_title.setStyleSheet("font-weight: bold;")
+        self.advanced_title.setWordWrap(True)
+        advanced_layout.addWidget(self.advanced_title)
+        # The grip sets the list's own height, so the editor grows and a parent scroll area scrolls,
+        # instead of a splitter that can only trade space with the settings below.
+        self.check_table.setFixedHeight(self.get_check_table_height(DEFAULT_VISIBLE_CHECK_ROWS))
+        layout.addWidget(self.check_table)
+        self.table_grip = HeightGrip(self.check_table, minimum_height=self.get_check_table_height(3),
+                                     fit_height_getter=self.get_check_table_height)
+        layout.addWidget(self.table_grip)
+        layout.addWidget(self.advanced_group)
         self.advanced_stack = ui_qt.QtWidgets.QStackedWidget()
         self.advanced_placeholder = ui_qt.QtWidgets.QLabel("Select a check above to edit its detection settings.")
         self.advanced_placeholder.setAlignment(ui_qt.QtLib.AlignmentFlag.AlignCenter)
         self.advanced_placeholder.setStyleSheet("color: #8A8A8A; padding: 12px;")
         self.advanced_stack.addWidget(self.advanced_placeholder)
         advanced_layout.addWidget(self.advanced_stack)
-        layout.addWidget(self.advanced_group)
         layout.addLayout(self.build_button_row())
+
+    def get_check_table_height(self, row_count=None):
+        """Gets the check list height that shows a number of rows.
+
+        Args:
+            row_count (int, optional): Rows to show. Defaults to every row of the list.
+
+        Returns:
+            int: Height in pixels (scales with the font and display scaling).
+        """
+        if row_count is None:
+            row_count = max(1, self.check_table.rowCount())
+        row_height = self.check_table.verticalHeader().defaultSectionSize()
+        header_height = self.check_table.horizontalHeader().sizeHint().height()
+        scroll_height = self.check_table.horizontalScrollBar().sizeHint().height()
+        return row_height * row_count + header_height + scroll_height + 2 * self.check_table.frameWidth() + 2
 
     def build_global_group(self):
         """Builds the global settings grid.
@@ -299,6 +505,8 @@ class PresetEditorWidget(ui_qt.QtWidgets.QWidget):
         """
         row = ui_qt.QtWidgets.QHBoxLayout()
         self.summary_label = ui_qt.QtWidgets.QLabel()
+        self.summary_label.setWordWrap(True)
+        self.summary_label.setMinimumWidth(80)
         self.summary_label.setToolTip("Only values that differ from the defaults are stored in the preset.")
         row.addWidget(self.summary_label, 1)
         for label_text, tooltip, callback in (
@@ -461,7 +669,7 @@ class PresetEditorWidget(ui_qt.QtWidgets.QWidget):
             widgets[key] = widget
         label_item = ui_qt.QtWidgets.QTableWidgetItem(check.label)
         group_text = "Biped check (needs a skeleton)." if check.mode == checks_base.MODE_BIPED else "General check."
-        label_item.setToolTip(f"{check.description}\n{group_text}")
+        label_item.setToolTip(format_tooltip(f"{check.description}\n{group_text}"))
         self.check_table.setItem(row, 1, label_item)
         self.check_row_widgets[check.key] = widgets
         self.update_row_style(check.key, values)
@@ -581,10 +789,10 @@ class PresetEditorWidget(ui_qt.QtWidgets.QWidget):
         page = self.advanced_pages.get(check_key)
         if page is None:
             self.advanced_stack.setCurrentWidget(self.advanced_placeholder)
-            self.advanced_group.setTitle("Detection Settings")
+            self.advanced_title.setText("Detection Settings")
             return
         self.advanced_stack.setCurrentWidget(page)
-        self.advanced_group.setTitle(f"Detection Settings - {presets.get_check(check_key).label}")
+        self.advanced_title.setText(f"Detection Settings - {presets.get_check(check_key).label}")
 
     def select_check(self, check_key):
         """Selects a check row without scrolling any parent view.

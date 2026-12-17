@@ -28,7 +28,7 @@ class RenamerView(metaclass=MayaWindowMeta):
             ui_qt.QtLib.SizePolicy.Expanding,
             ui_qt.QtLib.SizePolicy.Expanding,
         )
-        self.setWindowTitle("Renamer" + (" - (v{0})".format(version) if version else ""))
+        self.setWindowTitle("Renamer")
         self.setMinimumWidth(self.WINDOW_WIDTH)
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_renamer))
         self.setStyleSheet(self._build_stylesheet())

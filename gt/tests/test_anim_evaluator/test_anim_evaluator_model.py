@@ -98,5 +98,19 @@ class TestAnimEvaluatorModel(unittest.TestCase):
         self.assertEqual("biped", model.get_mode())
 
 
+class TestRepairParameterText(unittest.TestCase):
+    def test_parse(self):
+        self.assertIsNone(model_module.parse_parameter_text("  "))
+        self.assertEqual(3, model_module.parse_parameter_text("3"))
+        self.assertEqual(0.5, model_module.parse_parameter_text("0.5"))
+        self.assertEqual(True, model_module.parse_parameter_text("True"))
+        self.assertEqual(["left_foot", "right_foot"], model_module.parse_parameter_text("left_foot, right_foot"))
+        self.assertEqual("still", model_module.parse_parameter_text("still"))
+
+    def test_format_round_trip(self):
+        for value in (None, 4, 0.25, ["a", "b"], "average"):
+            self.assertEqual(value, model_module.parse_parameter_text(model_module.format_parameter_text(value)))
+
+
 if __name__ == "__main__":
     unittest.main()

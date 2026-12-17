@@ -115,8 +115,9 @@ class TestLockTiming(unittest.TestCase):
             for frame, matrix in enumerate(host.local_frames["right_foot_jnt"]):
                 matrix[14] -= frame * 0.05
             scene = RepairScene(host=host, template=template)
+            # The fixture leg already sits at the reach limit; the reach release is tested elsewhere.
             result = registry.get_fix("foot_lock").function(
-                scene, (10, 20), [], {"lead_side": lead})
+                scene, (10, 20), [], {"lead_side": lead, "release_extension": 0})
             self.assertEqual(expected, [tuple(lock["frames"]) for lock in result["locks"]])
             self.assertEqual([[10, 20], [10, 20]], [lock["issue_frames"] for lock in result["locks"]])
 
@@ -159,7 +160,7 @@ class TestLockTiming(unittest.TestCase):
 
     def test_lock_rejects_increased_slide_or_speed(self):
         """Leaves constant travel intact when a local pin would require catching up faster."""
-        host = build_leg_host()
+        host = build_leg_host(hips_step=2.0)  # catching up would exceed the small absolute allowance
         scene = RepairScene(host=host, template=build_template())
         result = registry.get_fix("foot_lock").function(
             scene, (10, 20), [], {"side": "left", "max_extension": 1.0})

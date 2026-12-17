@@ -273,6 +273,25 @@ class SceneHost:
         """
         return contextlib.nullcontext()
 
+    def undo_session(self):
+        """Optional. Turns undo on with an unlimited queue inside the block, restoring it afterwards.
+
+        Returns:
+            contextlib.AbstractContextManager: Context manager.
+        """
+        return contextlib.nullcontext()
+
+    def undo_edit_block(self, label):
+        """Optional. Undoes the last edit block when it is the next undo item.
+
+        Args:
+            label (str): Label given to edit_block.
+
+        Returns:
+            bool: True when it was undone (False when the host cannot undo it).
+        """
+        return False
+
     def prepare_bounded_keying(self, node_paths, start_frame, end_frame):
         """Optionally preserves curve shape around a bounded rotation edit.
 
@@ -290,6 +309,37 @@ class SceneHost:
             frames (list): Whole frame numbers.
             local_matrices (list): One flat 16-value local matrix (child-in-parent space) per frame.
             channels (tuple): "rotate" and/or "translate".
+
+        Returns:
+            dict: {"keys": int keys set, "warnings": list of str}.
+        """
+        raise NotImplementedError(f"The {self.label or self.name} host cannot write keys.")
+
+    def get_channel_values(self, node_path, channel, start_frame, end_frame):
+        """Optional (needed by channel repairs). Reads a node's local channel values per frame.
+
+        Args:
+            node_path (str): Node path.
+            channel (str): "translate", "rotate" (degrees), or "scale".
+            start_frame (int): First frame.
+            end_frame (int): Last frame.
+
+        Returns:
+            list: (x, y, z) per frame; values may be NaN or infinite.
+        """
+        raise NotImplementedError(f"The {self.label or self.name} host cannot read channels.")
+
+    def key_channel_values(self, node_path, channel, frames, values, replace_driver=False):
+        """Optional (needed by channel repairs). Keys a node's local channel values on the given frames.
+
+        Args:
+            node_path (str): Node path.
+            channel (str): "translate", "rotate" (degrees), or "scale".
+            frames (list): Whole frame numbers.
+            values (list): (x, y, z) per frame.
+            replace_driver (bool): When the channel is driven by something other than keys, bake its
+                current values over the playback range into keys first and remove the driver.
+                Otherwise driven channels are skipped with a warning.
 
         Returns:
             dict: {"keys": int keys set, "warnings": list of str}.

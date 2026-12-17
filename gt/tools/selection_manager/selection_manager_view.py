@@ -22,7 +22,7 @@ class SelectionManagerView(metaclass=MayaWindowMeta):
         """
         super().__init__(parent=parent)
         self.controller = controller
-        self.setWindowTitle("Selection Manager" + (" - (v{0})".format(version) if version else ""))
+        self.setWindowTitle("Selection Manager")
         self.setMinimumWidth(350)
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_selection_manager))
         self.mode_btn = None

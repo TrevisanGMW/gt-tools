@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_recent">
+		<!-- Counterclockwise arrow around the clock. -->
+		<path d="M364,443.1 A216,216 0 1 1 416.5,111.5 L446.2,84.7 L438.4,210.6 L345.2,175.7 L374.9,148.9 A160,160 0 1 0 336,394.6 Z" transform="matrix(-1 0 0 1 512 0)" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Clock face. -->
+		<circle cx="256" cy="256" r="112" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Clock hands. -->
+		<path d="M256,192 V262 L306,294" style="fill:none;stroke:#1D1D1D;stroke-width:32;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

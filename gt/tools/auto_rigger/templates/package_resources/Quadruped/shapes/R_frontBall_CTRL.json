@@ -1,0 +1,85 @@
+{
+    "name": "|rig|controls|C_global_CTRL|C_globalOffset_CTRL|C_chest_JNT_driver|R_frontScapula_offset|R_frontScapula_autoPos|R_frontScapula_parentOffset|R_frontScapula_CTRL|R_frontUpperLeg_offset|R_frontUpperLeg_parentOffset|R_frontUpperLeg_CTRL|R_frontLowerLeg_offset|R_frontLowerLeg_CTRL|R_frontPaw_offset|R_frontPaw_CTRL|R_frontToes_offset|R_frontToes_CTRL|R_frontBall_offset|R_frontBall_CTRL",
+    "transform": null,
+    "shapes": [
+        {
+            "name": "circle_pos_xShape",
+            "points": [
+                [
+                    0.0,
+                    -2.001,
+                    -2.001
+                ],
+                [
+                    0.0,
+                    0.0,
+                    -2.828
+                ],
+                [
+                    0.0,
+                    2.001,
+                    -2.001
+                ],
+                [
+                    0.0,
+                    2.828,
+                    -0.0
+                ],
+                [
+                    0.0,
+                    2.001,
+                    2.001
+                ],
+                [
+                    0.0,
+                    0.0,
+                    2.828
+                ],
+                [
+                    0.0,
+                    -2.001,
+                    2.001
+                ],
+                [
+                    0.0,
+                    -2.828,
+                    -0.0
+                ],
+                [
+                    0.0,
+                    -2.001,
+                    -2.001
+                ],
+                [
+                    0.0,
+                    0.0,
+                    -2.828
+                ],
+                [
+                    0.0,
+                    2.001,
+                    -2.001
+                ]
+            ],
+            "degree": 3,
+            "knot": [
+                -2.0,
+                -1.0,
+                0.0,
+                1.0,
+                2.0,
+                3.0,
+                4.0,
+                5.0,
+                6.0,
+                7.0,
+                8.0,
+                9.0,
+                10.0
+            ],
+            "periodic": true,
+            "is_bezier": false
+        }
+    ],
+    "uuid": "h71ea109vhsb-fk-frontBall"
+}

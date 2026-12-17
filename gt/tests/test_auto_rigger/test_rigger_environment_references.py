@@ -18,7 +18,7 @@ class TestRiggerEnvironmentReferences(unittest.TestCase):
         self.project_data = {
             "uuid": "project-uuid",
             "name": "Biped",
-            "preferences": {"project_dir": "{project-file-dir}/rig"},
+            "preferences": {"project_dir": "{home-dir}/rig"},
             "modules": [
                 {
                     "module": "ModuleGeneric",
@@ -37,7 +37,7 @@ class TestRiggerEnvironmentReferences(unittest.TestCase):
             ],
         }
 
-    def test_module_uses_are_direct_and_project_file_dir_is_indirect(self):
+    def test_module_uses_are_direct_and_home_dir_is_indirect(self):
         """Follows the project directory setting to module paths."""
         references = rig_env_refs.find_project_references(
             self.project_data, module_labels={"module-a": "Generic (Arm)"}
@@ -49,7 +49,7 @@ class TestRiggerEnvironmentReferences(unittest.TestCase):
         expected = [("Generic (Arm)", False)]
         self.assertEqual(expected, project_dir_uses)
         project_file_dir_uses = [
-            (reference["source_kind"], reference["via"]) for reference in references["project-file-dir"]
+            (reference["source_kind"], reference["via"]) for reference in references["home-dir"]
         ]
         expected = [("variable", []), ("module", ["project-dir"])]
         self.assertEqual(expected, project_file_dir_uses)
@@ -62,12 +62,11 @@ class TestRiggerEnvironmentReferences(unittest.TestCase):
         self.assertNotIn("module-b", [ref["source_id"] for ref in references["project-dir"]])
 
     def test_missing_project_dir_uses_default(self):
-        """Treats an unset project directory as the project file folder."""
+        """An unset directory introduces no extra variable references."""
         self.project_data["preferences"] = {}
         references = rig_env_refs.find_project_references(self.project_data)
 
-        labels = [reference["source_label"] for reference in references["project-file-dir"]]
-        self.assertIn("{project-dir} (default project directory)", labels)
+        self.assertNotIn("project-file-dir", references)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_search_x5F_replace">
+		<!-- Magnifier handle. -->
+		<path d="M336,336 L448,448" style="fill:none;stroke:#1D1D1D;stroke-width:104;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M336,336 L448,448" style="fill:none;stroke:#BDBDBD;stroke-width:56;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Lens. -->
+		<circle cx="212" cy="212" r="164" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Swap arrows. -->
+		<path d="M128,168 H288 M248,124 L292,168 L248,212" style="fill:none;stroke:#1D1D1D;stroke-width:34;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M296,268 H136 M176,224 L132,268 L176,312" style="fill:none;stroke:#1D1D1D;stroke-width:34;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

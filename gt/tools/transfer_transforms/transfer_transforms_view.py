@@ -29,7 +29,7 @@ class TransferTransformsView(metaclass=MayaWindowMeta):
             version (str, optional): Tool version.
         """
         super().__init__(parent=parent)
-        self.setWindowTitle("Transfer Transforms" + (f" - (v{version})" if version else ""))
+        self.setWindowTitle("Transfer Transforms")
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_transfer_transforms))
         self.setMinimumWidth(340)
         self.attribute_widgets = {}

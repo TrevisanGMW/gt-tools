@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_action_x5F_key">
+		<!-- Timeline. -->
+		<path d="M44,256 H468" style="fill:none;stroke:#1D1D1D;stroke-width:72;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M44,256 H468" style="fill:none;stroke:#6B6B6B;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Keyframe. -->
+		<path d="M256,72 L440,256 L256,440 L72,256 Z" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Key highlight. -->
+		<path d="M256,168 L344,256 L256,344 L168,256 Z" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:20;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

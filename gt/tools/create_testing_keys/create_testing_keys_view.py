@@ -15,14 +15,12 @@ class CreateTestingKeysView(metaclass=MayaWindowMeta):
 
         Args:
             parent (QWidget, optional): Parent widget.
-            version (str, optional): Tool version displayed in the title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = None
         self.offset_fields = {}
         title = model.SCRIPT_NAME
-        if version:
-            title += f" - (v{version})"
         self.setWindowTitle(title)
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_testing_keys))
         self.setMinimumWidth(300)

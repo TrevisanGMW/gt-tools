@@ -1,8 +1,7 @@
 """Import-safe helpers that find where Auto Rigger environment variables are used."""
 
-import gt.core.environment_references as core_env_refs
+import gt.core.env_vars as core_env_refs
 
-DEFAULT_PROJECT_DIR = "{project-file-dir}"
 _MODULE_IDENTITY_KEYS = ("uuid", "parent", "mirror", "module", "active")
 
 
@@ -14,7 +13,7 @@ def build_reference_sources(project_data, module_labels=None):
         module_labels (dict, optional): Module UUIDs mapped to display labels.
 
     Returns:
-        list: Reference sources for ``gt.core.environment_references.find_references``.
+        list: Reference sources for ``gt.core.env_vars.find_references``.
     """
     project_data = dict(project_data or {})
     module_labels = module_labels or {}
@@ -28,7 +27,7 @@ def build_reference_sources(project_data, module_labels=None):
             "kind": "variable",
             "id": "project-dir",
             "label": project_dir_label,
-            "data": {"project_dir": configured_project_dir or DEFAULT_PROJECT_DIR},
+            "data": {"project_dir": configured_project_dir},
             "defines": "project-dir",
         }
     ]

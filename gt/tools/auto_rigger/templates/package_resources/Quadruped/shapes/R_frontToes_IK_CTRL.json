@@ -1,0 +1,41 @@
+{
+    "name": "|rig|controls|C_global_CTRL|C_globalOffset_CTRL|R_frontToes_IK_offset|R_frontToes_IK_parentOffset|R_frontToes_IK_CTRL",
+    "transform": null,
+    "shapes": [
+        {
+            "name": "square_pos_xShape",
+            "points": [
+                [
+                    -3.832,
+                    -2.0,
+                    -2.832
+                ],
+                [
+                    -3.832,
+                    -2.0,
+                    4.832
+                ],
+                [
+                    3.832,
+                    -2.0,
+                    4.832
+                ],
+                [
+                    3.832,
+                    -2.0,
+                    -2.832
+                ],
+                [
+                    -3.832,
+                    -2.0,
+                    -2.832
+                ]
+            ],
+            "degree": 1,
+            "knot": null,
+            "periodic": false,
+            "is_bezier": false
+        }
+    ],
+    "uuid": "h71ea109vhsb-ik-frontToes"
+}

@@ -1,87 +1,143 @@
-from maya import OpenMayaUI as OpenMayaUI
-import gt.core.version as core_version
-import gt.ui.qt_import as ui_qt
-import maya.cmds as cmds
+"""Displays GT Tools version and troubleshooting information."""
+
+import platform
+
+from gt import __version__
+from gt.core import session as core_session
+from gt.core import version as core_version
+from gt.tools.package_setup.tool_versions import get_tool_versions
+from gt.ui import qt_import as ui_qt
+from gt.ui import qt_utils
+from gt.ui.resource_library import Icon
+from gt.utils.request import open_url_in_browser
+
+
+ABOUT_TEXT = (
+    "GT Tools is a free collection of Python scripts for Autodesk Maya designed to automate repetitive tasks, "
+    "streamline workflows, and extend Maya’s native capabilities. Tools are accessible through a dedicated GT Tools "
+    "menu organized into categories including modeling, rigging, and utilities, or they can be called directly via "
+    "Python for custom pipeline integration. Developed by Guilherme Trevisan and provided as is."
+)
+
+
+def build_support_details(tool_name=None, tool_version=None, include_tool_versions=True):
+    """Collects version and environment details for troubleshooting.
+
+    Args:
+        tool_name (str, optional): Display name of the tool that opened About.
+        tool_version (str, optional): Version of that tool.
+        include_tool_versions (bool): Include the package-wide tool lists.
+
+    Returns:
+        str: Plain text that can be pasted into a support report.
+    """
+    details = ["System Versions:", f"GT Tools package: {__version__}"]
+
+    try:
+        from maya import cmds
+
+        maya_version = cmds.about(version=True)
+        maya_api_version = cmds.about(apiVersion=True)
+    except (ImportError, AttributeError, RuntimeError):
+        details.append("Session: Standalone")
+    else:
+        details.append(f"Maya: {maya_version} (API {maya_api_version})")
+        installed_version = core_version.get_installed_version(verbose=False)
+        if installed_version and installed_version != __version__:
+            details.append(f"Installed GT Tools version: {installed_version}")
+
+    details.extend(
+        [
+            f"Python: {platform.python_version()}",
+            f"Qt: {ui_qt.QtCore.qVersion()} ({ui_qt.PySide.__name__} {ui_qt.PySide.__version__})",
+            f"OS: {platform.platform(terse=True)}",
+        ]
+    )
+
+    if not include_tool_versions:
+        if tool_name and tool_version:
+            details.insert(1, f"{tool_name} version: {tool_version}")
+        return "\n".join(details)
+
+    details.extend(["", "Tool Versions:"])
+    tool_versions, legacy_versions = get_tool_versions()
+    if tool_name and tool_version:
+        tool_versions.pop(tool_name.lower().replace(" ", "_"), None)
+        details.append(f"{tool_name} version: {tool_version}")
+    for name in sorted(tool_versions, key=str.casefold):
+        version = tool_versions[name] or "Version unavailable"
+        details.append(f"{name}: {version}")
+    if legacy_versions:
+        details.extend(["", "Legacy Tools:"])
+        for name in sorted(legacy_versions, key=str.casefold):
+            version = legacy_versions[name] or "Version unavailable"
+            details.append(f"{name}: {version}")
+
+    return "\n".join(details)
+
+
+def show_about_window(
+    parent=None, tool_name=None, tool_version=None, description=ABOUT_TEXT, include_tool_versions=True
+):
+    """Shows the copyable About dialog in an existing Qt session.
+
+    Args:
+        parent (QWidget, optional): Window that owns the dialog.
+        tool_name (str, optional): Display name of the tool that opened About.
+        tool_version (str, optional): Version of that tool.
+        description (str): Introduction displayed above the version details.
+        include_tool_versions (bool): Include the package-wide tool lists.
+
+    Returns:
+        QDialog: The open About dialog.
+    """
+    application = ui_qt.QtWidgets.QApplication.instance()
+    title = f"About {tool_name or 'GT Tools'}"
+    object_name = f"gt_tools_about_{tool_name}" if tool_name else "build_gui_about_gt_tools"
+    for window in application.topLevelWidgets():
+        if window.objectName() == object_name and window.parent() == parent and window.isVisible():
+            window.raise_()
+            window.activateWindow()
+            return window
+
+    details = build_support_details(
+        tool_name=tool_name, tool_version=tool_version, include_tool_versions=include_tool_versions
+    )
+    dialog = ui_qt.QtWidgets.QDialog(parent)
+    dialog.setObjectName(object_name)
+    dialog.setWindowTitle(title)
+    dialog.setWindowIcon(ui_qt.QtGui.QIcon(Icon.misc_about))
+    dialog.setAttribute(ui_qt.QtCore.Qt.WA_DeleteOnClose)
+    dialog.resize(520, 400)
+
+    about_text = ui_qt.QtWidgets.QPlainTextEdit(f"{description}\n\n{details}", dialog)
+    about_text.setReadOnly(True)
+    about_text.setAccessibleName("About and troubleshooting details")
+
+    project_button = ui_qt.QtWidgets.QPushButton("Project on GitHub", dialog)
+    project_button.clicked.connect(lambda: open_url_in_browser("https://github.com/TrevisanGMW/gt-tools"))
+    copy_button = ui_qt.QtWidgets.QPushButton("Copy Details", dialog)
+    copy_button.clicked.connect(lambda: application.clipboard().setText(details))
+    close_button = ui_qt.QtWidgets.QPushButton("Close", dialog)
+    close_button.clicked.connect(dialog.close)
+    buttons = ui_qt.QtWidgets.QHBoxLayout()
+    buttons.addWidget(project_button)
+    buttons.addStretch()
+    buttons.addWidget(copy_button)
+    buttons.addWidget(close_button)
+
+    layout = ui_qt.QtWidgets.QVBoxLayout(dialog)
+    layout.addWidget(about_text)
+    layout.addLayout(buttons)
+    dialog.show()
+    return dialog
 
 
 def build_gui_about_gt_tools():
-    """Creates "About" window for the Tools menu"""
+    """Opens the About dialog from the GT Tools menu.
 
-    gt_version = core_version.get_installed_version()
-
-    window_name = "build_gui_about_gt_tools"
-    if cmds.window(window_name, exists=True):
-        cmds.deleteUI(window_name, window=True)
-
-    cmds.window(window_name, title="About - GT Tools", mnb=False, mxb=False, s=True)
-    cmds.window(window_name, e=True, s=True, wh=[1, 1])
-
-    cmds.columnLayout("main_column", p=window_name)
-
-    # Title Text
-    cmds.separator(h=12, style="none")  # Empty Space
-    cmds.rowColumnLayout(nc=1, cw=[(1, 310)], cs=[(1, 10)], p="main_column")  # Window Size Adjustment
-    cmds.rowColumnLayout(nc=1, cw=[(1, 300)], cs=[(1, 10)], p="main_column")  # Title Column
-    cmds.text("GT Tools", bgc=[0.4, 0.4, 0.4], fn="boldLabelFont", align="center")
-    cmds.separator(h=10, style="none", p="main_column")  # Empty Space
-
-    cmds.rowColumnLayout(nc=1, cw=[(1, 300)], cs=[(1, 10)], p="main_column")
-    cmds.text(l="Version Installed: " + gt_version, align="center", fn="boldLabelFont")
-    cmds.separator(h=5, style="none")  # Empty Space
-    cmds.text(l="GT Tools is a free collection of Maya scripts", align="center")
-
-    cmds.separator(h=15, style="none")  # Empty Space
-    cmds.text(l="About:", align="center", fn="boldLabelFont")
-    cmds.text(
-        l="This is my collection of scripts for Autodesk Maya.\n"
-        "These scripts were created with the aim of automating,\n e"
-        "nhancing or simply filling the missing details of what\n I find lacking in Maya.",
-        align="center",
-    )
-    cmds.separator(h=15, style="none")  # Empty Space
-    cmds.text(
-        l="When installed you can find a pull-down menu that\n provides easy access to a variety of related tools.",
-        align="center",
-    )
-    cmds.separator(h=5, style="none")  # Empty Space
-    cmds.text(
-        l="This menu contains sub-menus that have been\n organized to contain related tools.\n "
-        "For example: modeling, rigging, utilities, etc...",
-        align="center",
-    )
-    cmds.separator(h=15, style="none")  # Empty Space
-    cmds.text(
-        l="All of these items are supplied as is.\nYou alone are responsible for any issues.\n" "Use at your own risk.",
-        align="center",
-    )
-    cmds.separator(h=15, style="none")  # Empty Space
-    cmds.text(l="Hopefully these scripts are helpful to you\nas they are to me.", align="center")
-    cmds.separator(h=15, style="none")  # Empty Space
-    cmds.rowColumnLayout(nc=2, cw=[(1, 140), (2, 140)], cs=[(1, 10), (2, 0)], p="main_column")
-    cmds.text("Guilherme Trevisan  ")
-    cmds.text(l='<a href="mailto:trevisangmw@gmail.com">TrevisanGMW@gmail.com</a>', hl=True, highlightColor=[1, 1, 1])
-    cmds.rowColumnLayout(nc=2, cw=[(1, 140), (2, 140)], cs=[(1, 10), (2, 0)], p="main_column")
-    cmds.separator(h=15, style="none")  # Empty Space
-    cmds.text(l='<a href="https://github.com/TrevisanGMW">Github</a>', hl=True, highlightColor=[1, 1, 1])
-    cmds.separator(h=7, style="none")  # Empty Space
-
-    # Close Button
-    cmds.rowColumnLayout(nc=1, cw=[(1, 300)], cs=[(1, 10)], p="main_column")
-    cmds.separator(h=10, style="none")
-    cmds.button(l="OK", h=30, c=lambda args: close_help_gui())
-    cmds.separator(h=8, style="none")
-
-    # Show and Lock Window
-    cmds.showWindow(window_name)
-    cmds.window(window_name, e=True, s=False)
-
-    # Set Window Icon
-    qw = OpenMayaUI.MQtUtil.findWindow(window_name)
-    widget = ui_qt.shiboken.wrapInstance(int(qw), ui_qt.QtWidgets.QWidget)
-    icon = ui_qt.QtGui.QIcon(":/question.png")
-    widget.setWindowIcon(icon)
-
-    def close_help_gui():
-        """Closes the package setup help window."""
-        if cmds.window(window_name, exists=True):
-            cmds.deleteUI(window_name, window=True)
+    Returns:
+        QDialog: The open About dialog.
+    """
+    parent = qt_utils.get_maya_main_window() if core_session.is_script_in_interactive_maya() else None
+    return show_about_window(parent=parent)

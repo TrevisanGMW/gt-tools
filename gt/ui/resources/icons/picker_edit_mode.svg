@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_edit_x5F_mode">
+		<!-- Picker button being edited. -->
+		<rect x="40" y="56" width="328" height="216" rx="34" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Pencil crossing the button corner. -->
+		<path d="M0,0 L84,-50 H304 Q352,-50 352,0 Q352,50 304,50 H84 Z" transform="translate(164,452) rotate(-45)" style="fill:#FF6A6A;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M0,0 L84,-50 V50 Z" transform="translate(164,452) rotate(-45)" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M0,0 L30,-18 V18 Z" transform="translate(164,452) rotate(-45)" style="fill:#1D1D1D;"/>
+		<path d="M268,-50 V50" transform="translate(164,452) rotate(-45)" style="fill:none;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

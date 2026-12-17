@@ -1,0 +1,41 @@
+{
+    "name": "|rig|controls|C_global_CTRL|C_globalOffset_CTRL|C_direction_offset|C_direction_CTRL|C_spine01_IK_offset|C_spine01_IK_CTRL_driven|C_spine01_IK_CTRL",
+    "transform": null,
+    "shapes": [
+        {
+            "name": "square_pos_xShape",
+            "points": [
+                [
+                    0.0,
+                    5.7858,
+                    -11.65
+                ],
+                [
+                    0.0,
+                    5.7858,
+                    11.65
+                ],
+                [
+                    -0.0,
+                    -21.1142,
+                    11.65
+                ],
+                [
+                    -0.0,
+                    -21.1142,
+                    -11.65
+                ],
+                [
+                    0.0,
+                    5.7858,
+                    -11.65
+                ]
+            ],
+            "degree": 1,
+            "knot": null,
+            "periodic": false,
+            "is_bezier": false
+        }
+    ],
+    "uuid": "qmzfx2tmt3sb-ik-spine01"
+}

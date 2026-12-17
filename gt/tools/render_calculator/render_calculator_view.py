@@ -17,13 +17,11 @@ class RenderCalculatorView(metaclass=qt_utils.MayaWindowMeta):
 
         Args:
             parent (QWidget, optional): Parent Maya widget.
-            version (str, optional): Tool version displayed in the window title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.setObjectName("RenderCalculator")
         window_title = "Render Calculator"
-        if version:
-            window_title += f" (v{version})"
         self.setWindowTitle(window_title)
         self.setWindowIcon(
             ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_render_calculator)

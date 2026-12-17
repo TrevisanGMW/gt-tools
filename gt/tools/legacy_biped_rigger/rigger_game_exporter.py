@@ -448,7 +448,7 @@ def build_gui_fbx_exporter():
 
     build_gui_world_space_baker = cmds.window(
         window_name,
-        title=SCRIPT_NAME + "  (v" + SCRIPT_VERSION + ")",
+        title=SCRIPT_NAME,
         titleBar=True,
         minimizeButton=False,
         maximizeButton=False,
@@ -490,25 +490,17 @@ def build_gui_fbx_exporter():
 
 
 def _open_gt_tools_documentation(*args):
-    """Opens a web browser with the auto rigger docs"""
+    """Opens the tool documentation in a web browser."""
     logger.debug(str(args))
-    cmds.showHelp("https://github.com/TrevisanGMW/gt-tools/tree/release/docs", absolute=True)
+    from gt.utils.request import get_package_docs_url
+
+    cmds.showHelp(get_package_docs_url("game_fbx_exporter"), absolute=True)
 
 
 # Tests
 if __name__ == "__main__":
     pass
     build_gui_fbx_exporter()
-
-    # # Export Model
-    # temp_file = 'C:\\Users\\guilherme.trevisan\\Desktop\\model.fbx'
-    # response = _export_fbx(temp_file, export_baked_animation=False)
-    # print(str(response))
-
-    # # Export Animation
-    # temp_file = 'C:\\Users\\guilherme.trevisan\\Desktop\\animation.fbx'
-    # response = _export_fbx(temp_file, export_baked_animation=True)
-    # print(str(response))
 
     # output = _export_fbx_file_dialog()
     # print(output)

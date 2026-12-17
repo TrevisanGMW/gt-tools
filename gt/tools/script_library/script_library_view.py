@@ -21,7 +21,7 @@ class ScriptLibraryView(metaclass=MayaWindowMeta):
         Args:
             parent (QWidget, optional): Parent Qt widget.
             controller (ScriptLibraryController, optional): Controller retained by the view.
-            version (str, optional): Tool version displayed in the title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = controller
@@ -68,8 +68,6 @@ class ScriptLibraryView(metaclass=MayaWindowMeta):
         self._editor_icon_value = ""
 
         window_title = "Script Library"
-        if version:
-            window_title += f" - (v{version})"
         self.setWindowTitle(window_title)
         self.setGeometry(100, 100, 760, 520)
         self.create_widgets()

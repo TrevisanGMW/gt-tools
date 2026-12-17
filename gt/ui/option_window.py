@@ -74,7 +74,7 @@ class OptionWindow(metaclass=qt_utils.MayaWindowMeta):
             description (str, optional): Short helper text shown under the header.
             parent (QWidget, optional): Parent widget. When omitted, the Maya main
                 window is used if available.
-            version (str, optional): Optional version appended to the window title.
+            version (str, optional): Retained for compatibility.
             workspace_restore_factory (str, optional): Import path to the function
                 that rebuilds this dynamic window after a Maya restart.
         """
@@ -90,12 +90,8 @@ class OptionWindow(metaclass=qt_utils.MayaWindowMeta):
         self.workspace_restore_factory = workspace_restore_factory
         self.allow_workspace_restore = bool(workspace_restore_factory)
 
-        window_title = title
-        if version:
-            window_title = f"{title} - (v{version})"
-
         self.setObjectName(object_name)
-        self.setWindowTitle(window_title)
+        self.setWindowTitle(title)
         self.setModal(False)
         self.setWindowFlags(self.windowFlags() | ui_qt.QtLib.WindowFlag.Tool)
         self.setAttribute(self._get_delete_on_close_attribute(), True)

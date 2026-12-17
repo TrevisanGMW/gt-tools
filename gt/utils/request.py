@@ -120,11 +120,28 @@ def open_url_in_browser(url):
         logger.warning(f"An error occurred when opening URL in browser: {e}")
 
 
-def open_package_docs_url_in_browser():
+def get_package_docs_url(tool_name=None):
+    """Builds a link to the documentation shipped on the release branch.
+
+    Args:
+        tool_name (str, optional): File stem under docs/tools. Defaults to the index.
+
+    Returns:
+        str: GitHub URL for the requested page.
     """
-    Opens the package docs URL in a web browser.
+    repository = "https://github.com/TrevisanGMW/gt-tools"
+    if tool_name:
+        return f"{repository}/blob/release/docs/tools/{tool_name}.md"
+    return f"{repository}/tree/release/docs"
+
+
+def open_package_docs_url_in_browser(tool_name=None):
+    """Opens the documentation index or an individual tool page.
+
+    Args:
+        tool_name (str, optional): File stem under docs/tools. Defaults to the index.
     """
-    open_url_in_browser(r"https://github.com/TrevisanGMW/gt-tools/tree/release/docs")
+    open_url_in_browser(get_package_docs_url(tool_name))
 
 
 def get_http_response_type(status_code):

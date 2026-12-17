@@ -108,8 +108,6 @@ class ClipTrackerView(metaclass=ui_qt_utils.MayaWindowMeta):
         self.clear_layout()
         self.update_ui_scale_metrics(force=True)
         title = "Clip Tracker"
-        if self.version:
-            title += " - (v{0})".format(self.version)
         self.setWindowTitle(title)
         self.resize(780, 710)
 
@@ -816,6 +814,7 @@ class ClipTrackerView(metaclass=ui_qt_utils.MayaWindowMeta):
         self.timeline_widget.set_mode(model.timeline_mode)
         self.timeline_widget.set_show_names(model.timeline_show_names)
         self.timeline_widget.set_sync_time_on_edit(model.timeline_sync_time_edit)
+        self.timeline_widget.set_limit_scrubbing(model.timeline_limit_scrubbing)
         self.timeline_widget.set_allow_outside_range(model.timeline_allow_outside_range)
         self.timeline_widget.set_magnet_state(model.timeline_magnet_enabled, model.timeline_snap_tolerance)
         self.timeline_widget.set_clips(model.get_data())

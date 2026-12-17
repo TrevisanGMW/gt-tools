@@ -38,7 +38,7 @@ def build_gui_uv_transfer():
 
     window_gui_uv_transfer = cmds.window(
         "build_gui_uv_transfer",
-        title=script_name + " - (v" + script_version + ")",
+        title=script_name,
         titleBar=True,
         minimizeButton=False,
         maximizeButton=False,
@@ -407,7 +407,9 @@ def delete_temp_namespace(temp_namespace):
 
 def open_transfer_uvs_docs():
     """Opens a web browser with the docs about this script"""
-    cmds.showHelp("https://github.com/TrevisanGMW/gt-tools/tree/release/docs#-gt-transfer-uvs-", absolute=True)
+    from gt.utils.request import get_package_docs_url
+
+    cmds.showHelp(get_package_docs_url("transfer_uvs"), absolute=True)
 
 
 def get_uv_shells(obj):

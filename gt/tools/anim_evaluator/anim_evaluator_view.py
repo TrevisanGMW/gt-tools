@@ -5,6 +5,7 @@ Animation Evaluator View - Widgets only. Builds without Maya scene data or contr
 from gt.tools.anim_evaluator.anim_evaluator_widgets import PresetEditorWidget, DISABLED_STYLESHEET
 from gt.tools.anim_evaluator.anim_evaluator_widgets import HEADER_STYLESHEET, fit_combo_to_items
 from gt.tools.anim_evaluator.anim_evaluator_widgets import install_empty_click_deselect, get_text_width
+from gt.tools.anim_evaluator.anim_evaluator_widgets import format_tooltip, format_child_tooltips
 from gt.core.motion_eval import checks_base
 from gt.core.motion_eval import presets
 from gt.core.motion_eval import sampling
@@ -30,6 +31,13 @@ TARGET_MODE_LABELS = {
 LABEL_WIDTH = 64
 RESULT_COLUMNS = ["Check", "Score", "Status", "Frames", "Events"]
 ROLE_COLUMNS = ["Role", "Joint Names (comma separated)", "Resolved In Scene"]
+# Separates the tabs so their names never read as one line (the base style draws unselected tabs
+# in the pane color with no gap between them).
+TAB_BAR_STYLESHEET = (
+    "QTabBar::tab:top { padding: 6px 16px; margin-right: 4px; border: 1px solid #4A4A4A; border-bottom: none; } "
+    "QTabBar::tab:top:!selected { background-color: #383838; color: #B8B8B8; margin-top: 2px; } "
+    "QTabBar::tab:top:selected { background-color: #4F4F4F; color: #FFFFFF; border-top: 2px solid #6FA8DC; }"
+)
 
 
 class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
@@ -40,17 +48,18 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
 
         Args:
             parent (QWidget, optional): Maya parent window.
-            version (str, optional): Version shown in the title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = None
         self.buttons = {}
-        self.setWindowTitle("Animation Evaluator" + (f" - (v{version})" if version else ""))
+        self.setWindowTitle("Animation Evaluator")
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_anim_evaluator))
         self.setStyleSheet("\n".join((
             ui_res_lib.Stylesheet.maya_dialog_base,
             ui_res_lib.Stylesheet.checkbox_base,
             ui_res_lib.Stylesheet.tab_widget_base,
+            TAB_BAR_STYLESHEET,
             ui_res_lib.Stylesheet.scroll_bar_base,
             "QWidget { color: #DDDDDD; } QGroupBox { margin-top: 12px; padding-top: 8px; } "
             "QTreeWidget, QTableWidget { background-color: #2B2B2B; alternate-background-color: #303030; }",
@@ -61,7 +70,6 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
         layout = ui_qt.QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
-        layout.addLayout(self.build_header())
         layout.addWidget(self.build_setup_group())
         self.tabs = ui_qt.QtWidgets.QTabWidget()
         self.tabs.addTab(self.build_results_tab(), "Results")
@@ -76,6 +84,7 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
         self.status_label.setMinimumHeight(32)
         layout.addWidget(self.status_label)
         self.resize(640, 820)
+        format_child_tooltips(self)
         qt_utils.center_window(self)
 
     # ------------------------------------------------ Helpers ------------------------------------------------
@@ -146,31 +155,20 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
         for index in range(combo.count()):
             tooltip = tooltips.get(combo.itemText(index))
             if tooltip:
-                combo.setItemData(index, tooltip, ui_qt.QtLib.ItemDataRole.ToolTipRole)
+                combo.setItemData(index, format_tooltip(tooltip), ui_qt.QtLib.ItemDataRole.ToolTipRole)
 
     # ------------------------------------------------ Build ------------------------------------------------
-    def build_header(self):
-        """Builds the title row.
-
-        Returns:
-            QHBoxLayout: Header layout.
-        """
-        header = ui_qt.QtWidgets.QHBoxLayout()
-        title = ui_qt.QtWidgets.QLabel("Animation Evaluator")
-        title.setFont(qt_utils.get_font(ui_res_lib.Font.roboto))
-        header.addWidget(title, 1)
-        header.addWidget(self.button("reset", "Reset Options",
-                                     "Restore every tool setting, the skeleton, and the checks to their defaults."))
-        return header
-
     def build_setup_group(self):
-        """Builds the always-visible setup controls.
+        """Builds the always-visible setup controls (a framed block without a title).
 
         Returns:
-            QGroupBox: Setup group.
+            QFrame: Setup block.
         """
-        group = ui_qt.QtWidgets.QGroupBox("Setup")
+        group = ui_qt.QtWidgets.QFrame()
+        group.setObjectName("setupFrame")
+        group.setStyleSheet("QFrame#setupFrame { border: 1px solid #4A4A4A; border-radius: 4px; }")
         layout = ui_qt.QtWidgets.QVBoxLayout(group)
+        layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(5)
         mode_tooltip = (
             "What to check:\n"
@@ -277,8 +275,10 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
         self.results_tree.setAlternatingRowColors(True)
         self.results_tree.setToolTip(
             "Expand a check to see where it found issues.\n"
-            "Double-click a frame span to jump to it, or an offender to select it in Maya."
+            "Double-click a frame span to jump to it, or an offender to select it in Maya.\n"
+            "Right-click a failed or warning check to repair it."
         )
+        self.results_tree.setContextMenuPolicy(ui_qt.QtCore.Qt.CustomContextMenu)
         header = self.results_tree.header()
         header.setSectionResizeMode(0, ui_qt.QtLib.QHeaderView.Stretch)
         for column in range(1, len(RESULT_COLUMNS)):
@@ -292,7 +292,12 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
                                       "with the file and can be read by other tools or batch scripts.\n"
                                       "Where it goes is set in the Preferences tab (default: motionEval.motionScore).\n"
                                       "The scene is modified (undoable) but not saved."))
-        actions.addWidget(self.button("copy_summary", "Copy Summary", "Copy a text summary to the clipboard."))
+        actions.addWidget(self.button("show_summary", "Summary...",
+                                      "Open the text summary in a window.\nIt has a Copy to Clipboard button."))
+        actions.addWidget(self.button("repair_all", "Repair All...",
+                                      "Run the first suggested repair of every failed or warning check.\n"
+                                      "The planned repairs are listed before anything runs.\n"
+                                      "One Undo reverts all of them."))
         actions.addWidget(self.button("export_report", "Export Report...",
                                       "Save the full report (every check, span, and setting) as JSON."))
         actions.addWidget(self.button("export_graphs", "Export Graphs...",
@@ -311,8 +316,30 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
         layout = ui_qt.QtWidgets.QVBoxLayout(widget)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.build_score_group())
+        layout.addWidget(self.build_reset_group())
         layout.addStretch(1)
         return widget
+
+    def build_reset_group(self):
+        """Builds the reset section of the preferences tab.
+
+        Returns:
+            QGroupBox: Reset group.
+        """
+        group = ui_qt.QtWidgets.QGroupBox("Reset")
+        layout = ui_qt.QtWidgets.QVBoxLayout(group)
+        layout.setContentsMargins(8, 8, 8, 8)
+        description = ui_qt.QtWidgets.QLabel(
+            "Restores the mode, skeleton, range, every check setting, and these preferences to their defaults."
+        )
+        description.setStyleSheet("color: #A0A0A0;")
+        description.setWordWrap(True)
+        layout.addWidget(description)
+        layout.addWidget(self.button(
+            "reset", "Reset All Tool Settings",
+            "Restore the mode, skeleton, frame range, check settings, and preferences to their defaults.\n"
+            "The scene and the last results are not changed."))
+        return group
 
     def build_score_group(self):
         """Builds the score attribute options used by Write Score.
@@ -327,7 +354,7 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
         grid.setHorizontalSpacing(10)
         grid.setVerticalSpacing(6)
         description = ui_qt.QtWidgets.QLabel(
-            "Write Score (Results tab) saves the score as an attribute in the scene, so it travels\n"
+            "Write Score (Results tab) saves the score as an attribute in the scene, so it travels "
             "with the file and other tools or batch post-scripts can read it."
         )
         description.setStyleSheet("color: #A0A0A0;")
@@ -437,7 +464,7 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
             )
             role_item.setFlags(ui_qt.QtLib.ItemFlag.ItemIsEnabled | ui_qt.QtLib.ItemFlag.ItemIsSelectable)
             required_text = " Required for Biped mode." if required else ""
-            role_item.setToolTip(templates.ROLE_DESCRIPTIONS[role_key] + required_text)
+            role_item.setToolTip(format_tooltip(templates.ROLE_DESCRIPTIONS[role_key] + required_text))
             self.role_table.setItem(row, 0, role_item)
             self.role_table.setItem(row, 1, ui_qt.QtWidgets.QTableWidgetItem(""))
             resolved_item = ui_qt.QtWidgets.QTableWidgetItem("")
@@ -505,7 +532,7 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
             score = "" if entry.get("score") is None else str(entry["score"])
             item = ui_qt.QtWidgets.QTreeWidgetItem(
                 [
-                    entry.get("label", ""),
+                    entry.get("label", "") + (" (report only)" if entry.get("report_only") else ""),
                     score,
                     status,
                     str(entry.get("flagged_frames", "")),
@@ -514,7 +541,8 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
             )
             color = ui_qt.QtGui.QBrush(ui_qt.QtGui.QColor(STATUS_COLORS.get(status, "#DDDDDD")))
             item.setForeground(2, color)
-            item.setToolTip(0, entry.get("skip_reason") or "")
+            item.setToolTip(0, format_tooltip(entry.get("skip_reason") or ""))
+            item.setData(0, user_role, {"check": entry.get("key", "")})
             for start, end in entry.get("spans") or []:
                 span_item = ui_qt.QtWidgets.QTreeWidgetItem([f"Frames {start}-{end}", "", "", str(end - start + 1), ""])
                 span_item.setData(0, user_role, {"frame": start})
@@ -529,6 +557,58 @@ class AnimEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
             if entry.get("skip_reason") and status == checks_base.STATUS_SKIPPED:
                 item.addChild(ui_qt.QtWidgets.QTreeWidgetItem([entry["skip_reason"], "", "", "", ""]))
             self.results_tree.addTopLevelItem(item)
+
+    def get_result_check_key(self, position):
+        """Gets the check of the results row under a position (child rows give their check).
+
+        Args:
+            position (QPoint): Position in the results tree viewport.
+
+        Returns:
+            str: Check key, or "" when no check row is there.
+        """
+        item = self.results_tree.itemAt(position)
+        while item is not None and item.parent() is not None:
+            item = item.parent()
+        data = item.data(0, ui_qt.QtLib.ItemDataRole.UserRole) if item is not None else None
+        return data.get("check", "") if isinstance(data, dict) else ""
+
+    def build_result_menu(self, repair_label, no_repair_reason, repair_all_labels):
+        """Builds the results right-click menu.
+
+        Args:
+            repair_label (str): Name of the first suggested repair, or "" when none fits the clicked check.
+            no_repair_reason (str): Why the clicked check has no repair (shown greyed out).
+            repair_all_labels (list): "Check: Repair" lines Repair All would run.
+
+        Returns:
+            tuple: (QMenu, {"repair", "repair_options", "repair_all"} actions).
+        """
+        menu = ui_qt.QtWidgets.QMenu(self.results_tree)
+        menu.setToolTipsVisible(True)
+        repair = menu.addAction(f"Apply Repair: {repair_label}" if repair_label else "Apply Repair")
+        repair.setToolTip("Run the first suggested repair with its default values (one undo step).")
+        repair_options = menu.addAction("Apply Repair With Options...")
+        repair_options.setToolTip("Choose the repair, preset, joints, and parameters before it runs.")
+        for action in (repair, repair_options):
+            action.setEnabled(bool(repair_label))
+        if not repair_label and no_repair_reason:
+            reason = menu.addAction(f"No repair: {no_repair_reason}")
+            reason.setEnabled(False)
+        menu.addSeparator()
+        count = len(repair_all_labels)
+        names = ", ".join(label.split(":")[0] for label in repair_all_labels)
+        if not count:
+            repair_all_text = "Repair All (no failed or warning check has a repair)"
+        elif count <= 2:
+            repair_all_text = f"Repair All: {names}..."
+        else:
+            repair_all_text = f"Repair All ({count} failed/warning checks)..."
+        repair_all = menu.addAction(repair_all_text)
+        repair_all.setToolTip("\n".join(["Runs the first suggested repair of every failed or warning check:"]
+                                        + repair_all_labels))
+        repair_all.setEnabled(count > 0)
+        return menu, {"repair": repair, "repair_options": repair_options, "repair_all": repair_all}
 
     def set_template(self, template, source_label, combo_key):
         """Shows a template in the skeleton tab and the template combo.

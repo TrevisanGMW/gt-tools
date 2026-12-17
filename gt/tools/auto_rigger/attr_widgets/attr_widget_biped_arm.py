@@ -28,6 +28,7 @@ class AttrWidgetModuleBipedArm(AttrWidget):
                 "rig_pose_clavicle_rot",
                 "create_twist_joints",
                 "auto_pole_vector",
+                "ik_hand_aligned",
             ]
         )
         self.add_module_attr_widget_checkbox(
@@ -45,6 +46,13 @@ class AttrWidgetModuleBipedArm(AttrWidget):
             attr_name="auto_pole_vector",
             nice_name="Auto Pole Vector",
             tooltip="Applies an automation that makes the pole vector control follow the end/effector control.",
+        )
+        self.add_module_attr_widget_checkbox(
+            attr_name="ik_hand_aligned",
+            nice_name="IK Hand Ctrl Aligned To Hand",
+            tooltip="When active, the IK hand control follows the hand joint orientation instead of the world.\n"
+            "Useful when the arms are not in a T-pose (for example an A-pose character). FK/IK snapping keeps "
+            "working.",
         )
         self.add_module_attr_widget_double_slider(
             attr_name="rig_pose_elbow_rot",

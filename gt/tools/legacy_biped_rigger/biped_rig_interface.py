@@ -942,13 +942,11 @@ def build_gui_custom_rig_interface():
         script_title = "Rig Interface for " + unique_rig
 
     if is_secondary_instance:
-        script_version_title = "  (Extra Instance)"
-    else:
-        script_version_title = "  (v" + script_version + ")"
+        script_title = f"{script_title} (Extra Instance)"
 
     window_gui_custom_rig_interface = cmds.window(
         rig_interface_window_name,
-        title=script_title + script_version_title,
+        title=script_title,
         titleBar=True,
         mnb=False,
         mxb=False,
@@ -1460,8 +1458,10 @@ def build_gui_custom_rig_interface():
 
 
 def _open_gt_tools_documentation():
-    """Opens a web browser with the auto rigger docs"""
-    cmds.showHelp("https://github.com/TrevisanGMW/gt-tools/tree/release/docs#-gt-biped-auto-rigger-", absolute=True)
+    """Opens the tool documentation in a web browser."""
+    from gt.utils.request import get_package_docs_url
+
+    cmds.showHelp(get_package_docs_url("biped_rig_interface"), absolute=True)
 
 
 def fk_ik_switch(

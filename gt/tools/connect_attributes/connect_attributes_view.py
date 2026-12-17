@@ -17,12 +17,10 @@ class ConnectAttributesView(metaclass=qt_utils.MayaWindowMeta):
 
         Args:
             parent (QWidget, optional): Parent Maya window.
-            version (str, optional): Tool version displayed in the title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         title = "Connect Attributes"
-        if version:
-            title += f" - (v{version})"
         self.setWindowTitle(title)
         self.setMinimumWidth(460)
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_connect_attributes))

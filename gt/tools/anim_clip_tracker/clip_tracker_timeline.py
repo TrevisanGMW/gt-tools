@@ -191,10 +191,28 @@ def get_snapped_move_delta(delta, start_frame, end_frame, clips, ignore_index, t
     return int(delta)
 
 
-def get_display_bounds(clips, range_start, range_end):
-    """Gets the frame bounds the timeline should display.
+def get_timeline_content_bounds(clips, range_start, range_end):
+    """Gets the combined frame bounds of the playback range and clips.
 
-    The playback range is always included so clips outside of it remain visible.
+    Args:
+        clips (list): Clip dictionaries.
+        range_start (int): Playback range start.
+        range_end (int): Playback range end.
+
+    Returns:
+        tuple: Lowest and highest frames covered by the playback range or clips.
+    """
+    low_frame = min(int(range_start), int(range_end))
+    high_frame = max(int(range_start), int(range_end))
+    for clip in clips or []:
+        clip_low, clip_high = get_clip_span(clip)
+        low_frame = min(low_frame, clip_low)
+        high_frame = max(high_frame, clip_high)
+    return low_frame, high_frame
+
+
+def get_display_bounds(clips, range_start, range_end):
+    """Gets the frame bounds to display, including visual padding.
 
     Args:
         clips (list): Clip dictionaries.
@@ -204,12 +222,7 @@ def get_display_bounds(clips, range_start, range_end):
     Returns:
         tuple: Lowest and highest frames to display.
     """
-    low_frame = min(int(range_start), int(range_end))
-    high_frame = max(int(range_start), int(range_end))
-    for clip in clips or []:
-        clip_low, clip_high = get_clip_span(clip)
-        low_frame = min(low_frame, clip_low)
-        high_frame = max(high_frame, clip_high)
+    low_frame, high_frame = get_timeline_content_bounds(clips, range_start, range_end)
     if high_frame <= low_frame:
         high_frame = low_frame + 1
     padding = max(1, int((high_frame - low_frame) * 0.02))
@@ -335,6 +348,7 @@ class ClipTimelineWidget(ui_qt.QtWidgets.QWidget):
         self.mode = MODE_EDIT
         self.show_names = False
         self.sync_time_on_edit = True
+        self.limit_scrubbing = True
         self.allow_outside_range = False
         self.magnet_enabled = True
         self.snap_tolerance = 10
@@ -378,6 +392,14 @@ class ClipTimelineWidget(ui_qt.QtWidgets.QWidget):
             state (bool): True to move the current frame while editing.
         """
         self.sync_time_on_edit = bool(state)
+
+    def set_limit_scrubbing(self, state):
+        """Sets whether scrubbing stops at the bounds of the playback range and clips.
+
+        Args:
+            state (bool): True to limit the playhead during timeline interactions.
+        """
+        self.limit_scrubbing = bool(state)
 
     def set_allow_outside_range(self, state):
         """Sets whether clips can be edited outside the timeline range.
@@ -889,14 +911,10 @@ class ClipTimelineWidget(ui_qt.QtWidgets.QWidget):
         self.press_x = position.x()
         self.press_frame = self.x_to_frame(position.x())
         self.interaction_index = clip_index
-        if self.mode == MODE_NAVIGATE:
+        if self.can_scrub_at(position):
             self.begin_scrub()
             return
         if self.mode == MODE_SELECT:
-            playhead_x = self.frame_to_x(self.current_frame)
-            if abs(position.x() - playhead_x) <= DRAG_THRESHOLD:
-                self.begin_scrub()
-                return
             self.select_clip(clip_index)
             return
         if clip_index < 0:
@@ -1007,6 +1025,22 @@ class ClipTimelineWidget(ui_qt.QtWidgets.QWidget):
         self.interaction_index = -1
         self.update()
 
+    def can_scrub_at(self, position):
+        """Checks whether a press would start a playhead drag at this position.
+
+        Args:
+            position (QPoint): Widget-space position.
+
+        Returns:
+            bool: True when the position starts scrubbing in the current mode.
+        """
+        if self.mode == MODE_NAVIGATE:
+            return True
+        playhead_x = self.frame_to_x(self.current_frame)
+        return abs(position.x() - playhead_x) <= DRAG_THRESHOLD and (
+            self.mode == MODE_SELECT or position.y() < TOP_OFFSET
+        )
+
     def update_hover_state(self, position):
         """Updates the mouse cursor and tooltip for a hovered position.
 
@@ -1014,17 +1048,11 @@ class ClipTimelineWidget(ui_qt.QtWidgets.QWidget):
             position (QPoint): Widget-space position.
         """
         clip_index, zone = self.get_clip_and_zone_at(position)
-        playhead_x = self.frame_to_x(self.current_frame)
-        if self.mode == MODE_NAVIGATE:
+        if self.can_scrub_at(position):
             self.setCursor(ui_qt.QtLib.CursorShape.SizeHorCursor)
-        elif self.mode == MODE_SELECT:
-            if abs(position.x() - playhead_x) <= DRAG_THRESHOLD:
-                self.setCursor(ui_qt.QtLib.CursorShape.SizeHorCursor)
-            elif clip_index >= 0:
-                self.setCursor(ui_qt.QtLib.CursorShape.PointingHandCursor)
-            else:
-                self.setCursor(ui_qt.QtLib.CursorShape.ArrowCursor)
-        elif zone in ["start", "end"]:
+        elif self.mode == MODE_SELECT and clip_index >= 0:
+            self.setCursor(ui_qt.QtLib.CursorShape.PointingHandCursor)
+        elif self.mode == MODE_EDIT and zone in ["start", "end"]:
             self.setCursor(ui_qt.QtLib.CursorShape.SplitHCursor)
         else:
             self.setCursor(ui_qt.QtLib.CursorShape.ArrowCursor)
@@ -1046,6 +1074,7 @@ class ClipTimelineWidget(ui_qt.QtWidgets.QWidget):
                 "Select: click a clip to highlight it.\n"
                 "Edit: drag clip edges to resize, drag a clip to move it,\n"
                 "drag an empty area to create a new clip.\n"
+                "Drag the top of the playhead to scrub in Edit mode.\n"
                 "Zoom: mouse wheel at cursor. Pan: middle-drag or Shift+Wheel."
             )
         clip = self.clips[clip_index]
@@ -1122,8 +1151,11 @@ class ClipTimelineWidget(ui_qt.QtWidgets.QWidget):
         Args:
             frame (int): New current frame.
         """
+        if self.limit_scrubbing:
+            low_frame, high_frame = get_timeline_content_bounds(self.clips, self.range_start, self.range_end)
+            frame = clamp_frame(frame, low_frame, high_frame)
         self.current_frame = int(frame)
-        self.frame_changed.emit(int(frame))
+        self.frame_changed.emit(self.current_frame)
         self.update()
 
     def select_clip(self, clip_index):

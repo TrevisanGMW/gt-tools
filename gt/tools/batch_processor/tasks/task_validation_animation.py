@@ -463,9 +463,13 @@ class TaskValidationAnimation(task_base.BatchTask):
         if include_series is None:
             include_series = outputs.needs_series(self.get_output_options())
         ignore_ranges, ignore_sources = self.resolve_ignore_ranges(project)
+        preset = self.load_preset(project)
+        template = self.load_skeleton_template(project)
+        if template is None:
+            preset["mode"] = checks_base.MODE_GENERAL
         report = runner.evaluate_open_scene(
-            self.load_preset(project),
-            template=self.load_skeleton_template(project),
+            preset,
+            template=template,
             range_mode=self.settings.get("range_mode") or sampling.RANGE_PLAYBACK,
             custom_start=self.settings.get("custom_start"),
             custom_end=self.settings.get("custom_end"),
@@ -473,6 +477,7 @@ class TaskValidationAnimation(task_base.BatchTask):
             node_names=self.get_node_names(),
             include_series=include_series,
             ignore_ranges=ignore_ranges,
+            include_contact_metrics=self.settings.get("acceptance_mode") in ("issue", "hybrid"),
         )
         report["ignore_sources"] = ignore_sources
         return report
@@ -818,7 +823,8 @@ class TaskValidationAnimation(task_base.BatchTask):
         sys.stdout.flush()
         status = report.get("status")
         has_issues = status != checks_base.STATUS_PASSED
-        run_state.record_validation(project, status != checks_base.STATUS_FAILED)
+        outcome = "warning" if status == checks_base.STATUS_WARNING else None
+        run_state.record_validation(project, status != checks_base.STATUS_FAILED, outcome=outcome)
         task_validation.write_task_validation_log(
             task=self,
             step_output_dir=step_output_dir,

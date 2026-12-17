@@ -72,8 +72,10 @@ def get_module_attr_widgets(module):
         return tools_rig_attr_widget.AttrWidgetModuleBipedLeg
     if isinstance(module, tools_rig_modules.RigModules.Biped.ModuleBipedFingers):
         return tools_rig_attr_widget.AttrWidgetModuleBipedFinger
-    if isinstance(module, tools_rig_modules.RigModules.Biped.ModuleMetaHumanFace):
+    if isinstance(module, tools_rig_modules.RigModules.External.ModuleMetaHumanFace):
         return tools_rig_attr_widget.AttrWidgetModuleMetaHumanFace
+    if isinstance(module, tools_rig_modules.RigModules.External.ModuleMetaHumanBody):
+        return tools_rig_attr_widget.AttrWidgetModuleMetaHumanBody
     if isinstance(module, tools_rig_modules.RigModules.Biped.ModuleAnimMassReferences):
         return tools_rig_attr_widget.AttrWidgetModuleAnimMassReferences
     if isinstance(module, tools_rig_modules.RigModules.General.ModuleChain):
@@ -111,6 +113,8 @@ def get_module_attr_widgets(module):
         return tools_rig_attr_widget.AttrWidgetModuleImportFile
     if isinstance(module, tools_rig_modules.RigModules.Utils.ModuleSkinWeights):
         return tools_rig_attr_widget.AttrWidgetModuleSkinWeights
+    if isinstance(module, tools_rig_modules.RigModules.Utils.ModuleBlendShapes):
+        return tools_rig_attr_widget.AttrWidgetModuleBlendShapes
     if isinstance(module, tools_rig_modules.RigModules.Utils.ModuleNGSkinWeights):
         return tools_rig_attr_widget.AttrWidgetModuleNGSkinWeights
     if isinstance(module, tools_rig_modules.RigModules.Utils.ModuleExportSkeletalMesh):
@@ -476,7 +480,7 @@ class RiggerController:
             if isinstance(module_name, list):
                 for unique_mod in module_name:
                     module_list = RigModules.get_unique_modules_dict().get(unique_mod)
-                    formatted_name = " ".join(core_str.camel_case_split(unique_mod))
+                    formatted_name = module_list[0].get_display_name(remove_side=True)
                     action_mod = ui_qt.QtLib.QtGui.QAction(formatted_name, icon=ui_qt.QtGui.QIcon(module_list[0].icon))
                     item_func = partial(
                         self.add_module_to_project_from_list, module_name=formatted_name, module_list=module_list
@@ -741,12 +745,11 @@ class RiggerController:
         menu_file = self.view.add_menu_parent("Help")
 
         # Open Docs
-        package_docs_url = "https://github.com/TrevisanGMW/gt-tools/tree/release/docs"
         action_open_package_docs = ui_qt.QtLib.QtGui.QAction(
-            "Open GT-Tools Documentation", icon=ui_qt.QtGui.QIcon(ui_res_lib.Icon.root_help)
+            "Open Auto Rigger Documentation", icon=ui_qt.QtGui.QIcon(ui_res_lib.Icon.root_help)
         )
 
-        open_package_docs = partial(utils_request.open_url_in_browser, package_docs_url)
+        open_package_docs = partial(utils_request.open_package_docs_url_in_browser, "auto_rigger")
         action_open_package_docs.triggered.connect(open_package_docs)
         self.view.add_menu_action(parent_menu=menu_file, action=action_open_package_docs)
 
@@ -784,8 +787,7 @@ class RiggerController:
         question_icon = ui_qt.QtGui.QIcon(module_list[0].icon)
         message_box.setIconPixmap(question_icon.pixmap(64, 64))
         for mod in module_list:
-            formatted_name = core_str.remove_prefix(input_string=str(mod.__name__), prefix="Module")
-            formatted_name = " ".join(core_str.camel_case_split(formatted_name))
+            formatted_name = mod.get_display_name()
             message_box.addButton(formatted_name, ui_qt.QtLib.ButtonRoles.ActionRole)
         result = message_box.exec_()
         self.add_module_to_project(module=module_list[result])
@@ -967,7 +969,10 @@ class RiggerController:
         if callable(project):
             project = project()
         if project:
+            self.clear_opened_project()
             self.model.set_project(project=project)
+            if project.project_file_path:
+                self.set_opened_project(project.project_file_path)
             self.refresh_widgets()
 
     def convert_current_project_to_template(self, *args):

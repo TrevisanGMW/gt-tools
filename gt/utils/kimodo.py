@@ -4,7 +4,7 @@ Importing this module requires only the standard library. Run this file with
 the Kimodo environment's Python and ``--serve`` to start the bridge. Kimodo
 imports belong exclusively to the server runtime; Maya imports belong to the
 scene importer. See ``assets/kimodo/kimodo.md`` in the workspace for examples,
-or the Kimodo Generator section of the repository's ``docs/README.md``.
+or the repository's ``docs/tools/kimodo_generator.md``.
 """
 
 import argparse

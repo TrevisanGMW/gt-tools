@@ -277,6 +277,48 @@ class TestBatchProjects(unittest.TestCase):
         with open(path, "rb") as stream:
             self.assertEqual(original, stream.read())
 
+    def test_recovered_snapshot_detaches_save_path_and_preserves_launch_settings(self):
+        """Keeps unsaved launch edits and original tokens until a separate copy is saved."""
+        source = os.path.join(self.root, "source.batch")
+        self.parent.environment_variables["project-dir"] = "{project-file-dir}"
+        self.parent.save_to_file(source)
+        self.parent.notes = "Unsaved launch edits"
+        snapshot = batch_processor_worker.MultiInstanceBatchRunner._write_project_snapshot(self.parent)
+        self.addCleanup(os.remove, snapshot)
+        self.parent.notes = "Later disk edits"
+        self.parent.save_to_file()
+
+        recovered = batch_processor_model.BatchProcessorModel.from_file(snapshot, recover_snapshot=True)
+        self.assertIsNone(recovered.project_file_path)
+        self.assertEqual("Unsaved launch edits", recovered.notes)
+        self.assertEqual("{project-file-dir}", recovered.environment_variables["project-dir"])
+        self.assertEqual(self.root, recovered.get_project_dir())
+        self.assertEqual(source, recovered.get_environment_variables(include_braces=False)["project-path"])
+        self.assertNotIn("runtime_options", recovered.to_dict())
+        for target in (None, snapshot, os.path.splitext(snapshot)[0]):
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                recovered.save_to_file(target)
+        self.assertEqual("Later disk edits", batch_processor_model.BatchProcessorModel.from_file(source).notes)
+        os.remove(source)
+        self.assertEqual(self.root, recovered.get_project_file_dir())
+        destination = os.path.join(self.root, "copies", "copy.batch")
+        recovered.save_to_file(destination)
+        self.assertIsNone(recovered.recovered_snapshot_path)
+        self.assertEqual(os.path.dirname(destination), recovered.get_project_dir())
+        self.assertEqual(destination, recovered.save_to_file())
+
+    def test_unsaved_launch_snapshot_has_no_temporary_project_directory(self):
+        """Prevents the worker snapshot folder from becoming a recovered project's root."""
+        self.parent.environment_variables["project-dir"] = ""
+        snapshot = batch_processor_worker.MultiInstanceBatchRunner._write_project_snapshot(self.parent)
+        self.addCleanup(os.remove, snapshot)
+        recovered = batch_processor_model.BatchProcessorModel.from_file(snapshot, recover_snapshot=True)
+        self.assertIsNone(recovered.project_file_path)
+        self.assertEqual("", recovered.get_project_dir())
+        self.assertEqual("", recovered.get_project_file_dir())
+        recovered.reset_project()
+        self.assertIsNone(recovered.recovered_snapshot_path)
+
     def test_snapshot_keeps_original_project_file_tokens(self):
         """Resolves project-file-dir and project-path against the saved child source."""
         path, output = self.make_child()

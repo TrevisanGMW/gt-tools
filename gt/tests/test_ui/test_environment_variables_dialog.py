@@ -8,7 +8,7 @@ tools_root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname
 if tools_root_dir not in sys.path:
     sys.path.append(tools_root_dir)
 import gt.ui.qt_import as ui_qt
-from gt.ui.environment_variables_dialog import EnvironmentVariablesDialog
+from gt.ui.env_vars_dialog import EnvironmentVariablesDialog
 
 
 class TestEnvironmentVariablesDialog(unittest.TestCase):

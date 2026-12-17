@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 512 512">
+  <g id="Layer_1">
+    <path d="M60,400 C160,400 190,256 256,256 C322,256 352,112 452,112" fill="none" stroke="#1d1d1d" stroke-width="76" stroke-linecap="round"/>
+    <path d="M60,400 C160,400 190,256 256,256 C322,256 352,112 452,112" fill="none" stroke="#df8388" stroke-width="46" stroke-linecap="round"/>
+    <circle cx="60" cy="400" r="44" fill="#bdbdbd" stroke="#1d1d1d" stroke-width="14"/>
+    <circle cx="452" cy="112" r="44" fill="#bdbdbd" stroke="#1d1d1d" stroke-width="14"/>
+    <g transform="rotate(45 256 256)">
+      <rect x="114.0" y="198.0" width="284" height="116" rx="58.0" ry="58.0" fill="#f4c27a" stroke="#1d1d1d" stroke-width="14"/>
+      <rect x="211.0" y="198.0" width="90" height="116" fill="#ffe3b8" stroke="#1d1d1d" stroke-width="14"/>
+      <circle cx="235" cy="233" r="9" fill="#1d1d1d"/>
+      <circle cx="235" cy="279" r="9" fill="#1d1d1d"/>
+      <circle cx="277" cy="233" r="9" fill="#1d1d1d"/>
+      <circle cx="277" cy="279" r="9" fill="#1d1d1d"/>
+    </g>
+  </g>
+</svg>

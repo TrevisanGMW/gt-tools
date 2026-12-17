@@ -6,22 +6,11 @@ from gt.tools.batch_processor import batch_processor_constants as constants
 from gt.tools.batch_processor import batch_processor_maya
 from gt.tools.batch_processor import batch_processor_task_base as task_base
 import gt.ui.resource_library as ui_res_lib
+from gt.tools.batch_processor.tasks import task_snapshot_utils as snapshot_utils
 from gt.tools.batch_processor.tasks import task_utils
 import datetime
 import json
 import os
-import tempfile
-import time
-
-try:
-    import fcntl
-except ImportError:
-    fcntl = None
-
-try:
-    import msvcrt
-except ImportError:
-    msvcrt = None
 
 
 CLIP_NODE_NAME = "animClipData"
@@ -41,16 +30,19 @@ CLIP_SNAPSHOT_VERSION = 1
 CLIP_SNAPSHOT_LOCK_TIMEOUT_SECONDS = 60
 CLIP_SNAPSHOT_LOCK_POLL_SECONDS = 0.05
 
-SNAPSHOT_STATUS_NO_FILE = "No File"
-SNAPSHOT_STATUS_UNREADABLE = "Unreadable File"
-SNAPSHOT_STATUS_READY = "Ready"
-SNAPSHOT_COLOR_READY = "#5fb04f"
-SNAPSHOT_COLOR_ERROR = "#c0554e"
-SNAPSHOT_COLOR_NEUTRAL = "#888888"
+SNAPSHOT_STATUS_NO_FILE = snapshot_utils.SNAPSHOT_STATUS_NO_FILE
+SNAPSHOT_STATUS_UNREADABLE = snapshot_utils.SNAPSHOT_STATUS_UNREADABLE
+SNAPSHOT_STATUS_READY = snapshot_utils.SNAPSHOT_STATUS_READY
+SNAPSHOT_COLOR_READY = snapshot_utils.SNAPSHOT_COLOR_READY
+SNAPSHOT_COLOR_ERROR = snapshot_utils.SNAPSHOT_COLOR_ERROR
+SNAPSHOT_COLOR_NEUTRAL = snapshot_utils.SNAPSHOT_COLOR_NEUTRAL
 
 
-class ClipSnapshotFileLock:
+class ClipSnapshotFileLock(snapshot_utils.SnapshotFileLock):
     """Cross-process file lock used to serialize Clip Snapshot JSON writes."""
+
+    snapshot_label = "Clip Snapshot"
+    poll_seconds = CLIP_SNAPSHOT_LOCK_POLL_SECONDS
 
     def __init__(self, snapshot_path, timeout_seconds=CLIP_SNAPSHOT_LOCK_TIMEOUT_SECONDS):
         """Initializes the lock for a snapshot JSON path.
@@ -59,95 +51,7 @@ class ClipSnapshotFileLock:
             snapshot_path (str): Snapshot JSON path to protect.
             timeout_seconds (float, optional): Maximum time to wait for a writer.
         """
-        self.lock_path = f"{snapshot_path}.lock"
-        self.timeout_seconds = timeout_seconds
-        self.lock_file = None
-        self.is_locked = False
-
-    def __enter__(self):
-        """Acquires the lock before entering the protected block.
-
-        Returns:
-            ClipSnapshotFileLock: Acquired lock instance.
-        """
-        self.acquire()
-        return self
-
-    def __exit__(self, exception_type, exception_value, traceback):
-        """Releases the lock after leaving the protected block.
-
-        Args:
-            exception_type (type): Exception type, when one was raised.
-            exception_value (Exception): Exception instance, when one was raised.
-            traceback (traceback): Exception traceback, when one was raised.
-        """
-        self.release()
-
-    def acquire(self):
-        """Waits until this process acquires the snapshot file lock.
-
-        Raises:
-            RuntimeError: If file locking is unavailable or the wait times out.
-        """
-        lock_directory = os.path.dirname(self.lock_path)
-        if lock_directory:
-            task_utils.ensure_directory(lock_directory)
-        self.lock_file = open(self.lock_path, "a+")
-        self.lock_file.seek(0, os.SEEK_END)
-        if not self.lock_file.tell():
-            self.lock_file.write("0")
-            self.lock_file.flush()
-        deadline = time.time() + self.timeout_seconds
-        while True:
-            try:
-                self._try_lock()
-                self.is_locked = True
-                return
-            except (IOError, OSError):
-                if time.time() >= deadline:
-                    self.lock_file.close()
-                    self.lock_file = None
-                    raise RuntimeError(
-                        f"Timed out waiting for Clip Snapshot write lock: {self.lock_path}"
-                    )
-                time.sleep(CLIP_SNAPSHOT_LOCK_POLL_SECONDS)
-
-    def release(self):
-        """Releases and closes the snapshot file lock handle."""
-        if not self.lock_file:
-            return
-        try:
-            if self.is_locked:
-                self._unlock()
-        finally:
-            self.lock_file.close()
-            self.lock_file = None
-            self.is_locked = False
-
-    def _try_lock(self):
-        """Attempts to acquire the platform-specific exclusive file lock.
-
-        Raises:
-            RuntimeError: If the platform has no supported file-lock API.
-            IOError: If another process currently owns the lock.
-        """
-        self.lock_file.seek(0)
-        if os.name == "nt":
-            if not msvcrt:
-                raise RuntimeError("Windows file locking is unavailable.")
-            msvcrt.locking(self.lock_file.fileno(), msvcrt.LK_NBLCK, 1)
-            return
-        if not fcntl:
-            raise RuntimeError("POSIX file locking is unavailable.")
-        fcntl.flock(self.lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-
-    def _unlock(self):
-        """Releases the platform-specific exclusive file lock."""
-        self.lock_file.seek(0)
-        if os.name == "nt":
-            msvcrt.locking(self.lock_file.fileno(), msvcrt.LK_UNLCK, 1)
-            return
-        fcntl.flock(self.lock_file.fileno(), fcntl.LOCK_UN)
+        super().__init__(snapshot_path, timeout_seconds=timeout_seconds)
 
 
 class TaskClipSplit(task_base.BatchTask):
@@ -352,7 +256,7 @@ class TaskClipSnapshot(task_base.BatchTask):
             raise task_base.TaskSkip("Clip Snapshot bypassed.", work_item=list(work_items))
         snapshot_path = self.get_snapshot_path(project)
         if self.settings.get("mode") == CLIP_SNAPSHOT_MODE_LOAD:
-            return self.load_snapshot(snapshot_path=snapshot_path, work_items=work_items)
+            return self.load_snapshot(snapshot_path=snapshot_path, work_items=work_items, context=context)
         self.save_snapshot(snapshot_path=snapshot_path, work_items=work_items, project=project)
         return list(work_items)
 
@@ -379,12 +283,13 @@ class TaskClipSnapshot(task_base.BatchTask):
             clip_data_by_path=snapshot_data,
         )
 
-    def load_snapshot(self, snapshot_path, work_items):
+    def load_snapshot(self, snapshot_path, work_items, context=None):
         """Loads clip data into incoming Maya scenes.
 
         Args:
             snapshot_path (str): Source JSON path.
             work_items (list): Incoming work items.
+            context (dict, optional): Runtime context used for tracker messages.
 
         Returns:
             list: Original work items.
@@ -397,6 +302,11 @@ class TaskClipSnapshot(task_base.BatchTask):
                 if self.settings.get("missing_snapshot_severity") == CLIP_SEVERITY_ERROR:
                     raise RuntimeError("No clip snapshot entry found for: {0}".format(item.current_path))
                 continue
+            if snapshot_utils.is_maya_extension_fallback_key(item.current_path, matching_key):
+                snapshot_utils.report_info(
+                    context,
+                    snapshot_utils.build_extension_fallback_message("Clip Snapshot", matching_key, item.current_path),
+                )
             batch_processor_maya.open_scene(item.current_path, load_relevant_plugins=True)
             set_scene_clip_data(clip_data_by_path.get(matching_key) or [])
             batch_processor_maya.save_scene(
@@ -431,21 +341,7 @@ class TaskClipSnapshot(task_base.BatchTask):
         Returns:
             str: Source root path, or an empty string when unavailable.
         """
-        source_root = self.resolve_source_path(project) if project else ""
-        if source_root:
-            return os.path.dirname(source_root) if os.path.isfile(source_root) else source_root
-        source_roots = {
-            item.metadata.get(task_base.METADATA_SOURCE_ROOT)
-            for item in work_items
-            if item.metadata.get(task_base.METADATA_SOURCE_ROOT)
-        }
-        if len(source_roots) == 1:
-            return source_roots.pop()
-        current_paths = [item.current_path for item in work_items if item.current_path]
-        if not current_paths:
-            return ""
-        source_root = os.path.commonpath(current_paths)
-        return os.path.dirname(source_root) if os.path.isfile(source_root) else source_root
+        return snapshot_utils.resolve_snapshot_source_root(task=self, project=project, work_items=work_items)
 
     @staticmethod
     def get_snapshot_entry_key(item, source_root):
@@ -458,21 +354,7 @@ class TaskClipSnapshot(task_base.BatchTask):
         Returns:
             str: Forward-slash relative key for the snapshot mapping.
         """
-        current_path = task_base.normalize_path(item.current_path)
-        source_root = task_base.normalize_path(source_root)
-        if source_root and os.path.isfile(source_root):
-            source_root = os.path.dirname(source_root)
-        if current_path and source_root:
-            try:
-                common_root = os.path.commonpath([current_path, source_root])
-            except ValueError:
-                common_root = ""
-            if os.path.normcase(common_root) == os.path.normcase(source_root):
-                return task_base.get_path_relative_to_root(current_path, source_root)
-        relative_path = task_base.get_work_item_relative_path(item)
-        if relative_path:
-            return relative_path
-        return os.path.basename(current_path)
+        return snapshot_utils.build_snapshot_entry_key(item=item, source_root=source_root)
 
     def read_snapshot_metadata(self, project):
         """Reads summary metadata from the active clip snapshot.
@@ -606,24 +488,7 @@ def write_clip_snapshot_payload(snapshot_path, snapshot_payload):
     Returns:
         str: Written snapshot path.
     """
-    snapshot_directory = os.path.dirname(snapshot_path)
-    if snapshot_directory:
-        task_utils.ensure_directory(snapshot_directory)
-    file_descriptor, temp_path = tempfile.mkstemp(
-        prefix=f".{os.path.basename(snapshot_path)}.",
-        suffix=".tmp",
-        dir=snapshot_directory or None,
-    )
-    try:
-        with os.fdopen(file_descriptor, "w", encoding="utf-8") as snapshot_file:
-            json.dump(snapshot_payload, snapshot_file, indent=4, sort_keys=True)
-            snapshot_file.flush()
-            os.fsync(snapshot_file.fileno())
-        os.replace(temp_path, snapshot_path)
-    finally:
-        if os.path.exists(temp_path):
-            os.remove(temp_path)
-    return snapshot_path
+    return snapshot_utils.write_json_atomically(snapshot_path, snapshot_payload)
 
 
 def update_clip_snapshot(snapshot_path, source_root, clip_data_by_path):
@@ -726,8 +591,4 @@ def find_snapshot_key(file_path, snapshot_data):
     Returns:
         str or None: Matching key.
     """
-    normalized_path = file_path.replace("\\", "/")
-    for key in snapshot_data.keys():
-        if normalized_path.endswith(str(key).replace("\\", "/")):
-            return key
-    return None
+    return snapshot_utils.find_snapshot_key(file_path, list(snapshot_data or {}))

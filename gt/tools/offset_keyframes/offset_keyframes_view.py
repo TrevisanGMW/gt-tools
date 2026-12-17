@@ -16,11 +16,11 @@ class OffsetKeyframesView(metaclass=MayaWindowMeta):
 
         Args:
             parent (QWidget, optional): Parent widget.
-            version (str, optional): Tool version displayed in the title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = None
-        self.setWindowTitle("Offset Keyframes" + (f" - (v{version})" if version else ""))
+        self.setWindowTitle("Offset Keyframes")
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_offset_keyframes))
         self.setMinimumWidth(370)
         self._build_widgets()

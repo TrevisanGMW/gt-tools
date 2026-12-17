@@ -1235,6 +1235,12 @@ def get_task_widget_class(task):
         from gt.tools.batch_processor.widgets.attr_widget_external_blender import AttrWidgetBlenderScriptTask
 
         return AttrWidgetBlenderScriptTask
+    if task.task_type == constants.TaskType.CASCADEUR_SCRIPT:
+        from gt.tools.batch_processor.widgets.attr_widget_external_cascadeur import (
+            AttrWidgetCascadeurScriptTask,
+        )
+
+        return AttrWidgetCascadeurScriptTask
     if task.task_type == constants.TaskType.UNREAL_SCRIPT:
         from gt.tools.batch_processor.widgets.attr_widget_external_unreal import (
             AttrWidgetUnrealScriptTask,
@@ -1295,6 +1301,10 @@ def get_task_widget_class(task):
         )
 
         return AttrWidgetAnnotationSnapshotTask
+    if task.task_type == constants.TaskType.ANIM_LAYER_SNAPSHOT:
+        from gt.tools.batch_processor.widgets.attr_widget_anim_layer import AttrWidgetAnimLayerSnapshotTask
+
+        return AttrWidgetAnimLayerSnapshotTask
     if task.task_type == constants.TaskType.MAP_HIERARCHY:
         from gt.tools.batch_processor.widgets.attr_widget_map_hierarchy import AttrWidgetMapHierarchyTask
 
@@ -1331,6 +1341,10 @@ def get_task_widget_class(task):
         from gt.tools.batch_processor.widgets.attr_widget_validation_animation import AttrWidgetAnimationValidationTask
 
         return AttrWidgetAnimationValidationTask
+    if task.task_type == constants.TaskType.ANIMATION_REPAIR:
+        from gt.tools.batch_processor.widgets.attr_widget_repair_animation import AttrWidgetRepairAnimationTask
+
+        return AttrWidgetRepairAnimationTask
     if task.task_type == constants.TaskType.THUMBNAIL_CAPTURE:
         from gt.tools.batch_processor.widgets.attr_widget_capture import AttrWidgetThumbnailCaptureTask
 

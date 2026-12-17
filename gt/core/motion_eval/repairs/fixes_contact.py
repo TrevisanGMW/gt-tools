@@ -2,9 +2,10 @@
 Contact fix: contact_settle removes contact flicker by making each foot read clearly as down or up.
 
 It measures contact the same way the checks do (checks_biped.compute_contacts on the sampled
-clip), picks one clean state per frame for the flagged span (with at most one change, so a real
-landing or lift-off survives), and moves only that leg with two-bone IK: down frames are lowered
-onto the floor and held in place, up frames are lifted clear of the contact height.
+clip), picks one clean state per frame for the flagged span (taps shorter than min_state_seconds
+are removed; real steps, landings and lift-offs survive), and moves only that leg with two-bone
+IK: down frames are lowered onto the floor and held in place, up frames are lifted clear of the
+contact height.
 
 Every fix has the signature ``fix(scene, frames, nodes, params)`` (see fixes.py).
 """
@@ -201,7 +202,7 @@ def settle_leg(scene, leg, frames, states, offsets, params):
         frames (tuple): (start, end) span.
         states (list): True (down) per span frame.
         offsets (list): Up-axis offsets per span frame.
-        params (dict): blend, hold.
+        params (dict): blend, hold, transition.
 
     Returns:
         dict: Fix result for this leg.
@@ -209,6 +210,13 @@ def settle_leg(scene, leg, frames, states, offsets, params):
     blend = max(0, int(params.get("blend", 6)))
     up_index = solvers.get_axis_index(scene.get_up_axis())
     hold = bool(params.get("hold", True))
+    # Up frames next to a down run ease off its pin and height instead of jumping in one frame.
+    hold_weights = solvers.build_hold_weights(states, int(params.get("transition", 6)))
+    # A held edge eases in (or out) inside the held frames, where the foot is already nearly still.
+    # Blending before the span would drag a foot that is still landing (or already lifting) onto the pin.
+    edge_weights = solvers.build_edge_weights(len(states), blend, hold and states[0], hold and states[-1])
+    blend_in = 0 if hold and states[0] else blend
+    blend_out = 0 if hold and states[-1] else blend
 
     def build_targets(foot_positions, span_start, span_end):
         """Builds the settled ankle targets for the window.
@@ -225,16 +233,22 @@ def settle_leg(scene, leg, frames, states, offsets, params):
         targets = []
         for index, position in enumerate(foot_positions):
             span_index = min(span_end, max(span_start, index)) - span_start
+            weight, anchor = hold_weights[span_index]
+            weight *= edge_weights[span_index]
             target = list(position)
-            if span_index in pins:
+            if anchor is not None and anchor in pins:
                 for axis in range(3):
                     if axis != up_index:
-                        target[axis] = pins[span_index][axis]
-            target[up_index] += offsets[span_index]
+                        target[axis] += (pins[anchor][axis] - target[axis]) * weight
+            offset = offsets[span_index]
+            if anchor is not None and not states[span_index]:
+                offset += (offsets[anchor] - offset) * weight
+            target[up_index] += offset * edge_weights[span_index]
             targets.append(tuple(target))
         return targets
 
-    return solve_leg_window(scene, leg, frames, blend, build_targets)
+    return solve_leg_window(scene, leg, frames, blend_in, build_targets, blend_out,
+                            guard_hitches=bool(params.get("guard", True)))
 
 
 def contact_settle(scene, frames, nodes, params):
@@ -244,8 +258,8 @@ def contact_settle(scene, frames, nodes, params):
         scene (RepairScene): Scene access (needs a skeleton template).
         frames (tuple): (start, end) flagged frames.
         nodes (list): Optional [thigh, knee, foot].
-        params (dict): side, mode, blend, hold, extend_max, down_ratio, up_ratio, height_ratio,
-            min_base_speed.
+        params (dict): side, mode, min_state_seconds, blend, hold, extend_max, down_ratio, up_ratio,
+            height_ratio, min_base_speed, transition.
 
     Returns:
         dict: Fix result with a "plans" entry per settled side.
@@ -264,11 +278,17 @@ def contact_settle(scene, frames, nodes, params):
         legs = [leg for leg, side in zip(legs, sides) if side in chosen]
         sides = [side for side in sides if side in chosen]
     mode = str(params.get("mode") or "auto").lower()
+    # Runs shorter than this are taps to remove; longer ones are real steps to keep (0 = one change).
+    min_run = int(round(max(0.0, float(params.get("min_state_seconds", 0.2) or 0.0)) * data.fps))
     result = build_result(frames, [])
     result["plans"] = {}
     for leg, side in zip(legs, sides):
-        weights = contacts[side]["weights"]
-        states = solvers.choose_contact_states(weights[span_start:span_end + 1], mode)
+        analysis = checks_biped.classify_contacts(data)[side]
+        weights = list(contacts[side]["weights"])
+        for first, last in analysis["stances"]:
+            if last - first + 1 >= max(3, min_run) and min(contacts[side]["grounded"][first:last + 1]) >= 0.8:
+                weights[first:last + 1] = [max(weight, CONTACT_WEIGHT) for weight in weights[first:last + 1]]
+        states = solvers.choose_contact_states(weights[span_start:span_end + 1], mode, min_run)
         side_start, side_end = span_start, span_end
         if params.get("hold", True):
             side_start, side_end, states = extend_down_edges(

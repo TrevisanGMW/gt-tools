@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_palette">
+		<!-- Palette. -->
+		<path d="M256,48 C388,48 472,136 472,240 C472,320 412,340 364,324 C324,312 300,340 308,380 C316,428 288,464 232,464 C116,464 40,368 40,252 C40,136 128,48 256,48 Z" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Paint swatches. -->
+		<circle cx="150" cy="180" r="40" style="fill:#2E9FD6;stroke:#1D1D1D;stroke-width:20;stroke-linecap:round;stroke-linejoin:round;"/>
+		<circle cx="262" cy="128" r="40" style="fill:#5BBA47;stroke:#1D1D1D;stroke-width:20;stroke-linecap:round;stroke-linejoin:round;"/>
+		<circle cx="370" cy="188" r="40" style="fill:#FFC53F;stroke:#1D1D1D;stroke-width:20;stroke-linecap:round;stroke-linejoin:round;"/>
+		<circle cx="140" cy="312" r="40" style="fill:#E0646E;stroke:#1D1D1D;stroke-width:20;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

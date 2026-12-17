@@ -738,7 +738,10 @@ def purge_package_settings():
     WARNING!!!! Be careful!!! This will delete all preferences files.
     Purges the preferences' directory associated with the package.
     """
+    from gt.tools.splash_manager.splash_manager_runtime import restore_normal_splash
+
     prefs = PackagePrefs()
+    restore_normal_splash(prefs.get_dir_path())
     prefs.purge_preferences_dir(purge_preferences=True)
     feedback = FeedbackMessage(
         intro="Package preferences were",

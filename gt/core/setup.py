@@ -581,6 +581,10 @@ def uninstall_package(verbose=True, callbacks=None):
         print_when_true(message, do_print=False, callbacks=callbacks)
         return
 
+    from gt.core.prefs import PACKAGE_PREFS_DIR
+    from gt.tools.splash_manager.splash_manager_runtime import restore_normal_splash
+
+    restore_normal_splash(os.path.join(package_target_folder, PACKAGE_PREFS_DIR))
     # Remove installed package
     print_when_true("Removing package...", do_print=verbose, callbacks=callbacks)
     remove_previous_install(package_target_folder)

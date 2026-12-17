@@ -130,6 +130,73 @@ class TestClipTrackerTimeline(unittest.TestCase):
         self.assertEqual(10, timeline.clips[0]["start"])
         self.assertEqual(20, timeline.clips[0]["end"])
 
+    def test_scrubbing_uses_content_bounds_while_zoomed_in(self):
+        """Checks scrubbing reaches existing clips outside playback and skips the margins."""
+        timeline = self.make_zoomable_timeline()
+        timeline.set_clips([{"start": -20, "end": 200}])
+        timeline.set_view_range(20, 40)
+        low_frame, high_frame = timeline.get_full_display_range()
+        emitted_frames = []
+        timeline.frame_changed.connect(emitted_frames.append)
+
+        for frame in (low_frame - 50, 200, high_frame + 50):
+            timeline.set_current_frame_from_interaction(frame)
+
+        self.assertEqual([-20, 200, 200], emitted_frames)
+        self.assertEqual(200, timeline.current_frame)
+
+    def test_scrubbing_stays_on_the_only_frame_of_a_single_frame_range(self):
+        """Checks a one-frame playback range cannot be extended by display padding."""
+        timeline = self.make_zoomable_timeline(range_start=10, range_end=10)
+
+        for frame in timeline.get_full_display_range():
+            timeline.set_current_frame_from_interaction(frame)
+            self.assertEqual(10, timeline.current_frame)
+
+    def test_unrestricted_scrubbing_and_maya_frame_updates_can_leave_the_full_view(self):
+        """Checks the limit only applies to time changes initiated in the widget."""
+        timeline = self.make_zoomable_timeline()
+        offscreen_frame = timeline.get_full_display_range()[1] + 50
+        emitted_frames = []
+        timeline.frame_changed.connect(emitted_frames.append)
+
+        timeline.set_frame_state(1, 100, offscreen_frame)
+        self.assertEqual(offscreen_frame, timeline.current_frame)
+        self.assertEqual([], emitted_frames)
+
+        timeline.set_limit_scrubbing(False)
+        timeline.set_current_frame_from_interaction(offscreen_frame + 10)
+        self.assertEqual([offscreen_frame + 10], emitted_frames)
+
+    def test_dragging_playhead_in_edit_mode_scrubs_without_creating_a_clip(self):
+        """Checks a playhead drag stops at 1 and 120 even though the view shows -1 to 122."""
+        timeline = self.make_zoomable_timeline(range_end=120)
+        timeline.set_mode(clip_timeline.MODE_EDIT)
+        timeline.set_sync_time_on_edit(False)
+        self.assertEqual((-1, 122), timeline.get_full_display_range())
+        emitted_frames = []
+        timeline.frame_changed.connect(emitted_frames.append)
+        clip_created = mock.Mock()
+        timeline.clip_created.connect(clip_created)
+        event = mock.Mock()
+        event.button.return_value = clip_timeline.ui_qt.QtLib.MouseButton.LeftButton
+        press_position = clip_timeline.ui_qt.QtCore.QPoint(timeline.frame_to_x(timeline.current_frame), 4)
+        left_position = clip_timeline.ui_qt.QtCore.QPoint(timeline.frame_to_x(-1), 4)
+        right_position = clip_timeline.ui_qt.QtCore.QPoint(timeline.frame_to_x(122), 4)
+
+        with mock.patch.object(
+            clip_timeline,
+            "get_event_position",
+            side_effect=[press_position, left_position, right_position, right_position],
+        ):
+            timeline.mousePressEvent(event)
+            timeline.mouseMoveEvent(event)
+            timeline.mouseMoveEvent(event)
+            timeline.mouseReleaseEvent(event)
+
+        self.assertEqual([1, 1, 120], emitted_frames)
+        clip_created.assert_not_called()
+
     def test_set_view_range_clamps_to_display_bounds(self):
         """Checks the view window cannot leave the displayable frame range."""
         timeline = self.make_zoomable_timeline()

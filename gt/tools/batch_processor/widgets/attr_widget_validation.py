@@ -728,6 +728,15 @@ class AttrWidgetPythonValidationTask(AttrWidgetValidationTaskBase):
         )
         preferences_layout = self.preferences_section.get("content_layout")
         self.add_mode_row(parent_layout=preferences_layout)
+        self.add_text_field(
+            "File Extensions",
+            ", ".join(self.task.settings.get("extensions") or []),
+            partial(self.set_task_setting_list_from_text, key="extensions"),
+            placeholder="All file types",
+            tooltip="Validate files with these comma-separated extensions (e.g. .usd, .usda, .usdc).",
+            label_width=LABEL_WIDTH,
+            parent_layout=preferences_layout,
+        )
         self.add_context_row(parent_layout=preferences_layout)
         self.add_scene_row(parent_layout=preferences_layout)
         self.add_results_row(

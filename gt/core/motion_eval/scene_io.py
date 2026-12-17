@@ -66,6 +66,7 @@ def build_report_payload(report):
             "score": entry.get("score"),
             "status": entry.get("status"),
             "spans": entry.get("spans", []),
+            **{key: entry[key] for key in ("contact_events", "report_only", "more_spans") if key in entry},
         }
         for entry in report.get("checks") or []
         if entry.get("status") != "disabled"

@@ -17,8 +17,6 @@ class CreateFkDriverView(metaclass=qt_utils.MayaWindowMeta):
         """
         super().__init__(parent=parent)
         title = "Create FK Driver"
-        if version:
-            title += " - (v{})".format(version)
         self.setWindowTitle(title)
         self.setMinimumWidth(390)
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_create_fk))

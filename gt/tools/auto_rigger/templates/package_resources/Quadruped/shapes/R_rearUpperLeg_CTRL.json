@@ -1,0 +1,85 @@
+{
+    "name": "|rig|controls|C_global_CTRL|C_globalOffset_CTRL|C_hips_JNT_driver|R_rearUpperLeg_offset|R_rearUpperLeg_parentOffset|R_rearUpperLeg_CTRL",
+    "transform": null,
+    "shapes": [
+        {
+            "name": "circle_pos_xShape",
+            "points": [
+                [
+                    -0.0,
+                    -4.472,
+                    -4.472
+                ],
+                [
+                    -0.0,
+                    0.0,
+                    -6.32
+                ],
+                [
+                    -0.0,
+                    4.472,
+                    -4.472
+                ],
+                [
+                    -0.0,
+                    6.32,
+                    -0.0
+                ],
+                [
+                    -0.0,
+                    4.472,
+                    4.472
+                ],
+                [
+                    -0.0,
+                    0.0,
+                    6.32
+                ],
+                [
+                    -0.0,
+                    -4.472,
+                    4.472
+                ],
+                [
+                    -0.0,
+                    -6.32,
+                    -0.0
+                ],
+                [
+                    -0.0,
+                    -4.472,
+                    -4.472
+                ],
+                [
+                    -0.0,
+                    0.0,
+                    -6.32
+                ],
+                [
+                    -0.0,
+                    4.472,
+                    -4.472
+                ]
+            ],
+            "degree": 3,
+            "knot": [
+                -2.0,
+                -1.0,
+                0.0,
+                1.0,
+                2.0,
+                3.0,
+                4.0,
+                5.0,
+                6.0,
+                7.0,
+                8.0,
+                9.0,
+                10.0
+            ],
+            "periodic": true,
+            "is_bezier": false
+        }
+    ],
+    "uuid": "yp858gznd6m6-fk-rearUpperLeg"
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_action_x5F_reset">
+		<!-- Counterclockwise arrow. -->
+		<path d="M318.9,83.1 A184,184 0 1 1 79.1,205.3 L46.4,195.9 L176.1,133.8 L184.9,235.6 L152.2,226.2 A108,108 0 1 0 292.9,154.5 Z" transform="matrix(-1 0 0 1 512 0)" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Rest pose dot. -->
+		<circle cx="256" cy="256" r="44" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

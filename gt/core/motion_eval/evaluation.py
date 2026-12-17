@@ -67,13 +67,14 @@ def run_check(check, data, check_values):
         return CheckResult.skipped(f"Check error: {type(exception).__name__}: {exception}")
 
 
-def evaluate_sample(sample, preset=None, template=None, include_series=False):
+def evaluate_sample(sample, preset=None, template=None, include_series=False, include_contact_metrics=False):
     """Evaluates sampled motion with a preset.
 
     Args:
         sample (dict): Sample produced by ``sampling.sample_scene`` (or synthetic data).
         preset (dict, optional): Stored or resolved preset. Defaults to the default preset.
         template (dict, optional): Skeleton template recorded in the report.
+        include_contact_metrics (bool): Keep transient contact positions for repair verification.
         include_series (bool): Store each check's measured per-frame signal under entry["chart"]
             so graphs can be exported (see report_graphs). Use strip_series before saving large logs.
 
@@ -107,13 +108,16 @@ def evaluate_sample(sample, preset=None, template=None, include_series=False):
             if chart:
                 entry["chart"] = chart
         entries.append(entry)
+    scoring.resolve_contact_overlap(entries, resolved, evaluated_frame_count)
     score = scoring.combine_scores(entries, settings["score_method"])
     status = scoring.get_overall_status(score, entries, settings)
     all_flagged = set()
     for entry in entries:
+        if entry.get("report_only"):
+            continue
         for start, end in entry.get("spans") or []:
             all_flagged.update(range(start, end + 1))
-    return {
+    report = {
         "version": REPORT_VERSION,
         "evaluator": EVALUATOR_NAME,
         "evaluator_version": PACKAGE_VERSION,
@@ -139,6 +143,10 @@ def evaluate_sample(sample, preset=None, template=None, include_series=False):
         "checks": entries,
         "warnings": list(sample.get("warnings") or []),
     }
+    if include_contact_metrics and mode == "biped":
+        report["contact_metrics"] = {role: data.get_role_positions(role) for role in data.roles
+                                     if role.endswith(("_foot", "_toe", "_heel"))}
+    return report
 
 
 def strip_series(report):
@@ -151,6 +159,7 @@ def strip_series(report):
         dict: Shallow report copy whose check entries have no "chart" key.
     """
     stripped = dict(report)
+    stripped.pop("contact_metrics", None)
     stripped["checks"] = [
         {key: value for key, value in entry.items() if key != "chart"} for entry in report.get("checks") or []
     ]
@@ -174,7 +183,7 @@ def get_required_data(resolved_preset):
 
 
 def evaluate_scene(preset=None, template=None, frame_range=None, general_scope=None, node_names=None,
-                   include_series=False, ignore_ranges=None):
+                   include_series=False, ignore_ranges=None, include_contact_metrics=False):
     """Samples the open scene of the active host (Maya, Blender, or a motion sample) and evaluates it.
 
     Args:
@@ -184,6 +193,7 @@ def evaluate_scene(preset=None, template=None, frame_range=None, general_scope=N
         general_scope (str, optional): Node scope used in general mode (see sampling.GENERAL_SCOPES).
         node_names (list, optional): Nodes used by the "Node List" scope.
         include_series (bool): Store per-check graph series in the report.
+        include_contact_metrics (bool): Retain contact positions for local repair verification.
         ignore_ranges (str, optional): Extra frames left out of every check, such as "200-400".
             Merged with the preset's own Ignore Frames.
 
@@ -216,7 +226,8 @@ def evaluate_scene(preset=None, template=None, frame_range=None, general_scope=N
         node_names=node_names,
         extra_data=get_required_data(resolved),
     )
-    report = evaluate_sample(sample, preset=resolved, template=template, include_series=include_series)
+    report = evaluate_sample(sample, preset=resolved, template=template, include_series=include_series,
+                             include_contact_metrics=include_contact_metrics)
     report["scene"] = sampling.get_scene_name()
     return report
 
@@ -249,6 +260,8 @@ def summarize_report(report, max_spans=4):
             continue
         span_text = ", ".join(f"{start}-{end}" for start, end in (entry.get("spans") or [])[:max_spans])
         suffix = f" | frames {span_text}" if span_text else ""
+        if entry.get("report_only"):
+            suffix += " | report only"
         lines.append(
             f"  - {entry['label']}: {entry['score']} [{entry['status']}] "
             f"({entry.get('flagged_frames', 0)} frame(s), {entry.get('events', 0)} event(s)){suffix}"

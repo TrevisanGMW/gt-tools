@@ -848,11 +848,19 @@ class TrackerScheduler:
             states.extend(getattr(candidate, "runtime_state", None) for candidate in considered_jobs)
         elif getattr(job, "runtime_state", None) is not None:
             states.append(job.runtime_state)
-        if final_task and getattr(job, "runtime_state", None) is not None:
-            states.append(job.runtime_state)
         state = run_state.merge_states(states, self.session.session_dir, "project" if final_task else "worker")
-        if final_task and not considered_jobs:
-            state["known"] = False
+        if final_task:
+            # Keep the process environment bounded even for thousands of regular jobs.
+            # Each finalizer inherits the same regular-job totals exactly once.
+            counts = run_state.total_validation_counts(state)
+            if counts:
+                state["validation_counts"] = {"regular-jobs": counts}
+            if getattr(job, "runtime_state", None) is not None:
+                state = run_state.merge_states([state, job.runtime_state], self.session.session_dir, "project")
+            elif not states:
+                # Run-once tasks discover their own files. With no regular jobs, the launch
+                # seed or a preceding run-once worker can still supply a verified history.
+                state["known"] = False
         for candidate in considered_jobs:
             if candidate.status in (tracker_constants.Status.FAILED, tracker_constants.Status.TIMED_OUT,
                                     tracker_constants.Status.CANCELED) or self.job_retry_counts.get(candidate.id, 0):

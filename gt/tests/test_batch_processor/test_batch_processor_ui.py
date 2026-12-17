@@ -28,11 +28,13 @@ from gt.tools.batch_processor import batch_processor_constants
 from gt.tools.batch_processor import batch_processor_model
 from gt.tools.batch_processor import batch_processor_tasks
 from gt.tools.batch_processor import batch_processor_view
+from gt.tools.batch_processor.tasks import task_anim_layer
 from gt.tools.batch_processor.tasks import task_annotation
 from gt.tools.batch_processor.tasks import task_batch_render
 from gt.tools.batch_processor.tasks import task_clip
 from gt.tools.batch_processor.tasks import task_report
 from gt.tools.batch_processor.tasks import task_utils
+from gt.tools.batch_processor.widgets import attr_widget_anim_layer
 from gt.tools.batch_processor.widgets import attr_widget_annotation
 from gt.tools.batch_processor.widgets import attr_widget_batch_render
 from gt.tools.batch_processor.widgets import attr_widget_clip
@@ -73,6 +75,23 @@ class TestBatchProcessorUi(unittest.TestCase):
         """Closes test widgets and flushes deferred Qt events."""
         self.view.close()
         self.application.processEvents()
+
+    def test_about_window_shows_batch_processor_and_system_versions(self):
+        """Checks the tool description and versions without scanning the package."""
+        from gt.tools.batch_processor import __version__
+
+        controller = types.SimpleNamespace(view=self.view)
+        with mock.patch("gt.tools.package_setup.about_window.get_tool_versions") as get_versions:
+            batch_processor_controller.BatchProcessorController.open_about_window(controller)
+        get_versions.assert_not_called()
+        dialog = self.view.findChild(ui_qt.QtWidgets.QDialog, "gt_tools_about_Batch Processor")
+        self.assertEqual("About Batch Processor", dialog.windowTitle())
+        content = dialog.findChild(ui_qt.QtWidgets.QPlainTextEdit).toPlainText()
+        self.assertTrue(content.startswith("Batch Processor"))
+        self.assertIn("System Versions:", content)
+        self.assertIn(f"Batch Processor version: {__version__}", content)
+        self.assertNotIn("Tool Versions:", content)
+        self.assertNotIn("Legacy Tools:", content)
 
     def test_validation_filter_controls_preserve_existing_policy_and_store_templates(self):
         """Enables routing fields only for copying and preserves the old failure setting."""
@@ -163,6 +182,37 @@ class TestBatchProcessorUi(unittest.TestCase):
         self.assertEqual(load_mode_position.y(), skip_position.y())
         self.assertEqual(detail_position.x(), report_name_position.x())
 
+    def test_report_variables_and_validation_fields_persist(self):
+        """Configures repeated variable rows and individual validation fields through Qt."""
+        task = task_report.TaskSceneReport()
+        self.model.set_custom_environment_variables({"sample-field": {"value": "1", "query": True}})
+        widget = attr_widget_report.AttrWidgetSceneReportTask(task=task, project=self.model)
+        self.addCleanup(widget.close)
+        widget.show_add_report_item_menu()
+        actions = {action.text(): action for action in widget.add_report_item_menu.actions()}
+        widget.add_report_item_menu.hide()
+        actions["Validation"].trigger()
+        actions["Environment Variable"].trigger()
+        actions["Environment Variable"].trigger()
+        last_row = widget.report_items_layout.itemAt(widget.report_items_layout.count() - 1).widget()
+        picker = last_row.findChild(ui_qt.QtWidgets.QComboBox)
+        self.assertGreaterEqual(picker.findText("{sample-field}"), 0)
+        picker.setCurrentText("{sample-field}")
+        title = next(field for field in last_row.findChildren(ui_qt.QtWidgets.QLineEdit)
+                     if field.accessibleName() == "Report title")
+        title.setText("Sample Field:")
+        last_row.findChild(ui_qt.QtWidgets.QCheckBox).click()
+        fields = widget.report_item_rows["validation"]["widget"].findChildren(ui_qt.QtWidgets.QCheckBox)
+        next(field for field in fields if field.text() == "Failed").click()
+        restored = task_report.TaskSceneReport.from_dict(task.to_dict())
+        self.assertEqual(2, len(restored.get_variable_items()))
+        self.assertEqual(1, len(restored.get_variable_items(enabled_only=True)))
+        self.assertEqual({"variable": "{sample-field}", "title": "Sample Field:", "enabled": False},
+                         restored.get_variable_items()[1])
+        self.assertEqual(["state", "passed", "warning"], restored.get_validation_fields())
+        last_row.findChild(ui_qt.QtWidgets.QPushButton).click()
+        self.assertEqual(1, len(task.get_variable_items()))
+
     @unittest.skipIf(ui_qt.QtTest is None, "PySide QtTest module is unavailable.")
     def test_task_rename_does_not_replace_widget_during_focus_change(self):
         """Ensures task-name focus loss updates the tree without deleting its widget."""
@@ -233,6 +283,34 @@ class TestBatchProcessorUi(unittest.TestCase):
         self.assertIsInstance(self.view.get_task_widget(), attr_widget_task.AttrWidgetTask)
         tree.setCurrentItem(self.view.project_item)
         self.assertIsInstance(self.view.get_task_widget(), attr_widget_project.AttrWidgetProject)
+
+    def test_switch_from_repair_animation_to_input_files(self):
+        """Replacing the repair table leaves the selected task's editor visible."""
+        repair_task = self.model.add_task_by_type(batch_processor_constants.TaskType.ANIMATION_REPAIR)
+        self.view.refresh_tree(self.model)
+        controller = batch_processor_controller.BatchProcessorController.__new__(
+            batch_processor_controller.BatchProcessorController
+        )
+        controller.model = self.model
+        controller.view = self.view
+        self.view.controller = controller
+        self.view.task_tree.itemSelectionChanged.connect(controller.update_details)
+        self.view.show()
+
+        with mock.patch.object(sys, "excepthook") as exception_hook:
+            for task in (repair_task, self.task, repair_task, self.task):
+                self.assertTrue(self.view.select_task_by_id(task.id))
+                self.application.processEvents()
+                exception_hook.assert_not_called()
+                editor = self.view.get_task_widget()
+                self.assertIs(task, editor.task)
+                self.assertTrue(editor.isVisible())
+                if task is repair_task:
+                    combos = editor.findChildren(ui_qt.QtWidgets.QComboBox)
+                    skeleton = next(combo for combo in combos if combo.findData("maya_humanik") >= 0)
+                    self.assertEqual("auto", skeleton.currentData())
+                    self.assertEqual("biped", editor.preset_editor.get_mode())
+                    self.assertTrue(task.settings["preset"]["checks"]["loss_of_support"]["enabled"])
 
     def test_project_context_menus_append_with_a_task_selected(self):
         """Blank space and the project row show task actions but only enable Paste and Import."""
@@ -1142,6 +1220,30 @@ class TestBatchProcessorUi(unittest.TestCase):
         self.assertIn("2", files_label.text())
         self.assertIn("3", ranges_label.text())
         self.assertIn(task_annotation.SNAPSHOT_STATUS_READY, widget.status_label.text())
+
+    def test_anim_layer_snapshot_summary_displays_folder_counts(self):
+        """Ensures Anim Layer Snapshot summarizes its per-scene snapshot folder."""
+        snapshot_directory = tempfile.mkdtemp(prefix="gt_anim_layer_snapshot_ui_test_")
+        self.addCleanup(shutil.rmtree, snapshot_directory)
+        for entry_key, key_count in [("walk/walk.ma", 3), ("run.ma", 2)]:
+            plug_data = {"node": "ctrl", "attribute": "tx", "curve": {"keys": [{}] * key_count}}
+            layers = [{"name": "fix_a", "plugs": [plug_data]}]
+            payload = task_anim_layer.build_snapshot_payload(entry_key, {}, {}, layers, {})
+            snapshot_file = task_anim_layer.build_snapshot_file_path(snapshot_directory, entry_key)
+            task_anim_layer.snapshot_utils.write_json_atomically(snapshot_file, payload)
+        task = batch_processor_tasks.TaskAnimLayerSnapshot(settings={"snapshot_dir": snapshot_directory})
+        widget = attr_widget_anim_layer.AttrWidgetAnimLayerSnapshotTask(task=task, project=self.model)
+        self.addCleanup(widget.close)
+
+        files_label, _ = widget.summary_cells.get("file_count")
+        layers_label, _ = widget.summary_cells.get("layer_count")
+        keys_label, _ = widget.summary_cells.get("key_count")
+
+        self.assertIn("2", files_label.text())
+        self.assertIn("2", layers_label.text())
+        self.assertIn("5", keys_label.text())
+        self.assertIn(task_anim_layer.SNAPSHOT_STATUS_READY, widget.status_label.text())
+        self.assertIn("Folder", widget.status_label.text())
 
     def test_clip_snapshot_summary_displays_file_and_clip_counts(self):
         """Ensures Clip Snapshot displays summary counts from its JSON file."""

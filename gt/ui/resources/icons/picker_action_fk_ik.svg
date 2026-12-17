@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_action_x5F_fk_x5F_ik">
+		<!-- Limb bones. -->
+		<path d="M96,128 L176,352 L432,400" style="fill:none;stroke:#1D1D1D;stroke-width:88;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M96,128 L176,352 L432,400" style="fill:none;stroke:#BDBDBD;stroke-width:40;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Joints. -->
+		<circle cx="96" cy="128" r="52" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<circle cx="176" cy="352" r="52" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<circle cx="432" cy="400" r="52" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Switch arrows. -->
+		<path d="M256,88 H448 M400,48 L448,88 L400,128 M448,216 H256 M304,176 L256,216 L304,256" style="fill:none;stroke:#1D1D1D;stroke-width:72;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M256,88 H448 M400,48 L448,88 L400,128 M448,216 H256 M304,176 L256,216 L304,256" style="fill:none;stroke:#E0E0E0;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

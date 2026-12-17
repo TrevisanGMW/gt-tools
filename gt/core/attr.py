@@ -882,6 +882,7 @@ def add_attr(
     default=None,
     is_keyable=True,
     verbose=False,
+    hidden=False,
 ):
     """
     Adds attributes to the provided target list (list of objects)
@@ -896,6 +897,7 @@ def add_attr(
         enum (str, optional): A string with a list of potential enums. e.g. "Option1:Option2:Option3"
         default: Default value for the attribute. Optional.
         is_keyable (bool, optional): Whether the attribute should be keyable. Default is True.
+        hidden (bool, optional): Create the attribute with Maya's hidden flag.
         verbose (bool, optional): If active, this function will alert the user in case there were errors.
     Returns:
         list: List of created attributes.
@@ -911,6 +913,8 @@ def add_attr(
             full_attr_name = f"{target}.{attr_name}"
             if not cmds.objExists(full_attr_name):
                 attr_args = {"longName": attr_name}
+                if hidden:
+                    attr_args["hidden"] = True
                 if attr_type != "string":
                     attr_args["attributeType"] = attr_type
                     if default is not None:  # Only works with non-string types
@@ -1226,6 +1230,45 @@ def disconnect_attr(
                     if second_plug_locked:
                         cmds.setAttr(second_plug, lock=True)
 
+
+
+def reset_attributes_to_default(obj_list, attr_list=None, verbose=False):
+    """Resets attributes to their default values.
+
+    When no attribute list is given, every keyable, unlocked, settable scalar attribute is reset.
+    Attributes without a queryable default, locked attributes and connected (driven) attributes are skipped.
+
+    Args:
+        obj_list (list, str): Objects to reset.
+        attr_list (list, str, optional): Attribute names to reset. Defaults to every keyable attribute.
+        verbose (bool, optional): Logs skipped attributes when True.
+
+    Returns:
+        list: Attribute paths ("object.attribute") that were reset.
+    """
+    if isinstance(obj_list, str):
+        obj_list = [obj_list]
+    if isinstance(attr_list, str):
+        attr_list = [attr_list]
+    reset_paths = []
+    for obj in obj_list or []:
+        if not cmds.objExists(obj):
+            continue
+        attributes = list(attr_list) if attr_list else (cmds.listAttr(obj, keyable=True, unlocked=True, scalar=True) or [])
+        for attr_name in attributes:
+            attr_path = f"{obj}.{attr_name}"
+            try:
+                if not cmds.getAttr(attr_path, settable=True):
+                    continue
+                default_values = cmds.attributeQuery(attr_name.split(".")[-1], node=obj, listDefault=True)
+                if not default_values:
+                    continue
+                cmds.setAttr(attr_path, default_values[0])
+                reset_paths.append(attr_path)
+            except Exception as e:
+                if verbose:
+                    logger.warning(f'Unable to reset "{attr_path}". Issue: {e}')
+    return reset_paths
 
 if __name__ == "__main__":
     logger.setLevel(logging.DEBUG)

@@ -18,7 +18,7 @@ class MeshLibraryView(metaclass=ui_qt_utils.MayaWindowMeta):
             parent (str): Parent for this window
             controller (MeshLibraryController): MeshLibraryController, not to be used, here so it's not deleted by
                                                  the garbage collector.  Defaults to None.
-            version (str, optional): If provided, it will be used to determine the window title. e.g. Title - (v1.2.3)
+            version (str, optional): Retained for compatibility.
         """
         # super(MeshLibraryWindow, self).__init__(parent=parent)
         super().__init__(parent=parent)
@@ -35,8 +35,6 @@ class MeshLibraryView(metaclass=ui_qt_utils.MayaWindowMeta):
         self.parameters_button = None
 
         window_title = "Mesh Library"
-        if version:
-            window_title += f" - (v{str(version)})"
         self.setWindowTitle(window_title)
 
         self.setGeometry(100, 100, 400, 300)

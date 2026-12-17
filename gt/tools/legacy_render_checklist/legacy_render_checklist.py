@@ -122,7 +122,7 @@ def build_gui_gt_render_checklist():
     if cmds.window(window_name, exists=True):
         cmds.deleteUI(window_name, window=True)
 
-    cmds.window(window_name, title=script_name + "  (v" + script_version + ")", mnb=False, mxb=False, s=True)
+    cmds.window(window_name, title=script_name, mnb=False, mxb=False, s=True)
 
     main_column = cmds.columnLayout()
 

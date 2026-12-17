@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_save_x5F_shape">
+		<!-- Disk body. -->
+		<path d="M56,88 Q56,56 88,56 H364 L456,148 V424 Q456,456 424,456 H88 Q56,456 56,424 Z" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Disk shutter. -->
+		<rect x="144" y="56" width="184" height="108" rx="10" style="fill:#6B6B6B;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Label with a shape. -->
+		<rect x="124" y="268" width="264" height="188" rx="18" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M256,304 L316,362 L256,420 L196,362 Z" style="fill:#6B6B6B;stroke:#1D1D1D;stroke-width:20;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

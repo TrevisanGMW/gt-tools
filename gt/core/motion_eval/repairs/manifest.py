@@ -210,6 +210,35 @@ def validate_step(step, base_dir, index):
             errors.append(f"{label}: script not found: {script_path}")
     else:
         errors.append(f'{label} needs "fix" or "script".')
+    if "stance" in step:
+        context = step["stance"]
+        keys = {"settings", "planted_foot_drift", "loss_of_support", "contact_flicker"}
+        if (step.get("fix") != "stance_cleanup" or not isinstance(context, dict)
+                or any(key not in keys or not isinstance(value, dict) for key, value in context.items())):
+            errors.append(f"{label}: invalid stance evaluation settings.")
+    if "contact" in step:
+        event = step["contact"]
+        if not isinstance(event, dict) or event.get("side") not in ("left", "right"):
+            errors.append(f'{label}: contact needs a support side.')
+        elif event.get("marker") not in ("foot", "toe", "heel"):
+            errors.append(f'{label}: unknown contact marker.')
+        elif not errors:
+            issue = event.get("frames")
+            if not (isinstance(issue, (list, tuple)) and len(issue) == 2 and frames
+                    and all(isinstance(frame, int) for frame in issue)
+                    and frames[0] <= issue[0] <= issue[1] <= frames[1]
+                    and isinstance(event.get("anchor_frame"), int)
+                    and frames[0] <= event["anchor_frame"] <= frames[1]):
+                errors.append(f'{label}: contact and anchor must be inside the repair window.')
+    if not errors and step.get("fix") == "weight_transfer":
+        params = step.get("params") or {}
+        if params.get("toe_release", step.get("preset") == "roll"):
+            event = step.get("contact") or {}
+            timing = [event.get(key) for key in ("toe_anchor", "landing_frame", "toe_off")]
+            if not (event.get("marker") == "toe" and event.get("transfer_frames") == list(frames)
+                    and all(isinstance(frame, int) for frame in timing)
+                    and frames[0] + 2 <= timing[0] < timing[1] < timing[2] <= frames[1] - 2):
+                errors.append(f'{label}: toe release requires a measured toe anchor, landing and lift.')
     if "nodes" in step and not isinstance(step["nodes"], list):
         errors.append(f'{label}: "nodes" must be a list.')
     if "params" in step and not isinstance(step["params"], dict):

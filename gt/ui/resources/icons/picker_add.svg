@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_add">
+		<!-- Generic picker elements. -->
+		<circle cx="148" cy="152" r="108" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="160" y="168" width="248" height="168" rx="28" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Add badge. -->
+		<circle cx="368" cy="368" r="104" style="fill:#5BBA47;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M316,368 H420 M368,316 V420" style="fill:none;stroke:#1D1D1D;stroke-width:40;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

@@ -226,7 +226,7 @@ def build_gui_maya_to_discord():
     # Build UI
     window_gui_maya_to_discord = cmds.window(
         window_name,
-        title=" " + script_name + " - (v" + script_version + ")",
+        title=script_name,
         titleBar=True,
         mnb=False,
         mxb=False,

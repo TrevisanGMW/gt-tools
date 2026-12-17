@@ -21,7 +21,7 @@ class MorpherView(metaclass=ui_qt_utils.MayaWindowMeta):
         Args:
             parent (QWidget, optional): Parent widget.
             controller (MorpherController, optional): Controller reference.
-            version (str, optional): Version displayed in the window title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = controller
@@ -40,8 +40,6 @@ class MorpherView(metaclass=ui_qt_utils.MayaWindowMeta):
         self.generate_button = None
 
         window_title = "Mesh Morpher"
-        if version:
-            window_title += f" - (v{version})"
         self.setWindowTitle(window_title)
         self.setMinimumSize(760, 560)
         self.setWindowFlags(

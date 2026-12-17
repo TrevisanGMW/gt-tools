@@ -60,8 +60,6 @@ class ColorManagerView(metaclass=MayaWindowMeta):
     def set_window_title(self):
         """Sets the window title."""
         title = "Color Manager"
-        if self.version:
-            title += " - (v{0})".format(self.version)
         self.setWindowTitle(title)
 
     def create_widgets(self):

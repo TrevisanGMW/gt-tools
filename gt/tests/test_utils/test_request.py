@@ -150,4 +150,16 @@ class TestRequestUtils(unittest.TestCase):
     @patch("gt.utils.request.open_url_in_browser")
     def test_open_package_docs_url_in_browser(self, mocked_open_url):
         utils_request.open_package_docs_url_in_browser()
-        mocked_open_url.assert_called_once()
+        mocked_open_url.assert_called_once_with("https://github.com/TrevisanGMW/gt-tools/tree/release/docs")
+
+    @patch("gt.utils.request.open_url_in_browser")
+    def test_open_tool_docs_url_in_browser(self, mocked_open_url):
+        """Checks that tool links point to a rendered Markdown file.
+
+        Args:
+            mocked_open_url (Mock): Patched browser launcher.
+        """
+        utils_request.open_package_docs_url_in_browser("renamer")
+        mocked_open_url.assert_called_once_with(
+            "https://github.com/TrevisanGMW/gt-tools/blob/release/docs/tools/renamer.md"
+        )

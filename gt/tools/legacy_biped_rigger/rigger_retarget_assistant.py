@@ -1061,7 +1061,7 @@ def build_gui_mocap_rig():
 
     build_gui_world_space_baker = cmds.window(
         window_name,
-        title=SCRIPT_NAME + "  (v" + SCRIPT_VERSION + ")",
+        title=SCRIPT_NAME,
         titleBar=True,
         minimizeButton=False,
         maximizeButton=False,

@@ -314,6 +314,20 @@ class TestSkinCore(unittest.TestCase):
         expected = ["plane_influenceSet", "plane_two_influenceSet"]
         self.assertEqual(expected, result)
 
+    def test_get_available_long_influence_duplicate_joint_names(self):
+        """Resolves the requested joint path when two skeletons share a joint name."""
+        for group_name in ("imported", "skeleton"):
+            cmds.createNode("transform", name=group_name)
+            cmds.createNode("joint", name="tail_JNT", parent=group_name)
+
+        expected_path = "|skeleton|tail_JNT"
+        self.assertEqual(expected_path, core_skin.get_available_long_influence(expected_path))
+        weights, missing = core_skin.update_skin_data_with_available_influences(
+            {0: {"tail_JNT": 1.0}}, {"tail_JNT": expected_path}
+        )
+        self.assertEqual([], missing)
+        self.assertEqual({0: {"skeleton|tail_JNT": 1.0}}, weights)
+
     def test_get_skin_weights_from_surface_valid(self):
         """
         Test retrieving skin weights from a valid NURBS surface.

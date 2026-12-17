@@ -75,6 +75,8 @@ OUTPUT_TOOLTIP = (
 class AttrWidgetAnimationValidationTask(AttrWidgetValidationTaskBase):
     """Attribute widget for the Validate Animation task."""
 
+    auto_skeleton_key = None
+
     def __init__(self, parent=None, task=None, project=None, refresh_parent_func=None, *args, **kwargs):
         """Initializes the widget.
 
@@ -270,10 +272,13 @@ class AttrWidgetAnimationValidationTask(AttrWidgetValidationTaskBase):
         layout = self.add_labeled_layout("Skeleton", tooltip=SKELETON_TOOLTIP, parent_layout=parent_layout)
         cell = self.add_row_cell(layout, span=ROW_COLUMNS)
         combo = ui_qt.QtWidgets.QComboBox()
+        if self.auto_skeleton_key:
+            combo.addItem("Auto - Detect per file", self.auto_skeleton_key)
         for key, label in SKELETON_LABELS.items():
             combo.addItem(label, key)
         combo.setCurrentIndex(max(0, combo.findData(self.task.settings.get("skeleton_source"))))
-        combo.setToolTip(SKELETON_TOOLTIP)
+        auto_tip = "Auto detects a built-in skeleton per file. Unmatched files use General checks.\n"
+        combo.setToolTip((auto_tip if self.auto_skeleton_key else "") + SKELETON_TOOLTIP)
         combo.currentIndexChanged.connect(lambda index: self.on_skeleton_source_changed(combo.itemData(index)))
         cell.addWidget(combo, 1)
         self.skeleton_path_widget = ui_qt.QtWidgets.QWidget()
@@ -585,6 +590,14 @@ class AttrWidgetAnimationValidationTask(AttrWidgetValidationTaskBase):
             scene_io.DEFAULT_REPORT_ATTRIBUTE, span=2,
         )
         self.score_option_widgets.append(self.report_attribute_field)
+        self.add_save_row(layout)
+
+    def add_save_row(self, layout):
+        """Adds the Save Scene options of the Score Attribute section.
+
+        Args:
+            layout (QLayout): Section layout.
+        """
         self.add_checkbox_row(
             "Save",
             [
@@ -691,7 +704,9 @@ class AttrWidgetAnimationValidationTask(AttrWidgetValidationTaskBase):
         if self.skeleton_path_widget:
             self.skeleton_path_widget.setVisible(settings.get("skeleton_source") == task_module.SKELETON_CUSTOM)
         if self.checks_summary_label:
-            if mode == checks_base.MODE_GENERAL:
+            if self.auto_skeleton_key and settings.get("skeleton_source") == self.auto_skeleton_key:
+                text = "General + Biped on matched skeletons. General only if no unique match."
+            elif mode == checks_base.MODE_GENERAL:
                 text = f"General: {presets.get_mode_check_summary(mode)} on the selected nodes"
             else:
                 text = f"General + Biped: {presets.get_mode_check_summary(mode)} on the skeleton joints"

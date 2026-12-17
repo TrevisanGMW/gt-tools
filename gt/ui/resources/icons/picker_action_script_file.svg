@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_action_x5F_script_x5F_file">
+		<!-- Script file. -->
+		<path d="M128,40 H316 L432,156 V436 Q432,472 396,472 H128 Q92,472 92,436 V76 Q92,40 128,40 Z" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Folded corner. -->
+		<path d="M316,40 V128 Q316,156 344,156 H432 Z" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Code brackets. -->
+		<path d="M212,252 L148,320 L212,388 M308,252 L372,320 L308,388" style="fill:none;stroke:#1D1D1D;stroke-width:36;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

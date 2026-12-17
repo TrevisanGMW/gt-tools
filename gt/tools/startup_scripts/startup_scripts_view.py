@@ -17,7 +17,7 @@ class StartupScriptsView(metaclass=MayaWindowMeta):
         Args:
             parent (QWidget, optional): Parent Maya widget.
             controller (StartupScriptsController, optional): Owning controller.
-            version (str, optional): Version text appended to the title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.setObjectName("StartupScripts")
@@ -27,8 +27,6 @@ class StartupScriptsView(metaclass=MayaWindowMeta):
         self.sample_menu = ui_qt.QtWidgets.QMenu(self)
 
         title = "Startup Scripts"
-        if version:
-            title += f" - (v{version})"
         self.setWindowTitle(title)
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_startup_scripts))
         self.setMinimumSize(900, 620)

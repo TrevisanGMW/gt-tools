@@ -545,9 +545,7 @@ class RigPreferencesData:
     view_fit_skeleton: bool = dataclasses.field(default=True)  # If True, viewFit the skeleton after creation
     export_anim_blendshapes: bool = dataclasses.field(default=False)  # If True, include BS in the anim export process
     control_rig_pose_name: str = dataclasses.field(default=core_naming.NamingConstants.Poses.TPOSE)
-    project_dir: str = dataclasses.field(
-        default="{project-file-dir}"
-    )  # Path to the current project. (Used for environment variable)
+    project_dir: str = dataclasses.field(default="")  # Optional project directory override.
     alias: str = dataclasses.field(default=None)  # Project alias.
 
     def get_data_as_dict(self):
@@ -569,8 +567,10 @@ class RigPreferencesData:
             return
 
         for key, value in data.items():
-            if key == "project_dir" and not value:
-                value = "{project-file-dir}"
+            if key == "project_dir" and isinstance(value, str):
+                value = value.replace("{project-file-dir}", "{project-dir}")
+                if value.startswith("{project-dir}"):
+                    value = value[len("{project-dir}"):].lstrip("/\\")
             if hasattr(self, key):
                 setattr(self, key, value)
 
@@ -1477,6 +1477,9 @@ class ModuleGeneric:
     allow_parenting = True
     allow_multiple = True
     bypass_activation = False  # If True, this module cannot be activated/deactivated.
+    # Optional user-facing label (menus, attribute widget header). Only applies to the class that declares it,
+    # so subclasses and side variants keep their own class-derived labels. See "get_display_name".
+    display_name = None
 
     def __init__(self, name=None, prefix=None, suffix=None):
         """
@@ -1491,7 +1494,7 @@ class ModuleGeneric:
         """
         # Default Values
         self._project = None  # When assigned to a project. This becomes a reference to the project
-        self.name = self.get_module_class_name(remove_module_prefix=True, formatted=True)
+        self.name = self.get_display_name()
         self.uuid = core_uuid.generate_uuid(short=True, short_length=12)
         self.prefix = None
         self.suffix = None
@@ -2201,6 +2204,26 @@ class ModuleGeneric:
             _module_class_name = core_str.remove_suffix(input_string=_module_class_name, suffix="Left")
         return _module_class_name
 
+    @classmethod
+    def get_display_name(cls, remove_side=False):
+        """
+        Gets the user-facing name of this module type.
+        Uses the "display_name" class attribute when declared directly on this class, otherwise it falls back to
+        the formatted class name without the "Module" prefix. e.g. "ModuleBipedArm" -> "Biped Arm"
+        Args:
+            remove_side (bool, optional): If active, it will remove suffixes that match "Right", "Left"
+        Returns:
+            str: Display name for this module type.
+        """
+        _display_name = cls.__dict__.get("display_name")
+        if not _display_name or not isinstance(_display_name, str):
+            _class_name = core_str.remove_prefix(input_string=str(cls.__name__), prefix="Module")
+            _display_name = " ".join(core_str.camel_case_split(_class_name))
+        if remove_side:
+            _display_name = core_str.remove_suffix(input_string=_display_name, suffix="Right").strip()
+            _display_name = core_str.remove_suffix(input_string=_display_name, suffix="Left").strip()
+        return _display_name
+
     def get_description_name(self, add_class_len=2):
         """
         Gets the name of the module. If too short or empty, use the class name instead.
@@ -2650,6 +2673,8 @@ class ModuleGeneric:
         if not self._project:
             return
         project_dir = self._project.get_project_dir_path(parse_vars=True)
+        if not project_dir:
+            return
         project_dir = os.path.abspath(project_dir)
         project_dir = os.path.join(project_dir, "")  # Add trailing separator to ensure proper containment
         check_path = os.path.abspath(path)
@@ -3659,6 +3684,7 @@ class RigProject:
             logger.debug(f"Unable o read data from dict. Input must be a dictionary.")
             return
 
+        module_dict = _migrate_project_paths(module_dict)
         _uuid = module_dict.get("uuid")
         if _uuid:
             self.set_uuid(uuid=_uuid)
@@ -3914,9 +3940,7 @@ class RigProject:
 
     def get_project_dir_path(self, parse_vars=False):
         """
-        Gets the configured project directory. Defaults to the loaded project
-        file directory through the {project-file-dir} environment variable.
-        This path is often used to replace environment variables and automatically parse paths.
+        Gets the directory override, or the resolved project folder when requested.
         Args:
             parse_vars (bool, optional): If True, the returned path will have the environment variables replaced
                                          with actual values. e.g.
@@ -3925,15 +3949,9 @@ class RigProject:
             str: Path to the configured project directory or its environment
                 variable template.
         """
-        _project_dir_path = self.get_preferences_dict_value(
-            key="project_dir", default="{project-file-dir}"
-        )
-        if not _project_dir_path:
-            _project_dir_path = "{project-file-dir}"
         if parse_vars:
-            environment_vars_dict = get_environment_variables(rig_project=self)
-            _project_dir_path = core_str.replace_keys_with_values(_project_dir_path, environment_vars_dict)
-        return _project_dir_path
+            return get_environment_variables(rig_project=self)["{project-dir}"]
+        return self.get_preferences_dict_value(key="project_dir", default="") or ""
 
     def get_project_file_dir_path(self):
         """Gets the directory containing the current rig project file.
@@ -4135,7 +4153,7 @@ class RigProject:
         print(_separator_line)
         for index, module in enumerate(_modules):
             formatted_index = f"{str(index).zfill(_index_width)}"
-            _line = f"{formatted_index}: {module.get_module_class_name(remove_module_prefix=True, formatted=True)}"
+            _line = f"{formatted_index}: {module.get_display_name()}"
             if get_name:
                 _line = f"{formatted_index}: {module.get_name()}"
             print(_line)
@@ -4462,6 +4480,24 @@ class RigProject:
             cmds.select(clear=True)
 
 
+def _migrate_project_paths(value):
+    """Updates legacy directory tokens without changing the input project.
+
+    Args:
+        value (object): Serialized project value.
+
+    Returns:
+        object: Value with paths using the current project directory token.
+    """
+    if isinstance(value, dict):
+        return {key: _migrate_project_paths(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_migrate_project_paths(item) for item in value]
+    if isinstance(value, str):
+        return value.replace("{project-file-dir}", "{project-dir}")
+    return value
+
+
 def get_environment_variables(rig_project=None):
     """
     Gets a dictionary where the keys are the variables and the values are the run-time determined paths.
@@ -4474,9 +4510,9 @@ def get_environment_variables(rig_project=None):
         "{temp-dir}": is the "temp" folder.
         "{home-dir}": is the home folder. e.g. "Documents" on Windows.
         "{desktop-dir}": is the path to the desktop folder.
+        "{package-tools-dir}": The tools directory of the active GT-Tools package.
         "{tests-data-dir}": The package "tests" folder.
-        "{project-dir}": is the latest known project folder. Empty when no project is available.
-        "{project-file-dir}": is the directory containing the loaded rig project file.
+        "{project-dir}": Folder containing the saved .rig file unless overridden in preferences.
         "{scene-dir}": is the directory of the current scene. (Only available when saved, otherwise "")
         "{year}": Current year (e.g. 2025)
         "{month}": Current month (e.g. 05)
@@ -4500,10 +4536,10 @@ def get_environment_variables(rig_project=None):
         "{temp-dir}": utils_sys.get_temp_dir(),
         "{home-dir}": utils_sys.get_home_dir(),
         "{desktop-dir}": utils_sys.get_desktop_path(),
+        "{package-tools-dir}": os.path.normpath(os.path.join(core_io.DataDirConstants.DIR_PACKAGE, "tools")),
         "{tests-data-dir}": "",
         "{scene-dir}": "",
         "{project-dir}": "",
-        "{project-file-dir}": "",
         "{year}": now.strftime("%Y"),
         "{month}": now.strftime("%m"),
         "{day}": now.strftime("%d"),
@@ -4533,12 +4569,13 @@ def get_environment_variables(rig_project=None):
     # Check Project Availability
     if rig_project is not None and isinstance(rig_project, RigProject):
         project_file_dir = rig_project.get_project_file_dir_path()
-        environment_vars_dict["{project-file-dir}"] = project_file_dir
-        _project_dir_path = rig_project.get_project_dir_path()
-        _project_dir_path = core_str.replace_keys_with_values(_project_dir_path, environment_vars_dict)
-        if _project_dir_path:
-            _project_dir_path = os.path.normpath(_project_dir_path)  # Normalize Path
-        environment_vars_dict["{project-dir}"] = _project_dir_path
+        override = rig_project.get_project_dir_path()
+        if override:
+            override = core_str.replace_keys_with_values(override, environment_vars_dict)
+            if override and not os.path.isabs(override):
+                override = os.path.join(project_file_dir, override) if project_file_dir else ""
+        project_dir = override or project_file_dir
+        environment_vars_dict["{project-dir}"] = os.path.normpath(project_dir) if project_dir else ""
 
     # Return Environment Variables Dictionary
     return environment_vars_dict

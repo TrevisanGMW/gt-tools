@@ -69,10 +69,10 @@ class SceneEvaluatorView(metaclass=qt_utils.MayaWindowMeta):
 
         Args:
             parent (QWidget, optional): Maya's main window.
-            version (str, optional): Tool version to include in the title.
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
-        self.setWindowTitle(f"Scene Evaluator (v{version})" if version else "Scene Evaluator")
+        self.setWindowTitle("Scene Evaluator")
         self.setWindowIcon(ui_qt.QtGui.QIcon(resource_library.Icon.tool_scene_evaluator))
         self.setStyleSheet(resource_library.Stylesheet.maya_dialog_base)
         self.resize(680, 470)

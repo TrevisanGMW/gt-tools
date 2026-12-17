@@ -9,6 +9,33 @@ from gt.tools.auto_rigger.rigger_controller import RiggerController
 class TestRiggerController(unittest.TestCase):
     """Tests controller actions without constructing the full Qt interface."""
 
+    def test_template_replaces_previous_save_destination(self):
+        """An unsaved template clears the previous save destination."""
+        controller = object.__new__(RiggerController)
+        controller.model = MagicMock()
+        controller.view = MagicMock()
+        controller.refresh_widgets = MagicMock()
+        controller._opened_project = "previous.rig"
+        project = MagicMock(project_file_path=None)
+        controller.model.get_project.return_value = project
+        controller.replace_project(MagicMock(return_value=project))
+        self.assertEqual("", controller._opened_project)
+        with patch("gt.tools.auto_rigger.rigger_controller.ui_file_dialog.file_dialog", return_value=None) as dialog:
+            self.assertFalse(controller.save_project_to_file())
+        self.assertIsNone(dialog.call_args[1]["starting_directory"])
+        controller.model.save_project_to_file.assert_not_called()
+
+    def test_saved_template_becomes_open_project(self):
+        """Registers the new template file as the active save destination."""
+        controller = object.__new__(RiggerController)
+        controller.model = MagicMock()
+        controller.view = MagicMock()
+        controller.refresh_widgets = MagicMock()
+        controller.set_opened_project = MagicMock()
+        project = MagicMock(project_file_path="sample.rig")
+        controller.replace_project(lambda: project)
+        controller.set_opened_project.assert_called_once_with("sample.rig")
+
     def test_initialize_new_project_clears_attribute_editor(self):
         """Clears stale project controls after replacing the current project."""
         controller = object.__new__(RiggerController)

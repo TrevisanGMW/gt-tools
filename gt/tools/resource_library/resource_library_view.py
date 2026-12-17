@@ -20,7 +20,7 @@ class ResourceLibraryView(metaclass=MayaWindowMeta):
             parent (str): Parent for this window
             controller (ResourceLibraryController): ResourceLibraryController, not to be used.
                                                     Here to avoid the garbage collector.  Defaults to None.
-            version (str, optional): If provided, it will be used to determine the window title. e.g. Title - (v1.2.3)
+            version (str, optional): Retained for compatibility.
         """
         super().__init__(parent=parent)
         self.controller = controller  # Only here so it doesn't get deleted by the garbage collectors
@@ -34,8 +34,6 @@ class ResourceLibraryView(metaclass=MayaWindowMeta):
         self.source_combo_box = None
 
         window_title = "Resource Library"
-        if version:
-            window_title += f" - (v{str(version)})"
         self.setWindowTitle(window_title)
 
         self.setGeometry(100, 100, 400, 300)

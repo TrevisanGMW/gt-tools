@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_component_x5F_missing">
+		<!-- Component with linked brackets; the badge says the file was not found. -->
+		<path d="M89.6,39.2 H44.8 V319.2 H89.6 M268.8,39.2 H313.6 V319.2 H268.8" style="fill:none;stroke:#1D1D1D;stroke-width:70;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M89.6,39.2 H44.8 V319.2 H89.6 M268.8,39.2 H313.6 V319.2 H268.8" style="fill:none;stroke:#EF5350;stroke-width:22;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="103.6" y="78.4" width="151.2" height="81.2" rx="16.8" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="103.6" y="198.8" width="151.2" height="81.2" rx="16.8" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<!-- Warning badge. -->
+		<circle cx="372" cy="372" r="104" style="fill:#EF5350;stroke:#1D1D1D;stroke-width:24;"/>
+		<path d="M372,312 V384" style="fill:none;stroke:#1D1D1D;stroke-width:36;stroke-linecap:round;"/>
+		<circle cx="372" cy="430" r="20" style="fill:#1D1D1D;"/>
+	</g>
+</svg>

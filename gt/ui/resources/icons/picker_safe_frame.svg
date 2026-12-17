@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_safe_x5F_frame">
+		<!-- Outer frame corners. -->
+		<path d="M48,160 V48 H160 M352,48 H464 V160 M464,352 V464 H352 M160,464 H48 V352" style="fill:none;stroke:#1D1D1D;stroke-width:72;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M48,160 V48 H160 M352,48 H464 V160 M464,352 V464 H352 M160,464 H48 V352" style="fill:none;stroke:#E0E0E0;stroke-width:32;stroke-linecap:round;stroke-linejoin:round;"/>
+		<!-- Inner safe area. -->
+		<rect x="144" y="144" width="224" height="224" rx="16" style="fill:none;stroke:#1D1D1D;stroke-width:56;"/>
+		<rect x="144" y="144" width="224" height="224" rx="16" style="fill:none;stroke:#BDBDBD;stroke-width:20;stroke-dasharray:40 28;"/>
+		<!-- Center mark. -->
+		<circle cx="256" cy="256" r="26" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:18;"/>
+	</g>
+</svg>

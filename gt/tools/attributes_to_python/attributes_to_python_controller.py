@@ -39,7 +39,7 @@ class AttributesToPythonController:
     def open_help():
         """ Opens package docs """
         from gt.utils.request import open_package_docs_url_in_browser
-        open_package_docs_url_in_browser()
+        open_package_docs_url_in_browser("attributes_to_python")
 
     @staticmethod
     def __get_selection():

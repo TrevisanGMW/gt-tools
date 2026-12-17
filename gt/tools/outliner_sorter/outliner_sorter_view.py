@@ -20,7 +20,7 @@ class OutlinerSorterView(metaclass=MayaWindowMeta):
             version (str, optional): Tool version.
         """
         super().__init__(parent=parent)
-        self.setWindowTitle("Outliner Sorter" + (f" - (v{version})" if version else ""))
+        self.setWindowTitle("Outliner Sorter")
         self.setMinimumWidth(320)
         self.setWindowIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.tool_outliner_sorter))
         self.build_widgets()

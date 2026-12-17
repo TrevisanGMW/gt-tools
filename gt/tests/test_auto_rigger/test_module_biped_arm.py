@@ -155,6 +155,7 @@ class TestModuleBipedArm(unittest.TestCase):
                 "auto_pole_vector",
                 "clavicle_world",
                 "create_twist_joints",
+                "ik_hand_aligned",
                 "lowerarm_twist_joints",
                 "module",
                 "name",

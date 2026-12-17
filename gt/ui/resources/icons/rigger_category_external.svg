@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="external-gradient" x1="60" y1="256" x2="452" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3cc9b0"/>
+      <stop offset="1" stop-color="#62dcc6"/>
+    </linearGradient>
+  </defs>
+  <!-- Box (gt-tools) with an arrow coming in from outside (external software) -->
+  <rect x="60" y="150" width="300" height="300" rx="34" fill="url(#external-gradient)" stroke="#1d1d1d" stroke-width="22"/>
+  <rect x="122" y="212" width="176" height="176" rx="18" fill="#1f8f80" stroke="#1d1d1d" stroke-width="14"/>
+  <path d="M452 60 L300 212" fill="none" stroke="#1d1d1d" stroke-width="62" stroke-linecap="round"/>
+  <path d="M452 60 L300 212" fill="none" stroke="#bdbdbd" stroke-width="30" stroke-linecap="round"/>
+  <path d="M220 212 L300 212 L300 292" fill="none" stroke="#1d1d1d" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M220 212 L300 212 L300 292" fill="none" stroke="#bdbdbd" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

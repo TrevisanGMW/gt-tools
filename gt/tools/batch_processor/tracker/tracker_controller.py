@@ -149,7 +149,9 @@ class TrackerController:
         self.view.tree.selectionModel().selectionChanged.connect(self.on_selection_changed)
         self.view.tree.header().sectionClicked.connect(self.on_header_clicked)
         self.view.tree.customContextMenuRequested.connect(self.show_tree_context_menu)
+        self.view.file_menu.aboutToShow.connect(self._update_open_project_action)
         self.view.open_batch_processor_action.triggered.connect(self.open_batch_processor)
+        self.view.recover_project_action.triggered.connect(self.recover_project)
         self.view.exit_action.triggered.connect(self.view.close)
         self.view.switch_compact_action.triggered.connect(partial(self.window_manager.set_compact, True))
         self.view.compact_button.clicked.connect(partial(self.window_manager.set_compact, True))
@@ -692,28 +694,46 @@ class TrackerController:
         )
 
     def _update_open_project_action(self):
-        """Updates availability of the standalone Batch Processor action."""
-        project_file = os.path.normpath(self.session.source_project_file or "")
-        available = bool(project_file and os.path.isfile(project_file))
-        self.view.open_batch_processor_action.setEnabled(available)
-        if available:
-            self.view.open_batch_processor_action.setToolTip(
-                f"Open this project in an independent Batch Processor.\n{project_file}"
-            )
-        else:
-            self.view.open_batch_processor_action.setToolTip(
-                "The original saved Batch Processor project is unavailable."
-            )
+        """Checks the saved project and launch snapshot independently."""
+        source = self.session.source_project_file or ""
+        snapshot = getattr(self.scheduler.options, "project_file", "") or ""
+        self.view.open_batch_processor_action.setEnabled(os.path.isfile(source))
+        self.view.open_batch_processor_action.setToolTip(
+            f"Open the current project on disk.\n{source}"
+            if self.view.open_batch_processor_action.isEnabled()
+            else "The saved project is unavailable."
+        )
+        self.view.recover_project_action.setEnabled(os.path.isfile(snapshot))
+        self.view.recover_project_action.setToolTip(
+            "Open an in-memory copy of the project as it was when this tracker started."
+            if self.view.recover_project_action.isEnabled()
+            else "The launch snapshot is unavailable."
+        )
 
     def open_batch_processor(self):
-        """Opens the original project in an independent Batch Processor process."""
-        project_file = os.path.abspath(self.session.source_project_file or "")
+        """Opens the current saved project in an independent Batch Processor."""
+        self._launch_editor(self.session.source_project_file)
+
+    def recover_project(self):
+        """Opens the immutable snapshot used by the workers."""
+        self._launch_editor(getattr(self.scheduler.options, "project_file", ""), recover_snapshot=True)
+
+    def _launch_editor(self, project_file, recover_snapshot=False):
+        """Launches the standalone editor with the selected project.
+
+        Args:
+            project_file (str): Saved project or tracker snapshot path.
+            recover_snapshot (bool): Open a detached copy of the launch snapshot.
+        """
         if not project_file or not os.path.isfile(project_file):
             self._update_open_project_action()
             return
+        project_file = os.path.abspath(project_file)
         mayapy_path = getattr(self.scheduler.options, "mayapy", "")
         launcher_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tracker_batch_processor_launcher.py")
         command = [mayapy_path, launcher_path, "--project-file", project_file]
+        if recover_snapshot:
+            command.append("--recover-snapshot")
         environment = dict(os.environ)
         environment["PYTHONIOENCODING"] = "utf-8"
         creation_flags = 0

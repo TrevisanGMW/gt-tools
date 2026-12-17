@@ -329,20 +329,35 @@ Checks off by default: `below_ground` (needs the floor at a known height),
 starts, and stops trigger it), `elbow_side_bend` (forearm roll looks like side bend in
 normal poses), and `t_pose` (see below). Enable them for data where they apply.
 
+### Motion hitches
+
+`motion_hitches` flags small teleports that `position_pops` lets through because they are
+slower than a pop: a joint moves at least `jump_factor` (2) times further in one frame than in
+either neighboring frame, and at least `min_jump` (0.05 reference lengths) further than the
+larger neighbor. Typical cases are blend seams and a foot that leaves a held pose at full speed.
+Real sprints move up to 0.1 reference lengths more on some frames but with even steps, so the
+ratio rules them out (calibrated on walk, run, sprint, interaction, and idle mocap). Its
+repair bridges the hitch frame on the limb above the joint (thigh, knee, and foot for a foot).
+
 ### Joint limits
 
 `elbow_hyperextension`, `elbow_side_bend`, `knee_side_bend`, `wrist_bend`,
-`forearm_twist`, and `head_turn` (in `checks_limits.py`) flag poses a body cannot
-reach. Joint axis conventions differ between skeletons, so they never read rotation
+`forearm_twist`, `leg_twist`, `spine_twist`, `head_turn`, and `twist_flip` (in
+`checks_limits.py`) flag poses a body cannot reach. Joint axis conventions differ between skeletons, so they never read rotation
 values. Each joint learns its normal pose from the clip, in its parent joint's space:
 
 - Elbows and knees learn their hinge axis from frames bent 25 degrees or more. A joint
   that never bends that far is reported in the details and not measured. Side bend is
   only measured while the joint bends 30 degrees or more.
-- Wrist bend, forearm twist, and head turn measure the distance from the clip's median
-  pose. A joint held in an impossible pose for most of a clip becomes its own median and
+- Wrist bend, forearm twist, leg twist (foot roll around the shin relative to the thigh),
+  spine twist (chest relative to the hips), and head turn measure the distance from the
+  clip's median pose. A joint held in an impossible pose for most of a clip becomes its own median and
   is not flagged.
-- The arm checks need the arm, forearm, and hand roles of at least one side. Head turn
+- `twist_flip` measures how fast those rolls change (degrees per second, default 1440)
+  and catches a forearm, shin, head, or chest spinning around its own bone in a few
+  frames, which bad interpolation between keys produces while position checks stay quiet.
+- The arm checks need the arm, forearm, and hand roles of at least one side. Spine twist
+  needs separate hips, spine, and chest roles plus a neck or head. Head turn
   uses the chest role, or the lowest spine joint when the chest is not mapped.
 
 The joint limits also read joint rotations: wrist bend uses the hand's rotation, forearm
@@ -606,6 +621,97 @@ Keep checks host-agnostic:
 
 ## 10. Repairs (patching reported problems)
 
+### Contact checks and local verification
+
+New **Repair Animation** tasks default to **Auto - Detect per file**. After loading each scene, the
+worker matches the existing built-in skeletons. With an ankle and toe mapped, a unique terminal
+joint under the ankle can supply the heel marker if its geometry fits. Inferred markers exist only
+in the scene mapping. Custom mappings remain authoritative. When no unique skeleton match is
+available the task runs General checks only, with a notice in the log and comparison graph.
+Select **Custom Skeleton** for other joint names. Saved explicit choices, including **None**, remain
+unchanged. The task records the matched skeleton for each repaired take in exported manifests.
+
+**Stance Cleanup** is an opt-in second pass for **Planted Foot Drift**. Select it in the repair
+choices with revalidation enabled. It needs hips and both leg chains including toes and heels.
+Use it on a mapped biped with baked animation. The planner skips ignored ranges by declining the
+whole pass. Automatic ladder selection and high-confidence-only runs exclude this option.
+
+The solver examines the full evaluated interval, including uncertain contacts. It separates short
+travelling steps from stationary pivots, then uses two-bone IK to reduce horizontal marker drift
+toward the median position of each remaining stance. The default horizontal limit is 4 percent
+of leg length. **Light** caps it at 2.8 percent. **Support** can also lower the hips by up to
+3.5 percent of leg length during brief hovers. If the candidate creates contact flicker, the
+solver retries once with reduced step lift and skips nearby hover edits. The ordinary score and
+check-drop rules still decide whether to keep the result. Inspect intentional slides, pivots,
+knee motion and externally supported poses before using a take.
+
+For floating spans, Ground Snap first tries the full descent. The gentle fallback applies 70 percent
+of the correction with a wider smoothing window and a 16-frame blend. It changes vertical translation
+only. The same revalidation and check-drop limits apply to both options.
+
+During incremental and staged repairs, Hybrid and Issue Improvement recheck previously accepted contacts
+before keeping another edit. If final validation fails, the loop restores the last sequence that passed
+all checks. This preserves dependencies between earlier steps. When a body part fails glitch cleanup
+with new guarded issues, the tool retries once outside those frames and a ten-frame margin. It skips
+the retry if more than eight ranges remain. The retry must pass the same validation.
+
+New **Repair Animation** tasks use Hybrid acceptance with revalidation, up to five attempts per check
+and **Repair High-Confidence Issues** enabled. Fallback profiles share a default budget of 30 minutes
+per file after the first profile. Cleanup runs separately. Existing tasks keep their saved limits.
+
+With a skeleton selected, the inline preset scores
+**Planted Foot Drift** (minimum drift duration 0.08 seconds) and **Loss of Support**. **Vertical Body
+Motion** stays advisory. Standalone evaluator presets start with these checks disabled and **Report
+Only** selected. External presets retain their own settings.
+
+Under **Reports** ? **Before / After**, both options start off and require **Revalidate**.
+They can be enabled independently or together. Saved per-file selections are preserved.
+
+- **Per File Graph** saves `<file>_before_after.png` with aligned Validate Animation summaries,
+  scores and flagged frames. Skipping evaluation produces no per-file graph.
+- **Whole Batch Graph** saves `repair_batch_comparison.png` in the report folder. It compares
+  each file's scores, change and outcome. The mean includes only paired evaluations. Very large
+  runs show up to 1,200 rows, with all comparable files counted in the totals.
+
+A dry run shows the candidate that would be kept. Rejected edits retain the original score.
+The graphs include file names. They do not include a joint inventory.
+
+- **Planted Foot Drift** measures the displacement of a single toe, heel or ankle during a stance.
+  **Maximum Drift** defaults to 0.015 leg lengths. **Allow Foot Pivot** prefers a stable sole marker.
+- **Loss of Support** examines brief gaps and support-foot motion during a passing step.
+  **Support Lock** holds the selected marker. **Weight Transfer** extends that hold through a gap.
+  The **roll** preset requires a quiet toe anchor, a receiving foot on the floor and a measured toe
+  lift. It releases the offset into swing and can shift the pelvis by up to 8% of leg length to keep
+  the target reachable. The opposite ankle stays constrained. Ignored frames block the transfer.
+  Locks that would snap a previously quiet foot back into place are skipped.
+- **Vertical Body Motion** measures pelvis excursions after allowing for leg extension and foot roll.
+  **Pelvis Stabilize** uses a bounded vertical correction with both ankle positions constrained.
+
+In the **Acceptance** section of **Repair Animation**, enable **Revalidate** and select the desired mode.
+
+| Mode | Acceptance rule for contact events |
+| --- | --- |
+| Score Improvement | Uses the configured file and step score gains. This is the scripted policy default. |
+| Issue Improvement | Requires at least 20% less marker error, checks neighboring frames and applies the check drop guard. |
+| Hybrid | Applies the local checks and requires non-decreasing overall merit. |
+
+**Repair High-Confidence Issues** allows events with confidence of at least 0.90 through the
+passed-file and high-score filters. The low-score limit and disabled repairs still apply. Review
+the proposed changes with **Dry Run**. The repair report lists unresolved events in
+`remaining_contacts`. Confidence describes the detector evidence and needs calibration on your clips.
+
+For scripted verification, pass `include_contact_metrics=True` to both baseline and follow-up
+evaluations. Use `evaluation.strip_series(report)` before exporting a compact report.
+The per-check `contact_events` list records the side, marker, anchor, stance and offending frames.
+Each planned step stores its bounded correction interval in `frames` and the source evidence in
+`contact`. Earlier reports continue to use span-based planning.
+
+The ground estimate uses sampled joint heights. Moving platforms and prop support can require manual
+review. Validate thresholds against walking, pivots, jumps, seated transitions and intentional shuffles
+before using a tuned preset across a library.
+
+### Patch manifests
+
 `repairs` applies small, targeted fixes to the frames a check flagged. A **patch manifest**
 (JSON) lists the steps for each take; a step names a fix (or a custom script) and the frame
 span to repair, usually a span from the report (`checks[].spans`, `checks[].offenders`).
@@ -638,15 +744,24 @@ print(result["status"])                   # none / skipped / applied / partial /
 
 | Fix | For | What it does |
 |---|---|---|
-| `foot_lock` | foot_slide, planted_foot_jitter, contact_flicker | Pins planted feet over a contact span with two-bone IK (bone lengths kept, foot keeps its world rotation); `side: auto` picks the planted feet |
-| `contact_settle` | contact_flicker | Measures contact like the checks, picks one clean down/up state per frame (at most one change), lowers and holds down frames, lifts up frames; moves only that leg |
+| `foot_lock` | foot_slide, planted_foot_jitter, contact_flicker | Pins planted feet over a contact span with two-bone IK (bone lengths kept, foot keeps its world rotation); `side: auto` picks the planted feet; the pin eases out before the leg would straighten past `release_extension`, and long transitions lift the foot in a small arc (`step_lift`, preset `slide_only` turns it off) |
+| `contact_settle` | contact_flicker | Measures contact like the checks, picks one clean down/up state per frame (runs shorter than `min_state_seconds` are removed, real steps survive), lowers and holds down frames, lifts up frames; moves only that leg. Held edges ease in and out inside the held frames, and up frames next to a hold ease off it over `transition` frames. With `guard` on, a leg whose change would add a hitch is left alone |
 | `hips_follow` | foot_slide (body drift) | Moves the body along the ground so the planted foot stays put |
 | `foot_floor_clamp` | ground_penetration, below_ground | Lifts only a sinking foot with two-bone IK |
-| `ground_snap` | below_ground, floating, contact_flicker (fallback) | Moves the hips up/down so the lowest foot/toe sits on the floor |
-| `spike_clamp` | position/rotation pops | Caps the speed inside the span relative to the motion around it |
-| `span_bridge` | pops, invalid values, wrists, twist, head | Replaces a short span with a smooth transition between the poses around it |
+| `ground_snap` | below_ground, floating, contact_flicker (fallback) | Moves the hips up/down so the lowest foot/toe sits on the floor; `envelope` (preset `lower`) follows the float instead of each foot roll |
+| `spike_clamp` | position/rotation pops | Caps the speed inside the span relative to the motion around it; `find_source` (preset `source`) moves the fix to the ancestor whose own channels spike |
+| `span_bridge` | pops, hitches, invalid values, wrists, twist, head | Replaces a short span with a smooth transition between the poses around it (`find_source` as above) |
+| `step_restore` | rotation pops, twist flips, hitches, forearm/leg twist, wrists | Finds joints (offenders and their parents) whose rotation snaps in one frame and later snaps back, and removes the offset of the whole flipped segment so both snaps disappear and the motion inside is kept; a snap that never comes back is eased over a few frames. Preset `span` treats the reported span as wrong as a whole (long 180 degree roll flips) and uses the snaps at its edges, even when a snap takes a few frames |
+| `twist_rebuild` | forearm/leg twist, twist flips, rotation pops | Repairs only a joint's roll around its bone (the hand around the forearm), keeping its swing and position. Default `align`: stretches whose roll sits 90+ degrees from the clip's usual roll (circular median) and touch the span are rolled back by their own median offset, even from the clip's first frame or when split into pieces. Preset `smooth`: a noisy roll (lost markers) is unwrapped, median-filtered, and smoothed around the span. The lowest reported joint of each chain is repaired |
+| `glitch_cleanup` | rotation pops, twist flips, jitter (and the cleanup pass) | Finds frames where a joint's local rotation sits far (15+ degrees, and 6 times its median) from the weighted average of its neighbors: glitches that jump off the motion and come back, which real motion (even fast swings and impacts) does not do. Glitches up to 3 frames apart are merged, padded by 2 frames, and rebuilt with a cubic Hermite curve in rotation space from the clean frames around them, keeping the speed at both ends. Regions longer than `max_seconds` are left alone. Without nodes, every joint with a skeleton role is cleaned, parents first. Preset `strong`: 10+ degrees, bigger regions |
+| `noise_filter` | jitter, planted foot jitter (and the strong/max cleanup) | Low-pass filters each joint's world orientation (as quaternions, so no Euler flips) and moving translations (the root) with a zero-phase second-order Butterworth filter run forward and backward, so the motion is not delayed, then rebuilds the local rotations from the filtered orientations. Removes the fine per-frame shake that adds up along a limb into a flickering hand or foot even though no joint pops. Filtering world orientations matters: capture noise on a parent and a child often cancels (a clavicle twitch the upper arm undoes), and filtering local rotations one joint at a time breaks that balance and adds shake; `space="local"` still does that. `cutoff` 8 Hz (preset `strong`: 6 Hz); the filter ramps in and out over `blend` frames at the span edges. Without nodes, every joint with a skeleton role |
 | `span_smooth` | jitter | Gaussian smoothing over the span with blend in/out (`adaptive` keeps accents) |
-| `limit_clamp` | knee/elbow hyperextension and side bend | Rotates the hinge back inside its limit (hinge axis learned from the clip) |
+| `limit_clamp` | knee/elbow hyperextension and side bend | Rotates the hinge back inside its limit (hinge axis learned from the clip); `keep_end` (preset `knee_keep_foot`) mirrors a backward knee forward so the foot stays put |
+| `channel_restore` | invalid_values, scale_changes | Finds the channels that break (on the offender or an ancestor) and restores them: scale to its rest value, other channels bridged; preset `invalid` also replaces non-animation drivers with keys |
+| `bone_length_restore` | bone_length_changes | Puts the child joint back at its median distance from the parent, keeping the direction |
+| `speed_clamp` | excessive_speed | Caps the body's ground speed to the speed around the span and carries the removed distance to later frames |
+| `airborne_arc` | airborne_gravity | Replaces the flight with a ballistic arc between take-off and landing; skips spans whose arc would rise above `max_apex` meters |
+| `leg_spread` | limb_intersection | Turns both legs outward until every thigh/shin pair clears: `swivel` turns the knee only (feet stay), `abduct` turns the whole leg (crossed feet) |
 
 **Presets and order.** Each fix has named presets (`"preset": "contact"` in a step; the step's own
 `params` override them) and `registry.LADDERS` lists, per check, which fix/preset to try first and
@@ -660,6 +775,84 @@ mayapy -m motion_eval.repairs.preview --job job.json --source walk.usd --patch p
 ```
 
 `job.json` uses the runner job keys (skeleton, preset, range_mode, general_scope, align_up_axis, ...).
+
+**Automatic repair.** `repairs.auto_repair` repairs the checks a policy allows and keeps only what
+helps. Scene access is passed in as callables, so the loop is pure:
+
+```python
+from motion_eval.repairs import auto_repair, policy, session
+
+# RepairSceneSession applies steps as one undo step each and reverts with a single undo
+# (or by loading the file again when the host cannot undo).
+with session.RepairSceneSession(template, reload_scene=lambda: runner.load_scene(path)) as repairs:
+    result = auto_repair.run_auto_repair(
+        baseline_report,
+        evaluate=score_open_scene,       # returns a new report (or None to skip revalidation)
+        apply_steps=repairs.apply_steps, # apply_steps(steps, label) -> apply.apply_entry summary
+        revert=repairs.revert,           # revert(label) undoes what apply_steps did under that label
+        policy=policy.resolve_policy({"skip_above": 90, "checks": {"jitter": {"enabled": False}}}),
+    )
+print(result["status"], result["baseline"]["score"], "->", result["final"]["score"])
+```
+
+A complete script (load, score, repair, save, summaries, patch file) is the motion evaluator's
+sample 07 (`run_repair_animation.py`).
+
+- `repairs.policy`: allowed checks, the repair per check (`"auto"` = the ladder, or `"fix/preset"`),
+  per-check score limits and fix parameter overrides, file score limits, and the acceptance rules
+  (`min_step_gain`, `min_gain`, `max_check_drop`). Gains are measured on the unclamped score
+  (100 minus every weighted penalty, using each check's `raw_score` before it was clamped to 0), so
+  a file pinned at 0, or a check far below 0, still shows progress. Reports list the first 20 spans
+  of a check in `spans` and the rest in `more_spans`; repairs plan over both.
+  - `one_at_a_time` keeps a repair only when the score rises and tries the next ladder rung
+    otherwise. `split_steps` retries a rejected multi-span repair span by span (in at most 20 groups
+    of neighboring spans); `passes` re-plans
+    from the new report and goes over the checks that are still flagged again.
+  - `staged` applies one repair per check, a stage at a time (broken data, pops, body path, poses,
+    noise, feet), re-planning between stages; a rejected stage is retried check by check.
+  - `all_at_once` applies one repair per check in the same order and keeps or reverts everything.
+  - `repair_passed_checks` (on by default) also repairs checks that passed but still report spans.
+- `repairs.profiles` / `auto_repair.run_profiles`: fallback rounds with other policy settings for
+  files still below a target score. Each round starts from the result of the rounds before it and
+  reverts itself when it does not help, so a file only keeps improvements. Built-in profiles:
+  `default` (the policy as given), `thorough` (every ladder rung, more passes, smaller gains),
+  `staged` (repairs that only help together), `gentle` (one repair per check, strict guard),
+  `alternate` (restarts from the original file with each check's second repair first and is kept
+  only when it beats the best result, which escapes dead ends where a small first gain blocks a
+  better repair). `time_limit` (seconds) is the budget of the fallback rounds, counted after the
+  first round, which always finishes; what was kept stays.
+
+  ```python
+  result = auto_repair.run_profiles(baseline_report, score_open_scene, repairs.apply_steps, repairs.revert,
+                                    policy={"skip_above": None},
+                                    profiles=["default", "alternate", "thorough", "staged"],
+                                    target_score=95, time_limit=600)
+  print(result["profiles"])   # one record per round: name, status, scores before/after, seconds
+  ```
+- `repairs.cleanup` (`cleanup=` of `run_profiles`, or `auto_repair.run_cleanup_only` for files the
+  repairs leave alone): an opt-in glitch cleanup after the rounds. The repairs stop once a check
+  passes, so glitches under the check limits stay (a hand shaking by 20 degrees, leftovers of a
+  repaired pop). The cleanup runs `glitch_cleanup` on the whole clip; if the score drops by more
+  than `max_drop` (1) or a check drops past `max_check_drop`, it first repairs the checks it made
+  worse (one quick pass of the usual ladders, since smoothing can expose a small hitch the noise
+  hid), then retries body part by body part (body, each arm, each leg), keeping the parts that
+  hold. `cleanup="default"` rebuilds glitches of 15+ degrees in regions up to 1 second;
+  `cleanup="strong"` rebuilds 10+ degree glitches in regions up to 2 seconds, then runs a
+  `noise_filter` stage (8 Hz), judged the same way, for the fine shake that the glitch rebuild
+  leaves (small rotation noise on every frame adds up along a limb into a visibly flickering hand,
+  and no single frame stands out); `cleanup="max"` uses a 6 Hz filter. `params` and `filter_params`
+  override the two fixes.
+- **Joint Limits** runs independently of Glitch Cleanup. Enable Wrists, Neck / Head, or Feet
+  separately. For example, `cleanup={"glitches": False, "joints": ["wrists", "head", "feet"]}`
+  runs only these rotation repairs. Older `wrist` and `max_wrist` settings migrate automatically.
+  Each pass interpolates local rotation between clean anchors for excursions lasting two frames
+  to one second. The wrist check combines bend and roll and excludes likely weight-bearing poses.
+  Neck and head checks include head rotation relative to the torso. Feet use the mapped shin.
+  These are clip-relative heuristics. Sustained poses, clip edges, missing roles and uncertain
+  transitions can require manual review. Enable revalidation to reject losses on scored checks.
+- `repairs.report_index`: finds the earlier report of a file in a batch report, a per-file report,
+  or a folder of reports (by path, then file name, then name without extension).
+- `repairs.repair_summary`: per-file records, batch summaries, and a patch manifest of the kept steps.
 
 - Paths in the manifest are relative to the manifest's folder. `template` is a Custom Skeleton
   file or a built-in key (`maya_humanik`); it lets steps use role keys (`left_foot`) as node names.

@@ -1,0 +1,1 @@
+"""Splash Manager regression tests."""

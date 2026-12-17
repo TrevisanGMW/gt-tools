@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_select_x5F_all">
+		<!-- Selection marquee. -->
+		<path d="M44,44 H468 V468 H44 Z" style="fill:none;stroke:#1D1D1D;stroke-width:68;stroke-linecap:butt;stroke-linejoin:round;stroke-dasharray:56,36;"/>
+		<path d="M44,44 H468 V468 H44 Z" style="fill:none;stroke:#E0E0E0;stroke-width:20;stroke-linecap:butt;stroke-linejoin:round;stroke-dasharray:56,36;"/>
+
+		<!-- All picker buttons. -->
+		<rect x="116" y="116" width="120" height="120" rx="24" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="276" y="116" width="120" height="120" rx="24" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="116" y="276" width="120" height="120" rx="24" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<rect x="276" y="276" width="120" height="120" rx="24" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

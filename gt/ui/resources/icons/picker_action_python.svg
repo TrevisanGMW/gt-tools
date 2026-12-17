@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_action_x5F_python">
+		<!-- Code brackets. -->
+		<path d="M168,120 L60,256 L168,392 M344,120 L452,256 L344,392" style="fill:none;stroke:#1D1D1D;stroke-width:92;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M168,120 L60,256 L168,392 M344,120 L452,256 L344,392" style="fill:none;stroke:#BDBDBD;stroke-width:44;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M296,76 L216,436" style="fill:none;stroke:#1D1D1D;stroke-width:84;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M296,76 L216,436" style="fill:none;stroke:#E0E0E0;stroke-width:36;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

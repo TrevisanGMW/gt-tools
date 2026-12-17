@@ -34,7 +34,9 @@ import subprocess
 import gt.tests.test_curve_library as test_curve_library
 import gt.tests.test_auto_rigger as test_auto_rigger
 import gt.tests.test_sample_tool as test_sample_tool
+import gt.tests.test_metahuman_manager as test_metahuman_manager
 import gt.tests.test_multi_file_importer as test_multi_file_importer
+import gt.tests.test_control_picker as test_control_picker
 import gt.tests.test_script_library as test_script_library
 import gt.tests.test_utils as test_utils
 import gt.tests.test_core as test_core
@@ -74,10 +76,15 @@ modules_to_test = [
     test_auto_rigger.test_template_biped,
     test_curve_library.test_curve_library_model,
     test_sample_tool.test_sample_tool_model,
+    test_metahuman_manager.test_metahuman_manager_model,
     test_multi_file_importer.test_multi_file_importer_formats,
     test_multi_file_importer.test_multi_file_importer_layout,
     test_multi_file_importer.test_multi_file_importer_model,
     test_multi_file_importer.test_multi_file_importer_scene,
+    test_control_picker.test_control_picker_edit_ops,
+    test_control_picker.test_control_picker_model,
+    test_control_picker.test_control_picker_templates,
+    test_control_picker.test_control_picker_undo,
     test_script_library.test_script_library_model,
     # Core
     test_core.test_anim,
@@ -87,6 +94,7 @@ modules_to_test = [
     test_core.test_camera,
     test_core.test_cleanup,
     test_core.test_constraint,
+    test_core.test_control_picker,
     test_core.test_control_data,
     test_core.test_control,
     test_core.test_curve,
@@ -123,6 +131,7 @@ modules_to_test = [
     test_core.test_version,
     # Utils
     test_utils.test_fbx,
+    test_utils.test_documentation,
     test_utils.test_hik,
     test_utils.test_request,
     test_utils.test_system,

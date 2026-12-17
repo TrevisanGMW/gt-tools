@@ -116,6 +116,54 @@ def check_position_pops(data, parameters):
     return result
 
 
+def find_hitches(positions, min_jump, jump_factor):
+    """Finds one-frame jumps that stand out from the steps on both sides.
+
+    A hitch is a step at least ``jump_factor`` times the larger neighboring step that also moves
+    ``min_jump`` further than it. Fast but even motion (sprints) has large steps but no hitch.
+
+    Args:
+        positions (list): Positions per frame.
+        min_jump (float): Smallest extra distance, in scene units.
+        jump_factor (float): How many times larger than both neighboring steps the step must be.
+
+    Returns:
+        tuple: (set of hitch frame indexes, list of extra distance per frame).
+    """
+    steps = [0.0] + [math_utils.distance(positions[index - 1], positions[index]) for index in range(1, len(positions))]
+    extras = [0.0] * len(positions)
+    hitches = set()
+    for index in range(2, len(positions) - 1):
+        neighbor = max(steps[index - 1], steps[index + 1])
+        extras[index] = max(0.0, steps[index] - neighbor)
+        if extras[index] >= min_jump and steps[index] >= jump_factor * neighbor:
+            hitches.add(index)
+    return hitches, extras
+
+
+def check_motion_hitches(data, parameters):
+    """Flags small teleports: one frame that jumps much further than the frames around it.
+
+    Args:
+        data (MotionData): Sampled motion.
+        parameters (dict): min_jump, jump_factor.
+
+    Returns:
+        CheckResult: Findings.
+    """
+    result = CheckResult()
+    reference = data.get_reference_length()
+    series = []
+    for node_path in data.node_paths:
+        hitches, extras = find_hitches(data.get_positions(node_path), parameters["min_jump"] * reference,
+                                       parameters["jump_factor"])
+        result.flag_many(hitches, data.get_label(node_path))
+        series.append([extra / reference for extra in extras])
+    result.add_series("largest extra jump", worst_per_frame(data.frame_count, series))
+    result.set_chart("reference lengths beyond the neighboring steps", parameters["min_jump"], "Min Jump")
+    return result
+
+
 def check_rotation_pops(data, parameters):
     """Flags orientation flips and snaps that are much larger than the surrounding rotation.
 
@@ -353,6 +401,24 @@ GENERAL_CHECKS = [
                           "How many times larger than both neighboring frames the step must be."),
         ],
         weight=1.0, warn_below=90, fail_below=50, event_penalty=20.0, frame_penalty=0.0,
+    ),
+    CheckDefinition(
+        key="motion_hitches",
+        label="Motion Hitches",
+        mode=MODE_GENERAL,
+        description=("Small teleports: a joint jumps much further in one frame than in the frames "
+                     "around it, too slow to count as a pop. Typical at blend seams and lift-offs "
+                     "that start from a held pose."),
+        function=check_motion_hitches,
+        parameters=[
+            ParameterSpec("min_jump", "Min Jump", 0.05, 0.0, 10.0,
+                          "Extra distance beyond the larger neighboring step, in reference lengths.\n"
+                          "Real sprints reach about 0.1 but with even steps, so Jump Factor rules them out.",
+                          decimals=3),
+            ParameterSpec("jump_factor", "Jump Factor", 2.0, 1.0, 100.0,
+                          "How many times larger than both neighboring steps the step must be."),
+        ],
+        weight=1.0, warn_below=90, fail_below=50, event_penalty=15.0, frame_penalty=0.0,
     ),
     CheckDefinition(
         key="rotation_pops",

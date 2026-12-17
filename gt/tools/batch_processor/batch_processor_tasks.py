@@ -34,6 +34,7 @@ from gt.tools.batch_processor.tasks.task_input_strings import TaskInputStrings
 from gt.tools.batch_processor.tasks.task_input_pairs import TaskInputPairs
 from gt.tools.batch_processor.tasks.task_input_metadata import TaskInputMetadata
 from gt.tools.batch_processor.tasks.task_annotation import TaskAnnotationSnapshot
+from gt.tools.batch_processor.tasks.task_anim_layer import TaskAnimLayerSnapshot
 from gt.tools.batch_processor.tasks.task_archive import TaskArchive
 from gt.tools.batch_processor.tasks.task_auto_rig_build import TaskAutoRigBuild
 from gt.tools.batch_processor.tasks.task_batch_render import TaskBatchRender
@@ -45,6 +46,8 @@ from gt.tools.batch_processor.tasks.task_external_blender import get_blender_exe
 from gt.tools.batch_processor.tasks.task_external_unreal import TaskUnrealScript
 from gt.tools.batch_processor.tasks.task_external_unreal import find_unreal_executable
 from gt.tools.batch_processor.tasks.task_external_unreal import get_unreal_executable_candidates
+from gt.tools.batch_processor.tasks.task_external_cascadeur import TaskCascadeurScript
+from gt.tools.batch_processor.tasks.task_external_cascadeur import find_cascadeur_executable
 from gt.tools.batch_processor.tasks.task_capture import TaskCapturePlayblast
 from gt.tools.batch_processor.tasks.task_capture import TaskCaptureThumbnail
 from gt.tools.batch_processor.tasks.task_command import TaskCommand
@@ -75,6 +78,7 @@ from gt.tools.batch_processor.tasks.task_validation import TaskValidationFolderC
 from gt.tools.batch_processor.tasks.task_validation import TaskValidationMayaScene
 from gt.tools.batch_processor.tasks.task_validation_python import TaskValidationPythonScript
 from gt.tools.batch_processor.tasks.task_validation_animation import TaskValidationAnimation
+from gt.tools.batch_processor.tasks.task_repair_animation import TaskRepairAnimation
 
 
 TASK_TYPES = {
@@ -91,6 +95,7 @@ TASK_TYPES = {
     constants.TaskType.MOTIONBUILDER_SCRIPT: TaskMotionBuilderScript,
     constants.TaskType.BLENDER_SCRIPT: TaskBlenderScript,
     constants.TaskType.UNREAL_SCRIPT: TaskUnrealScript,
+    constants.TaskType.CASCADEUR_SCRIPT: TaskCascadeurScript,
     constants.TaskType.MAYA_SAVE: TaskMayaSave,
     constants.TaskType.MERGE_INPUT: TaskMergeInput,
     constants.TaskType.USD_EXPORT: TaskExportUsd,
@@ -103,6 +108,7 @@ TASK_TYPES = {
     constants.TaskType.CLIP_SPLIT: TaskClipSplit,
     constants.TaskType.CLIP_SNAPSHOT: TaskClipSnapshot,
     constants.TaskType.ANNOTATION_SNAPSHOT: TaskAnnotationSnapshot,
+    constants.TaskType.ANIM_LAYER_SNAPSHOT: TaskAnimLayerSnapshot,
     constants.TaskType.DELETE_PROJECT_FILES: TaskDeleteProjectFiles,
     constants.TaskType.ZIP_COMPRESS: TaskArchive,
     constants.TaskType.MAYA_SCENE_VALIDATE: TaskValidationMayaScene,
@@ -110,6 +116,7 @@ TASK_TYPES = {
     constants.TaskType.FOLDER_COMPARE_VALIDATE: TaskValidationFolderCompare,
     constants.TaskType.PYTHON_SCRIPT_VALIDATE: TaskValidationPythonScript,
     constants.TaskType.ANIMATION_VALIDATE: TaskValidationAnimation,
+    constants.TaskType.ANIMATION_REPAIR: TaskRepairAnimation,
     constants.TaskType.THUMBNAIL_CAPTURE: TaskCaptureThumbnail,
     constants.TaskType.PLAYBLAST_CAPTURE: TaskCapturePlayblast,
     constants.TaskType.BATCH_RENDER: TaskBatchRender,

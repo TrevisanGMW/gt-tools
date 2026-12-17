@@ -33,7 +33,7 @@ def build_gui_mirror_cluster_tool():
     if cmds.window(window_name, exists=True):
         cmds.deleteUI(window_name, window=True)
 
-    cmds.window(window_name, title=script_name + "  (v" + script_version + ")", mnb=False, mxb=False, s=True)
+    cmds.window(window_name, title=script_name, mnb=False, mxb=False, s=True)
     cmds.window(window_name, e=True, s=True, wh=[1, 1])
 
     cmds.columnLayout("main_column", p=window_name)

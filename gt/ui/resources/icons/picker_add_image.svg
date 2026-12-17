@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<g id="picker_x5F_add_x5F_image">
+		<!-- Picture frame. -->
+		<rect x="40" y="48" width="360" height="288" rx="32" style="fill:#BDBDBD;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Mountains and sun. -->
+		<path d="M84,292 L176,176 L232,244 L272,204 L340,292 Z" style="fill:#6B6B6B;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<circle cx="304" cy="120" r="36" style="fill:#E0E0E0;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+
+		<!-- Add badge. -->
+		<circle cx="372" cy="372" r="100" style="fill:#5BBA47;stroke:#1D1D1D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;"/>
+		<path d="M322,372 H422 M372,322 V422" style="fill:none;stroke:#1D1D1D;stroke-width:40;stroke-linecap:round;stroke-linejoin:round;"/>
+	</g>
+</svg>

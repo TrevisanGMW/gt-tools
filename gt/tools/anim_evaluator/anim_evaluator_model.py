@@ -305,3 +305,46 @@ class AnimEvaluatorModel:
             str: Folder path or empty string.
         """
         return self.settings.get("last_directory") or ""
+
+
+# ------------------------------------------------ Repair Parameters ------------------------------------------------
+def format_parameter_text(value):
+    """Shows a repair parameter value as editable text.
+
+    Args:
+        value (object): Parameter value (None means "use the fix's default").
+
+    Returns:
+        str: Text for a line edit ("" for None).
+    """
+    if value is None:
+        return ""
+    if isinstance(value, (list, tuple)):
+        return ", ".join(str(item) for item in value)
+    return str(value)
+
+
+def parse_parameter_text(text):
+    """Reads a repair parameter typed as text.
+
+    Numbers, true/false, and JSON lists are converted; comma separated text becomes a list.
+
+    Args:
+        text (str): Typed text.
+
+    Returns:
+        object: None for empty text, otherwise the parsed value.
+    """
+    text = str(text or "").strip()
+    if not text:
+        return None
+    lowered = text.lower()
+    if lowered in ("true", "false"):
+        return lowered == "true"
+    try:
+        return json.loads(text)
+    except ValueError:
+        pass
+    if "," in text:
+        return [part.strip() for part in text.split(",") if part.strip()]
+    return text

@@ -162,7 +162,7 @@ def get_available_long_influence(influence):
         else:
             if cmds.objExists(influence):
                 # Valid. The given influence exists.
-                available_influence = cmds.ls(influence, l=True)  # make sure it's long format
+                available_influence = cmds.ls(influence, l=True)[0]  # Keep the resolved path as a string.
             else:
                 # Warning. There are multiple occurrences of the short name and the long name does not exist.
                 logger.warning(f"Multiple influences with the same name: {str(long_name_occurrences)}")
@@ -249,27 +249,21 @@ def update_skin_data_with_available_influences(skin_data, long_influences, skinn
     if not available_influences:
         return updated_skin_data, inf_missing
 
-    for vert, weights in skin_data.items():
-        updated_influences_values = {}
-
-        # Make sure that every stored weight is assigned to an available influence
-        for data_infl, data_weight in weights.items():
-            if data_infl not in available_influences.keys() and data_infl not in inf_missing:
-                inf_missing.append(data_infl)
-            elif not available_influences[data_infl] and data_infl not in inf_missing:
-                inf_missing.append(data_infl)
-            else:
-                infl_short_name = available_influences[data_infl].split("|")[-1]
-                if infl_short_name in updated_influences_values.keys():
-                    # Perform a sum when there is already a value - crucial
-                    updated_influences_values[infl_short_name] = (
-                        updated_influences_values[infl_short_name] + data_weight
-                    )
-                else:
-                    # Insert value
-                    updated_influences_values[infl_short_name] = data_weight
-        updated_skin_data[vert] = updated_influences_values
-
+    # Match the shortest unique paths returned by MDagPath.partialPathName().
+    influence_names = {
+        key: cmds.ls(path)[0] for key, path in available_influences.items() if path
+    }
+    for vertex, weights in skin_data.items():
+        updated_weights = {}
+        for influence, weight in weights.items():
+            resolved_name = influence_names.get(influence)
+            if not resolved_name:
+                if influence not in inf_missing:
+                    inf_missing.append(influence)
+                continue
+            # Multiple missing joints can resolve to the same parent.
+            updated_weights[resolved_name] = updated_weights.get(resolved_name, 0.0) + weight
+        updated_skin_data[vertex] = updated_weights
     return updated_skin_data, inf_missing
 
 

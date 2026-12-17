@@ -6,6 +6,7 @@ Metric collection is registry based, so new report items only require a new
 metric definition and a matching collector function.
 """
 
+from gt.core import env_vars
 from gt.tools.batch_processor import batch_processor_constants as constants
 from gt.tools.batch_processor import batch_processor_maya
 from gt.tools.batch_processor import batch_processor_run_state as run_state
@@ -16,6 +17,7 @@ import contextlib
 import datetime
 import hashlib
 import json
+import logging
 import os
 import time
 import uuid
@@ -25,6 +27,9 @@ REPORT_LOG_TARGET_PATH_TEMPLATE = "{log-dir}"
 REPORT_FILE_EXTENSION = ".txt"
 DEFAULT_REPORT_FILE_NAME = "{project-name}_report.txt"
 DEFAULT_REPORT_NOTES = "{project-notes}"
+
+UNAVAILABLE = "Unavailable"
+VALIDATION_FIELDS = {"state": "Overall State", "passed": "Passed", "failed": "Failed", "warning": "Warnings"}
 
 PARTS_DIRECTORY_SUFFIX = "_parts"
 PART_FILE_EXTENSION = ".json"
@@ -221,6 +226,14 @@ REPORT_METRICS = [
             },
         ],
     },
+    {
+        "key": "validation",
+        "label": "Validation",
+        "tooltip": "Overall pass state and counts of validation task results so far. "
+                   "Each validation task contributes one outcome per input or folder comparison.",
+        "requires_scene": False,
+        "fields": [],
+    },
 ]
 
 DEFAULT_REPORT_METRICS = ["frame_count", "file_size", "time"]
@@ -254,6 +267,7 @@ class TaskSceneReport(task_base.BatchTask):
             "source_load_mode": "Open",
             "load_relevant_plugins": True,
             "report_metrics": list(DEFAULT_REPORT_METRICS),
+            "report_variables": [],
             "report_detail_mode": REPORT_DETAIL_TOTAL_ONLY,
             "report_timestamp_format": DEFAULT_REPORT_TIMESTAMP_FORMAT,
             "report_skip_condition": REPORT_SKIP_CONDITION_NONE,
@@ -280,7 +294,7 @@ class TaskSceneReport(task_base.BatchTask):
         """
         result = task_base.ValidationResult()
         metric_keys = self.get_metric_keys()
-        if not metric_keys:
+        if not self.has_report_fields():
             result.add_warning("Report has no report items selected. Only the file list will be written.")
         known_keys = [metric.get("key") for metric in REPORT_METRICS]
         for metric_key in metric_keys:
@@ -315,6 +329,39 @@ class TaskSceneReport(task_base.BatchTask):
         if "report_items" not in self.settings:
             return self.get_metric_keys()
         return normalize_metric_keys(self.settings.get("report_items"))
+
+    def get_validation_fields(self):
+        """Gets the selected parts of the validation line.
+
+        Returns:
+            list: Field keys in display order.
+        """
+        settings = (self.settings.get("report_item_settings") or {}).get("validation") or {}
+        return [key for key in VALIDATION_FIELDS if settings.get(key, True)]
+
+    def get_variable_items(self, enabled_only=False):
+        """Gets configured environment rows in report order.
+
+        Args:
+            enabled_only (bool, optional): Include only rows selected for output.
+
+        Returns:
+            list: Environment variable settings.
+        """
+        return [
+            item for item in self.settings.get("report_variables") or []
+            if isinstance(item, dict) and (not enabled_only or item.get("enabled", True))
+        ]
+
+    def has_report_fields(self):
+        """Checks whether at least one report field is enabled.
+
+        Returns:
+            bool: Whether the report has values to collect.
+        """
+        return bool(self.get_variable_items(enabled_only=True) or any(
+            key != "validation" or self.get_validation_fields() for key in self.get_metric_keys()
+        ))
 
     def get_duration_format(self):
         """Gets the configured time metric duration format.
@@ -428,7 +475,13 @@ class TaskSceneReport(task_base.BatchTask):
         if not work_item:
             raise RuntimeError("Report could not be generated because no source work item was provided.")
         run_id = get_run_id(context)
-        entry = self.collect_entry(work_item.current_path)
+        entry = self.collect_entry(work_item.current_path, project=project)
+        for warning in entry.get("warnings", []):
+            reporter = context.get("report_warning")
+            if callable(reporter):
+                reporter(warning)
+            else:
+                logging.getLogger(__name__).warning(warning)
         base_report_path = build_report_path(self, step_output_dir, project=project)
         parts_dir = get_parts_dir(base_report_path)
         cleanup_parts = bool(
@@ -460,12 +513,13 @@ class TaskSceneReport(task_base.BatchTask):
             metadata=task_utils.build_metadata(self, work_item),
         )
 
-    def collect_entry(self, file_path, load_scene=True):
+    def collect_entry(self, file_path, load_scene=True, project=None):
         """Collects every selected report value for one file.
 
         Args:
             file_path (str): File inspected by this report.
             load_scene (bool, optional): Whether the scene should be opened before collecting values.
+            project (BatchProcessorModel, optional): Project providing runtime values.
 
         Returns:
             dict: Report entry with collected values and collection errors.
@@ -483,7 +537,13 @@ class TaskSceneReport(task_base.BatchTask):
                 raise RuntimeError(
                     f'Report could not inspect "{file_path}": failed to load the Maya scene. {exception}'
                 )
-        return collect_report_entry(file_path=file_path, metric_keys=metric_keys, cmds=cmds)
+        entry = collect_report_entry(file_path=file_path, metric_keys=metric_keys, cmds=cmds)
+        collect_variables(entry, self.get_variable_items(enabled_only=True), project, self)
+        state = getattr(project, "_batch_run_state", None)
+        if "validation" in metric_keys and state and state.get("scope") == "worker":
+            snapshot_keys = ("known", "validation_checked", "validation_failed", "validation_counts")
+            entry["validation"] = {key: state.get(key) for key in snapshot_keys}
+        return entry
 
     def purge_stale_parts_once(self, parts_dir, run_id):
         """Removes partial results left by earlier runs, once per process.
@@ -533,6 +593,16 @@ class TaskSceneReport(task_base.BatchTask):
             dict: Report data used to render the report text.
         """
         metric_keys = self.get_metric_keys()
+        variables = self.get_variable_items(enabled_only=True)
+        totals = aggregate_entries(entries, metric_keys, duration_format=self.get_duration_format())
+        if "validation" in metric_keys:
+            fields = self.get_validation_fields()
+            if fields:
+                summary = validation_summary(entries, project, fields)
+                totals.append({"label": "Validation", "text": summary})
+            else:
+                metric_keys.remove("validation")
+        totals.extend(variable_totals(entries, variables))
         return {
             "task": self.display_name,
             "task_type": self.task_type,
@@ -542,7 +612,8 @@ class TaskSceneReport(task_base.BatchTask):
             "detail_mode": self.get_detail_mode(),
             "metrics": metric_keys,
             "file_count": len(entries),
-            "totals": aggregate_entries(entries, metric_keys, duration_format=self.get_duration_format()),
+            "totals": totals,
+            "variables": variables,
             "entries": list(entries),
             "notes": self.get_report_notes(project=project),
         }
@@ -628,6 +699,8 @@ def collect_report_entry(file_path, metric_keys, cmds=None):
     """
     entry = {"path": task_base.normalize_path(file_path), "values": {}, "errors": []}
     for metric_key in metric_keys or []:
+        if metric_key == "validation":
+            continue  # Run-level data is formatted once for the whole report.
         metric = get_metric_definition(metric_key)
         collector = REPORT_METRIC_COLLECTORS.get(metric_key)
         if not metric or not collector:
@@ -640,6 +713,108 @@ def collect_report_entry(file_path, metric_keys, cmds=None):
         except Exception as exception:
             entry["errors"].append("{0}: {1}".format(metric.get("label"), exception))
     return entry
+
+
+def variable_name(item):
+    """Gets a report item's lookup key.
+
+    Args:
+        item (dict): Environment variable item settings.
+
+    Returns:
+        str: Normalized project environment key without braces.
+    """
+    return env_vars.normalize_key(item.get("variable"))
+
+
+def variable_title(item):
+    """Gets the title used before the value in the text report.
+
+    Args:
+        item (dict): Environment variable item settings.
+
+    Returns:
+        str: User title or a readable form of the variable name.
+    """
+    title = str(item.get("title") or "").strip().rstrip(":").rstrip()
+    return title or variable_name(item).replace("-", " ").title() or "Environment Variable"
+
+
+def collect_variables(entry, items, project, task):
+    """Captures enabled variables while the inspected file's context is active.
+
+    Args:
+        entry (dict): File entry to populate.
+        items (list): Enabled variable item settings.
+        project (BatchProcessorModel or None): Project providing the batch environment.
+        task (TaskSceneReport): Task requesting variables.
+    """
+    if not items:
+        return
+    environment = project.get_environment_variables(task=task, include_braces=False) if project else {}
+    values = entry.setdefault("environment", {})
+    for item in items:
+        name = variable_name(item)
+        if name in values:
+            continue
+        value = environment.get(name)
+        if value is None or not str(value).strip():
+            values[name] = UNAVAILABLE
+            label = f"{{{name}}}" if name else "(no variable selected)"
+            warning = f'Environment variable {label} is unavailable for "{entry["path"]}".'
+            entry.setdefault("warnings", []).append(warning)
+        else:
+            values[name] = str(value)
+
+
+def variable_totals(entries, items):
+    """Builds one row per configured variable with distinct values in file order.
+
+    Args:
+        entries (list): Collected report entries.
+        items (list): Enabled environment variable items.
+
+    Returns:
+        list: Label and text for each selected row.
+    """
+    totals = []
+    for item in items:
+        name = variable_name(item)
+        values = dict.fromkeys(entry.get("environment", {}).get(name, UNAVAILABLE) for entry in entries)
+        totals.append({"label": variable_title(item), "text": ", ".join(values) or UNAVAILABLE})
+    return totals
+
+
+def validation_summary(entries, project, fields):
+    """Formats cumulative run outcomes once, including results from parallel workers.
+
+    Args:
+        entries (list): File entries, possibly with worker validation snapshots.
+        project (BatchProcessorModel or None): Project providing the current run state.
+        fields (list): Validation fields selected for display.
+
+    Returns:
+        str: A single summary containing only the selected parts.
+    """
+    state = getattr(project, "_batch_run_state", None)
+    snapshots = [entry["validation"] for entry in entries if "validation" in entry]
+    if snapshots:
+        state = run_state.merge_states(snapshots)
+    state = state or {}
+    counts = run_state.total_validation_counts(state) if state.get("known") else None
+    overall = UNAVAILABLE
+    if state.get("validation_failed"):
+        overall = "Failed"
+    elif state.get("known"):
+        overall = "Passed" if state.get("validation_checked") else "Not run"
+    parts = []
+    for key in fields:
+        if key == "state":
+            parts.append(overall)
+        else:
+            count = counts[key] if counts is not None else UNAVAILABLE
+            parts.append(f"{VALIDATION_FIELDS[key]}: {count}")
+    return " | ".join(parts)
 
 
 def aggregate_entries(entries, metric_keys, duration_format=DEFAULT_REPORT_DURATION_FORMAT):
@@ -886,22 +1061,25 @@ def build_report_lines(report_data):
         report_data.get("created_at"),
         report_data.get("timestamp_format", DEFAULT_REPORT_TIMESTAMP_FORMAT),
     )
+    items = list(report_data.get("metrics") or [])
+    items.extend(variable_title(item) for item in report_data.get("variables") or [])
     lines = [
         "Batch Processor Report",
         "=" * 60,
         "Task: {0}".format(report_data.get("task") or ""),
         f"Created: {created_at}",
         "Files: {0}".format(report_data.get("file_count") or 0),
-        "Report Items: {0}".format(", ".join(report_data.get("metrics") or []) or "None"),
+        f"Report Items: {', '.join(items) or 'None'}",
         "",
         "Totals",
         "-" * 60,
     ]
     totals = report_data.get("totals") or []
     if totals:
-        label_width = max([len(str(total.get("label") or "")) for total in totals])
+        label_width = max(len(str(total.get("label") or "")) for total in totals)
         for total in totals:
-            lines.append("{0}: {1}".format(str(total.get("label") or "").ljust(label_width), total.get("text")))
+            label = str(total.get("label") or "")
+            lines.append(f"{label:<{label_width}} : {total.get('text')}")
     else:
         lines.append("No report items selected.")
     if report_data.get("detail_mode") == REPORT_DETAIL_LIST_AND_TOTAL:
@@ -941,6 +1119,9 @@ def build_entry_lines(report_data):
                 duration_format=(report_data or {}).get("duration_format", DEFAULT_REPORT_DURATION_FORMAT),
             )
             lines.append("    {0}: {1}".format(field.get("label"), value_text))
+        for item in report_data.get("variables") or []:
+            value = entry.get("environment", {}).get(variable_name(item), UNAVAILABLE)
+            lines.append(f"    {variable_title(item)}: {value}")
         for error in entry.get("errors") or []:
             lines.append("    Error: {0}".format(error))
     return lines
@@ -1088,6 +1269,7 @@ def read_report_parts(parts_dir, run_id):
                 "path": part_data.get("path") or "",
                 "values": part_data.get("values") or {},
                 "errors": part_data.get("errors") or [],
+                **{key: part_data[key] for key in ("environment", "validation") if key in part_data},
             }
         )
     return sorted(entries, key=lambda entry: str(entry.get("path")).lower())

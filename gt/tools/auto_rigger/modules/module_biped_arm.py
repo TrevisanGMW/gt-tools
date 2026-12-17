@@ -70,6 +70,7 @@ class ModuleBipedArm(tools_rig_frm.ModuleGeneric):
         self.upperarm_twist_joints = []
         self.lowerarm_twist_joints = []
         self.clavicle_world = clavicle_world
+        self.ik_hand_aligned = False  # True: the IK hand control follows the hand joint orientation (not world).
 
         clavicle_name = "clavicle"
         upperarm_name = "upperArm"
@@ -658,6 +659,9 @@ class ModuleBipedArm(tools_rig_frm.ModuleGeneric):
             driver_type=tools_rig_const.RiggerDriverTypes.IK,
             proxy_purpose=f"{self.hand_proxy.get_name()}Offset",
         )
+        if self.ik_hand_aligned:
+            # Matrix based: the control and the joint use different rotate orders.
+            cmds.matchTransform(hand_ik_offset[0], hand_jnt, position=False, rotation=True)
         ik_offsets_ctrls.append(hand_ik_offset[0])
 
         # Attributes
@@ -834,6 +838,8 @@ class ModuleBipedArm(tools_rig_frm.ModuleGeneric):
                 core_trans.match_translate(source=lowerarm_ik_ctrl, target_list=switch_loc)
             else:
                 core_trans.match_translate(source=fk_joint, target_list=switch_loc)
+                if self.ik_hand_aligned:  # FK to IK snapping restores the IK control's own orientation.
+                    cmds.matchTransform(switch_loc, hand_ik_ctrl, position=False, rotation=True)
             cmds.setAttr(f"{switch_loc}.visibility", 0)
 
         if self.auto_pole_vector:

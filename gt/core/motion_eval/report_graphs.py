@@ -549,10 +549,63 @@ def render_summary_chart(summary, file_path):
     Returns:
         bool: True when the image was written.
     """
+    return render_summary_panels([summary], file_path)
+
+
+def render_comparison_chart(before, after, file_path):
+    """Stacks matching validation summaries with an explicit score change.
+
+    Args:
+        before (dict): Original report.
+        after (dict): Revalidated report.
+        file_path (str): Output PNG path.
+
+    Returns:
+        bool: True when the graph was written.
+    """
+    original = build_summary_chart(before)
+    final = build_summary_chart(after)
+    original["title"] = f"Before   |   {original['title']}"
+    if before.get("mode") == "general":
+        for panel in (original, final):
+            panel["subtitle"] += "   |   No skeleton mapped. Foot and support checks skipped."
+    change = after["score"] - before["score"]
+    final["title"] = f"After ({change:+g})   |   {final['title']}"
+    return render_summary_panels([original, final], file_path)
+
+
+def render_summary_panels(summaries, file_path):
+    """Renders summary charts on a shared image.
+
+    Args:
+        summaries (list): Summary descriptions in display order.
+        file_path (str): Output PNG path.
+
+    Returns:
+        bool: True when saved.
+    """
     row_height = 26
+    heights = [180 + max(1, len(summary["rows"])) * row_height for summary in summaries]
+    canvas = ChartPainter(CHART_WIDTH, sum(heights))
+    try:
+        for summary, height in zip(summaries, heights):
+            paint_summary(canvas, summary, row_height)
+            canvas.painter.translate(0, height)
+        return canvas.save(file_path)
+    finally:
+        if canvas.painter.isActive():
+            canvas.painter.end()
+
+
+def paint_summary(canvas, summary, row_height):
+    """Paints one summary relative to the current painter origin.
+
+    Args:
+        canvas (ChartPainter): Destination canvas.
+        summary (dict): Summary description.
+        row_height (int): Pixels per check.
+    """
     rows = summary["rows"]
-    height = int(130 + max(1, len(rows)) * row_height + 50)
-    canvas = ChartPainter(CHART_WIDTH, height)
     label_width = 210.0
     bar_width = 220.0
     timeline_left = 40.0 + label_width + bar_width + 30.0
@@ -592,7 +645,6 @@ def render_summary_chart(summary, file_path):
             span_left = frame_to_x(start - 0.5)
             span_right = frame_to_x(end + 0.5)
             canvas.fill_rect(span_left, row_top + 5, max(2.0, span_right - span_left), row_height - 10, color, 220)
-    return canvas.save(file_path)
 
 
 # ------------------------------------------------ Export ------------------------------------------------
@@ -644,6 +696,98 @@ def shorten_text(text, maximum_length):
         return text
     half = max(1, (maximum_length - 3) // 2)
     return f"{text[:half]}...{text[-half:]}"
+
+
+def build_batch_comparison(records):
+    """Summarizes paired scores from current-run repair records.
+
+    Args:
+        records (list): File records ordered for display.
+
+    Returns:
+        dict: Rows and statistics for all comparable files, including unchanged results.
+    """
+    rows = []
+    pairs = []
+    for record in records:
+        before = record.get("score_before")
+        after = record.get("score_after")
+        change = None
+        if before is not None and after is not None and record.get("outcome") != "error":
+            change = after - before
+            pairs.append((before, after))
+        rows.append({"name": record.get("name") or "-", "outcome": record.get("outcome") or "-",
+                     "before": before, "after": after, "change": change})
+    count = len(pairs)
+    return {
+        "rows": rows,
+        "compared": count,
+        "improved": sum(after > before for before, after in pairs),
+        "before": sum(before for before, after in pairs) / count if count else None,
+        "after": sum(after for before, after in pairs) / count if count else None,
+    }
+
+
+def paint_comparison_row(canvas, row, top):
+    """Paints two score bars on identical 0-100 scales and a signed difference.
+
+    Args:
+        canvas (ChartPainter): Active chart canvas.
+        row (dict): File scores and outcome.
+        top (int): Top of the row in pixels.
+    """
+    canvas.text(40, top + 20, shorten_text(row["name"], 44), size=10)
+    for left, key, color in ((420, "before", SERIES_COLORS[0]), (720, "after", SERIES_COLORS[3])):
+        score = row[key]
+        canvas.fill_rect(left, top + 9, 220, 12, COLORS["plot"])
+        if score is not None:
+            canvas.fill_rect(left, top + 9, 220 * score / 100, 12, color)
+        label = f"{score:g}" if score is not None else "-"
+        canvas.text(left + 262, top + 20, label, size=10, align_right=True)
+    change = row["change"]
+    color = COLORS["muted"]
+    if change:
+        color = STATUS_COLORS[STATUS_PASSED if change > 0 else STATUS_FAILED]
+    label = f"{change:+g}" if change else ("0" if change == 0 else "-")
+    canvas.text(1075, top + 20, label, color, size=10, bold=True, align_right=True)
+    canvas.text(1120, top + 20, row["outcome"].capitalize(), size=10)
+
+
+def render_batch_comparison(records, file_path):
+    """Saves one comparison PNG for all files in a repair run.
+
+    Args:
+        records (list): Sorted repair records from the batch parts.
+        file_path (str): Output PNG path.
+
+    Returns:
+        bool: True when the chart was written.
+    """
+    chart = build_batch_comparison(records)
+    total = len(chart["rows"])
+    visible = chart["rows"][:BATCH_MAX_ROWS]
+    row_height = 26 if len(visible) > 1000 else 30
+    height = 146 + row_height * max(1, len(visible)) + (28 if total > len(visible) else 0)
+    canvas = ChartPainter(CHART_WIDTH, height)
+    try:
+        canvas.text(40, 38, "Repair Animation   |   Batch comparison", size=16, bold=True)
+        summary = f"{total} files   |   {chart['compared']} compared   |   {chart['improved']} improved"
+        if chart["compared"]:
+            summary += f"   |   Mean score  {chart['before']:.1f}  to  {chart['after']:.1f}  /  100"
+        canvas.text(40, 65, summary, COLORS["muted"], size=11)
+        for left, label in ((40, "File"), (420, "Before"), (720, "After"), (1018, "Change"), (1120, "Outcome")):
+            canvas.text(left, 100, label, size=10, bold=True)
+        for index, row in enumerate(visible):
+            top = 112 + index * row_height
+            if not index % 2:
+                canvas.fill_rect(30, top, CHART_WIDTH - 60, row_height, COLORS["grid"], 80)
+            paint_comparison_row(canvas, row, top)
+        if total > len(visible):
+            canvas.text(40, height - 22, f"{total - len(visible)} more files included in totals.", size=10)
+        return canvas.save(file_path)
+    finally:
+        if canvas.painter.isActive():
+            canvas.painter.end()
 
 
 def render_batch_chart(chart, file_path):
