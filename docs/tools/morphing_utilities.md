@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Morphing Utilities
+# <img src="../../gt/ui/resources/icons/tool_morphing_utils.svg" alt="" width="36" height="36"> Morphing Utilities
 
 <img src="../media/morphing_utilities.jpg" align="right"
      alt="Morphing Utilities interface">

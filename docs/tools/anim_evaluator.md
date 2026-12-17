@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Animation Evaluator
+# <img src="../../gt/ui/resources/icons/tool_anim_evaluator.svg" alt="" width="36" height="36"> Animation Evaluator
 
 <p>Animation Evaluator scores animation quality from 0 to 100. General mode works with any animated nodes (jitter, position and rotation pops, excessive speed, frozen motion, scale changes, bone stretch, invalid values). Biped mode adds foot sliding, planted-foot jitter, ground penetration, floating, contact flicker, knee hyperextension, limb intersection, balance, airborne gravity, and gait asymmetry. Every distance is scaled by the measured leg length, so the defaults work at any scene scale and frame rate.</p>
 

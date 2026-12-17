@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Renamer
+# <img src="../../gt/ui/resources/icons/tool_renamer.svg" alt="" width="36" height="36"> Renamer
 
 <img src="../media/renamer.jpg" align="right"
      alt="Renamer GUI">

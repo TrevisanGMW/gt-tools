@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Path Manager
+# <img src="../../gt/ui/resources/icons/tool_path_manager.svg" alt="" width="36" height="36"> Path Manager
 
 <img src="../media/path_manager.gif" align="right"
      alt="Path Manager GUI">

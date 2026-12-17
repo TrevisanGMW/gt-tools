@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Retargeter
+# <img src="../../gt/ui/resources/icons/tool_retarget_animation.svg" alt="" width="36" height="36"> Retargeter
 
 <p>Retargeter transfers animation from a source skeleton to a target rig through a reusable definition. It is designed for repeatable animation transfer between Maya scenes, FBX files, and compatible rigs while preserving control over namespaces, scene preparation, mapping methods, baking, and output files.</p>
 

@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Orient Joints
+# <img src="../../gt/ui/resources/icons/tool_orient_joints.svg" alt="" width="36" height="36"> Orient Joints
 
 <p>Orient Joints gives a predictable way to orient a selected joint chain before rigging or skin binding. It can orient only the selected joints or the whole selected hierarchy, display their local rotation axes, copy a parent orientation, or reset orientations to world space.</p>
 

@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Startup Booster
+# <img src="../../gt/ui/resources/icons/tool_startup_booster.svg" alt="" width="36" height="36"> Startup Booster
 
 <img src="../media/startup_booster.jpg" align="right"
      alt="GT Startup Booster GUI">

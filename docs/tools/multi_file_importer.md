@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Multi-File Importer
+# <img src="../../gt/ui/resources/icons/tool_multi_file_importer.svg" alt="" width="36" height="36"> Multi-File Importer
 
 Import multiple files and arrange their contents in a line or grid.
 

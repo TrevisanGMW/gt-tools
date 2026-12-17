@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Batch Processor
+# <img src="../../gt/ui/resources/icons/tool_batch_processor.svg" alt="" width="36" height="36"> Batch Processor
 
 <p>Batch Processor automates a repeatable sequence of work across one or more Maya scenes. It is intended for production jobs that would be slow or error-prone to perform manually, such as importing files, running scripts, validating scenes, retargeting animation, exporting deliverables, and capturing previews. Projects are saved as readable files, so the same process can be reviewed, reused, and run again without rebuilding the task list.</p>
 

@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Render Calculator
+# <img src="../../gt/ui/resources/icons/tool_render_calculator.svg" alt="" width="36" height="36"> Render Calculator
 
 <img src="../media/render_calculator.jpg" align="right"
      alt="GT Render Calculator GUI">

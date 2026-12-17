@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Curve Library
+# <img src="../../gt/ui/resources/icons/tool_crv_library.svg" alt="" width="36" height="36"> Curve Library
 
 <p>Curve Library is a visual catalog for reusable Maya NURBS and Bezier curves. It gives animators and riggers a quick way to browse the curves shipped with GT Tools, the package's control shapes, and personal curves saved to the user library. Selecting an item shows its preview and description, while <b>Build</b> creates a new curve in the current scene.</p>
 

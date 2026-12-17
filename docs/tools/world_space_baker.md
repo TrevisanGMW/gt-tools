@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# World Space Baker
+# <img src="../../gt/ui/resources/icons/tool_world_space_baker.svg" alt="" width="36" height="36"> World Space Baker
 
 <img src="../media/world_space_baker.jpg" align="right"
      alt="World Space Baker GUI">

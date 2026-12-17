@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Color Manager
+# <img src="../../gt/ui/resources/icons/tool_color_manager_roller.svg" alt="" width="36" height="36"> Color Manager
 
 Set Outliner and viewport colors for selected objects. Click the mode button in the top-right corner to cycle through **Minimal**, **Default**, and **Complete**.
 

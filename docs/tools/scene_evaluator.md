@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Scene Evaluator
+# <img src="../../gt/ui/resources/icons/tool_scene_evaluator.svg" alt="" width="36" height="36"> Scene Evaluator
 
 Run a checklist of scene or selection checks before delivery.
 

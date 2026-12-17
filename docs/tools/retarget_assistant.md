@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Retarget Assistant
+# <img src="../../gt/ui/resources/icons/tool_retarget_assistant.svg" alt="" width="36" height="36"> Retarget Assistant
 
 <img src="../media/retarget_assistant.jpg" align="right"
      alt="GT Retarget Assistant GUI">

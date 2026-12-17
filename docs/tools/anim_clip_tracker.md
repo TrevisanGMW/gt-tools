@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Clip Tracker
+# <img src="../../gt/ui/resources/icons/tool_clip_tracker.svg" alt="" width="36" height="36"> Clip Tracker
 
 <p>Animation Clip Tracker stores named animation ranges directly in the Maya scene. It provides a compact clip list and an optional interactive timeline so animators can mark, review, reorder, play, and export clips without maintaining frame notes outside the scene.</p>
 

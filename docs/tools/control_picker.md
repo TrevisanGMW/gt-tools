@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Control Picker
+# <img src="../../gt/ui/resources/icons/tool_control_picker.svg" alt="" width="36" height="36"> Control Picker
 
 Select and drive rig controls from a visual layout.
 

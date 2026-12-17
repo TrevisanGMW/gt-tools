@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Create FK Driver
+# <img src="../../gt/ui/resources/icons/tool_create_fk.svg" alt="" width="36" height="36"> Create FK Driver
 
 Create controls and offset groups for a joint chain.
 

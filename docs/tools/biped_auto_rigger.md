@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Biped Auto Rigger
+# <img src="../../gt/ui/resources/icons/tool_auto_rigger_legacy.svg" alt="" width="36" height="36"> Biped Auto Rigger
 
 <img src="../media/biped_auto_rigger.jpg" align="right"
      alt="Biped Auto Rigger GUI">

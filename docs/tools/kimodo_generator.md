@@ -1,8 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Kimodo Generator
-
-<img src="../../gt/ui/resources/icons/tool_kimodo_generator.svg" height="72" align="right" alt="Kimodo Generator icon">
+# <img src="../../gt/ui/resources/icons/tool_kimodo_generator.svg" alt="" width="36" height="36"> Kimodo Generator
 
 <p>Generate animation in Maya from text, timed poses, and root paths using Kimodo in Docker, WSL, a native Windows
 Python environment, or an existing bridge server on another machine. Maya only needs GT Tools; Kimodo and Torch run

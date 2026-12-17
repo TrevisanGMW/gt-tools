@@ -24,7 +24,23 @@ class TestDocumentation(unittest.TestCase):
                 self.assertIn(f"](tools/{page.name})", index)
                 content = page.read_text(encoding="utf-8")
                 self.assertIn("](../README.md#tool-documentation)", content)
-                self.assertRegex(content, r'!\[.*?\]\(|<img\s')
+                self.assertRegex(content, r'(?:!\[.*?\]\(|<img src=")\.\./media/')
+
+    def test_tool_heading_icons(self):
+        """Checks each heading against its direct index entry, excluding section links."""
+        entries = re.findall(
+            r'<img src="\.\./gt/ui/resources/icons/([^"/]+\.svg)" alt="" width="20" height="20"> '
+            r'\[([^\]]+)\]\(tools/([^/#)]+\.md)\)',
+            INDEX.read_text(encoding="utf-8"),
+        )
+        by_page = {filename: (icon, title) for icon, title, filename in entries}
+        for page in (DOCS / "tools").glob("*.md"):
+            with self.subTest(page=page.name):
+                self.assertIn(page.name, by_page)
+                icon, title = by_page[page.name]
+                expected = f'# <img src="../../gt/ui/resources/icons/{icon}" alt="" width="36" height="36"> {title}'
+                content = page.read_text(encoding="utf-8")
+                self.assertEqual([expected], re.findall(r"^# .+$", content, re.MULTILINE))
 
     def test_local_links(self):
         """Checks Markdown and HTML links, images, and section references."""
@@ -39,7 +55,7 @@ class TestDocumentation(unittest.TestCase):
                     self.assertTrue(target.is_file(), f"Missing file {target}")
                     if url.fragment:
                         text = target.read_text(encoding="utf-8")
-                        headings = re.findall(r"^#+ (.+)$", text, re.MULTILINE)
+                        headings = re.findall(r"^#+ (?:<img [^>]+> )?(.+)$", text, re.MULTILINE)
                         anchors = {heading.lower().replace(" ", "-") for heading in headings}
                         anchors.update(re.findall(r'<a name="([^"]+)"', text))
                         self.assertIn(url.fragment, anchors)

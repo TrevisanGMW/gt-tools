@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Add Offset Transform
+# <img src="../../gt/ui/resources/icons/tool_add_inbetween.svg" alt="" width="36" height="36"> Add Offset Transform
 
 Insert a group, joint, or locator above each selected object while preserving its world-space pose.
 

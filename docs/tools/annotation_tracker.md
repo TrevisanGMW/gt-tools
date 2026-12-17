@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Annotation Tracker
+# <img src="../../gt/ui/resources/icons/tool_annotation_tracker.svg" alt="" width="36" height="36"> Annotation Tracker
 
 <p>Annotation Tracker annotates animation ranges with structured production metadata. It combines a visual range timeline with schema-driven file and frame fields, allowing teams to annotate clips consistently and run small Python automations against the selected ranges.</p>
 

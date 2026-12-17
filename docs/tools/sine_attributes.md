@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Add Sine Attributes
+# <img src="../../gt/ui/resources/icons/tool_sine_attributes.svg" alt="" width="36" height="36"> Add Sine Attributes
 
 <img src="../media/add_sine_attributes.jpg" align="right"
      alt="GT Add Sine Attributes GUI">

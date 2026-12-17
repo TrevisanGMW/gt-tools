@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Connect Attributes
+# <img src="../../gt/ui/resources/icons/tool_connect_attributes.svg" alt="" width="36" height="36"> Connect Attributes
 
 Connect one source attribute to one or more target attributes.
 

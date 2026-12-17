@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Biped Rig Interface
+# <img src="../../gt/ui/resources/icons/tool_rig_interface.svg" alt="" width="36" height="36"> Biped Rig Interface
 
 <img src="../media/biped_rig_interface.jpg" align="right"
      alt="Biped Rig Interface GUI">

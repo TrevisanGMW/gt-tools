@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Game FBX Exporter
+# <img src="../../gt/ui/resources/icons/tool_game_fbx_exporter.svg" alt="" width="36" height="36"> Game FBX Exporter
 
 <img src="../media/game_fbx_exporter.jpg" align="right"
      alt="GT Game FBX Exporter GUI">

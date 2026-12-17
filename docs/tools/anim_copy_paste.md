@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Copy/Paste Animation
+# <img src="../../gt/ui/resources/icons/tool_anim_copy_paste.svg" alt="" width="36" height="36"> Copy/Paste Animation
 
 Transfer keys between objects and map controls across namespaces.
 

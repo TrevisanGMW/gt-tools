@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# HumanIK Utilities
+# <img src="../../gt/ui/resources/icons/tool_anim_hik_utils.svg" alt="" width="36" height="36"> HumanIK Utilities
 
 Manage HumanIK definitions, mirror poses, and bake retargeted motion.
 
