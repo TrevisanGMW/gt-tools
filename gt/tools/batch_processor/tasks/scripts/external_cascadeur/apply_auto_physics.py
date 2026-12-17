@@ -395,6 +395,14 @@ def read_positions(object_ids, frame):
     positions = {}
 
     def read(model, update, scene_updater, session):
+        """Records object positions at the requested frame.
+
+        Args:
+            model (object): Cascadeur scene model.
+            update (object): Scene update used to look up objects by ID.
+            scene_updater (object): Cascadeur scene update controller.
+            session (object): Current scene editing session.
+        """
         for object_name, object_id in object_ids.items():
             node = update.get_object_by_id(object_id).root_group().node_deep("Position")
             if node:
@@ -446,6 +454,14 @@ def read_center_of_mass(frames):
     positions = {}
 
     def read(model, update, scene_updater, session):
+        """Records the center of mass position at each sampled frame.
+
+        Args:
+            model (object): Cascadeur scene model.
+            update (object): Scene update used to look up objects by ID.
+            scene_updater (object): Cascadeur scene update controller.
+            session (object): Current scene editing session.
+        """
         node = update.get_object_by_id(centers[0].handle).root_group().node_deep("Position")
         if node:
             for frame in frames:
@@ -512,6 +528,7 @@ def queue_range_physics(start_frame, end_frame, physics_wait, apply_button):
     state = {"before": {}, "dialog_deadline": 0.0}
 
     def turn_on():
+        """Records the center of mass before enabling AutoPhysics."""
         turn_off_auto_physics()
         select_center_of_mass_and_range(start_frame, end_frame)
         state["before"] = read_center_of_mass(inside_frames + outside_frames)
@@ -519,11 +536,17 @@ def queue_range_physics(start_frame, end_frame, physics_wait, apply_button):
         call_action(SWITCH_AUTO_PHYSICS_ACTION)
 
     def request_apply():
+        """Selects the center of mass and frame range, then requests the AutoPhysics apply dialog."""
         select_center_of_mass_and_range(start_frame, end_frame)
         call_action(APPLY_AUTO_PHYSICS_ACTION)
         state["dialog_deadline"] = time.time() + DIALOG_WAIT_SECONDS
 
     def confirm_apply():
+        """Clicks the requested AutoPhysics button when the dialog appears.
+
+        Returns:
+            float or None: Retry delay in seconds while waiting, or None after confirmation.
+        """
         if click_dialog_button(apply_button):
             return None
         if time.time() > state["dialog_deadline"]:
@@ -534,6 +557,7 @@ def queue_range_physics(start_frame, end_frame, physics_wait, apply_button):
         return 0.5
 
     def check_and_turn_off():
+        """Logs the change in center of mass and disables AutoPhysics."""
         before = state["before"]
         after = read_center_of_mass(inside_frames + outside_frames)
         inside_change = get_largest_change(before, after, inside_frames)

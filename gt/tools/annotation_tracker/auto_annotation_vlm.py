@@ -1264,6 +1264,9 @@ def _describe_changes(
         accepted (list): Suggestions that will be applied.
         threshold (float): Minimum confidence for automatic acceptance.
         dropped (list): Reasons for suggestions that were ignored during validation.
+        replace_threshold (float, optional): Confidence required to replace an existing value.
+        style_threshold (float, optional): Confidence required to fill an empty file style or context.
+        forced_style (bool): Whether to accept any valid suggestion for an empty file style.
 
     Returns:
         list: Text lines such as ``applied: Range (1-20) · stance: (empty) -> sit (95%)``.

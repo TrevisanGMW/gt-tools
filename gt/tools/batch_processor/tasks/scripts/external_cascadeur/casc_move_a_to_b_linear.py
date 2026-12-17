@@ -71,6 +71,14 @@ def read_positions(object_ids, frame):
     positions = {}
 
     def read(model, update, scene_updater, session):
+        """Records object positions at the requested frame.
+
+        Args:
+            model (object): Cascadeur scene model.
+            update (object): Scene update used to look up objects by ID.
+            scene_updater (object): Cascadeur scene update controller.
+            session (object): Current scene editing session.
+        """
         for object_name, object_id in object_ids.items():
             node = update.get_object_by_id(object_id).root_group().node_deep("Position")
             if node:
@@ -147,9 +155,22 @@ def key_a_to_b(point_ids, start_positions, offset, end_frame, interpolation):
     keep_frames = (0, end_frame)
 
     def set_interpolation(section):
+        """Sets the interpolation mode for the interval following this section.
+
+        Args:
+            section (csc.layers.layer.Section): Layer section to update.
+        """
         section.interval.interpolation = interpolation
 
     def animate(model, update, scene_updater, session):
+        """Keys the start and offset poses and interpolates the motion between them.
+
+        Args:
+            model (object): Cascadeur scene model.
+            update (object): Scene update used to look up objects by ID.
+            scene_updater (object): Cascadeur scene update controller.
+            session (object): Current scene editing session.
+        """
         layers_editor = model.layers_editor()
         layers_viewer = scene.layers_viewer()
         all_layer_ids = [layer_id for layer_id in layers_viewer.all_layer_ids() if not layer_id.is_null()]

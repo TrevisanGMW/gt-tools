@@ -77,6 +77,14 @@ def read_positions(object_ids, frame):
     positions = {}
 
     def read(model, update, scene_updater, session):
+        """Records object positions at the requested frame.
+
+        Args:
+            model (object): Cascadeur scene model.
+            update (object): Scene update used to look up objects by ID.
+            scene_updater (object): Cascadeur scene update controller.
+            session (object): Current scene editing session.
+        """
         for object_name, object_id in object_ids.items():
             node = update.get_object_by_id(object_id).root_group().node_deep("Position")
             if node:
@@ -153,9 +161,22 @@ def key_a_to_b(point_ids, start_positions, offset, end_frame, interpolation):
     keep_frames = (0, end_frame)
 
     def set_interpolation(section):
+        """Sets the interpolation mode for the interval following this section.
+
+        Args:
+            section (csc.layers.layer.Section): Layer section to update.
+        """
         section.interval.interpolation = interpolation
 
     def animate(model, update, scene_updater, session):
+        """Keys the start and offset poses and interpolates the motion between them.
+
+        Args:
+            model (object): Cascadeur scene model.
+            update (object): Scene update used to look up objects by ID.
+            scene_updater (object): Cascadeur scene update controller.
+            session (object): Current scene editing session.
+        """
         layers_editor = model.layers_editor()
         layers_viewer = scene.layers_viewer()
         all_layer_ids = [layer_id for layer_id in layers_viewer.all_layer_ids() if not layer_id.is_null()]
@@ -305,10 +326,12 @@ def queue_auto_physics(end_frame, physics_wait):
     state = {"before": None, "dialog_deadline": 0.0}
 
     def turn_on():
+        """Records the center of mass before enabling AutoPhysics."""
         state["before"] = read_center_of_mass(middle_frame)
         call_action(SWITCH_AUTO_PHYSICS_ACTION)
 
     def request_apply():
+        """Selects the center of mass and frame range, then requests the AutoPhysics apply dialog."""
         py_scene = pycsc.wrap(scene)
         py_scene.select(get_center_of_mass_objects())
         py_scene.select_frame_range((0, end_frame))
@@ -316,6 +339,11 @@ def queue_auto_physics(end_frame, physics_wait):
         state["dialog_deadline"] = time.time() + DIALOG_WAIT_SECONDS
 
     def confirm_all_frames():
+        """Confirms AutoPhysics for all frames when the dialog appears.
+
+        Returns:
+            float or None: Retry delay in seconds while waiting, or None after confirmation.
+        """
         if click_dialog_button(APPLY_ALL_FRAMES_BUTTON):
             return None
         if time.time() > state["dialog_deadline"]:
@@ -323,6 +351,7 @@ def queue_auto_physics(end_frame, physics_wait):
         return 0.5
 
     def check_and_turn_off():
+        """Logs the change in center of mass and disables AutoPhysics."""
         after = read_center_of_mass(middle_frame)
         before = state["before"]
         if before is not None and after is not None:
