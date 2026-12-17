@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_auto_rigger.svg" alt="" width="36" height="36"> Auto Rigger
+# <img src="../../gt/ui/resources/icons/tool_auto_rigger.svg" alt="" align="absmiddle" width="36" height="36"> Auto Rigger
 
 <p>Auto Rigger is a modular rig-building system. A project stores an ordered hierarchy of modules, proxy placement, module settings, and build options. Templates provide useful starting points, but modules can also be combined into custom character, creature, or prop rigs.</p>
 

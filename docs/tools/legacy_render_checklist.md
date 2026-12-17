@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_render_checklist.svg" alt="" width="36" height="36"> Render Checklist
+# <img src="../../gt/ui/resources/icons/tool_render_checklist.svg" alt="" align="absmiddle" width="36" height="36"> Render Checklist
 
 <p><b>Legacy Tool:</b> Enable it from <b>GT Tools → Settings → Show Legacy Menu</b>, then open it from <b>GT Tools > Legacy > Render Checklist</b>.</p>
 

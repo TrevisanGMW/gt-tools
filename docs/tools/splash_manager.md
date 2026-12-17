@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_splash_manager.svg" alt="" width="36" height="36"> Splash Manager
+# <img src="../../gt/ui/resources/icons/tool_splash_manager.svg" alt="" align="absmiddle" width="36" height="36"> Splash Manager
 
 Choose and rotate startup artwork across Maya versions.
 

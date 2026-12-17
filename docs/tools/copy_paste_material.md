@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/util_mod_copy_material.svg" alt="" width="36" height="36"> Copy/Paste Material
+# <img src="../../gt/ui/resources/icons/util_mod_copy_material.svg" alt="" align="absmiddle" width="36" height="36"> Copy/Paste Material
 
 Open **GT Tools → Modeling → Copy/Paste Material**. Both actions share one window.
 

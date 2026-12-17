@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_mesh_morpher.svg" alt="" width="36" height="36"> Mesh Morpher
+# <img src="../../gt/ui/resources/icons/tool_mesh_morpher.svg" alt="" align="absmiddle" width="36" height="36"> Mesh Morpher
 
 <p>Mesh Morpher uses cached RBF data to transfer a shape relationship from a source/target mesh pair onto one or more subject meshes with matching topology. This is useful for generating consistent variations, transferring a sculpted shape to another mesh, or producing a family of reshaped outputs without manually editing every vertex.</p>
 

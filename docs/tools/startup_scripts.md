@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_startup_scripts.svg" alt="" width="36" height="36"> Startup Scripts
+# <img src="../../gt/ui/resources/icons/tool_startup_scripts.svg" alt="" align="absmiddle" width="36" height="36"> Startup Scripts
 
 <p>Startup Scripts is a preference-backed way to configure Python that runs after GT Tools has loaded. It is intended for personal or studio defaults that need Maya to be available first, without manually editing <code>userSetup.py</code>. Configure a script to run in Interactive Maya, in <code>mayapy</code>, after a scene finishes opening, or in any supported combination of those events.</p>
 

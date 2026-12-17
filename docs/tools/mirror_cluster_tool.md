@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_mirror_cluster.svg" alt="" width="36" height="36"> Mirror Cluster Tool
+# <img src="../../gt/ui/resources/icons/tool_mirror_cluster.svg" alt="" align="absmiddle" width="36" height="36"> Mirror Cluster Tool
 
 <img src="../media/mirror_cluster_tool.jpg" align="right"
      alt="GT Mirror Cluster Tool GUI">

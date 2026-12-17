@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/root_utilities.svg" alt="" width="36" height="36"> Utilities
+# <img src="../../gt/ui/resources/icons/root_utilities.svg" alt="" align="absmiddle" width="36" height="36"> Utilities
 
 <img src="../media/utilities.jpg" align="right" alt="GT Tools Utilities menu with small square option boxes at the right of some commands">
 

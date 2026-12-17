@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_crv_text.svg" alt="" width="36" height="36"> Text Curve Generator
+# <img src="../../gt/ui/resources/icons/tool_crv_text.svg" alt="" align="absmiddle" width="36" height="36"> Text Curve Generator
 
 Open **GT Tools → Curves → Generate Text Curve**. The window title is **Text Curve Generator**.
 

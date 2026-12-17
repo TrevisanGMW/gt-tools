@@ -28,17 +28,22 @@ class TestDocumentation(unittest.TestCase):
 
     def test_tool_heading_icons(self):
         """Checks each heading against its direct index entry, excluding section links."""
+        index = INDEX.read_text(encoding="utf-8")
         entries = re.findall(
-            r'<img src="\.\./gt/ui/resources/icons/([^"/]+\.svg)" alt="" width="20" height="20"> '
-            r'\[([^\]]+)\]\(tools/([^/#)]+\.md)\)',
-            INDEX.read_text(encoding="utf-8"),
+            r'<img src="\.\./gt/ui/resources/icons/([^"/]+\.svg)" alt="" align="absmiddle" width="20" height="20"> '
+            r'\[([^\]]+)\]\(tools/([^/)]+)\)',
+            index,
         )
-        by_page = {filename: (icon, title) for icon, title, filename in entries}
+        self.assertEqual(index.count("](tools/"), len(entries))
+        by_page = {link: (icon, title) for icon, title, link in entries if "#" not in link}
         for page in (DOCS / "tools").glob("*.md"):
             with self.subTest(page=page.name):
                 self.assertIn(page.name, by_page)
                 icon, title = by_page[page.name]
-                expected = f'# <img src="../../gt/ui/resources/icons/{icon}" alt="" width="36" height="36"> {title}'
+                expected = (
+                    f'# <img src="../../gt/ui/resources/icons/{icon}" alt="" '
+                    f'align="absmiddle" width="36" height="36"> {title}'
+                )
                 content = page.read_text(encoding="utf-8")
                 self.assertEqual([expected], re.findall(r"^# .+$", content, re.MULTILINE))
 

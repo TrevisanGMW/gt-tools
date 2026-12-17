@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_make_ik_stretchy.svg" alt="" width="36" height="36"> Make IK Stretchy
+# <img src="../../gt/ui/resources/icons/tool_make_ik_stretchy.svg" alt="" align="absmiddle" width="36" height="36"> Make IK Stretchy
 
 <img src="../media/make_ik_stretchy.jpg" align="right"
      alt="GT Make IK Stretchy GUI">

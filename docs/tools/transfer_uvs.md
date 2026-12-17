@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_transfer_uvs.svg" alt="" width="36" height="36"> Transfer UVs
+# <img src="../../gt/ui/resources/icons/tool_transfer_uvs.svg" alt="" align="absmiddle" width="36" height="36"> Transfer UVs
 
 <img src="../media/transfer_uvs.jpg" align="right"
      alt="Transfer UVs GUI">

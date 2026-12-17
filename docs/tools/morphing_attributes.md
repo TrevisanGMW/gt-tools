@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_morphing_attributes.svg" alt="" width="36" height="36"> Morphing Attributes
+# <img src="../../gt/ui/resources/icons/tool_morphing_attributes.svg" alt="" align="absmiddle" width="36" height="36"> Morphing Attributes
 
 <img src="../media/morphing_attributes.jpg" align="right"
      alt="GT Morphing Attributes GUI">

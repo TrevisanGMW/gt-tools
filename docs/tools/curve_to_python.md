@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_crv_python.svg" alt="" width="36" height="36"> Curve to Python
+# <img src="../../gt/ui/resources/icons/tool_crv_python.svg" alt="" align="absmiddle" width="36" height="36"> Curve to Python
 
 Open **GT Tools → Curves → Curve to Python**. Select one or more curves or their transforms, then choose what the generated code should do.
 

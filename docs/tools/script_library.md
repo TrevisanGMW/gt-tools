@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_script_library.svg" alt="" width="36" height="36"> Script Library
+# <img src="../../gt/ui/resources/icons/tool_script_library.svg" alt="" align="absmiddle" width="36" height="36"> Script Library
 
 <p>Script Library stores, organizes, and runs a personal collection of quick Python scripts. It is useful for small Maya actions that you run often but do not want to maintain as individual shelf buttons or separate files. The library stores its managed <code>.py</code> files and metadata in your GT Tools user files folder.</p>
 

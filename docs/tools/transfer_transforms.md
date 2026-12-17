@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_transfer_transforms.svg" alt="" width="36" height="36"> Transfer Transforms
+# <img src="../../gt/ui/resources/icons/tool_transfer_transforms.svg" alt="" align="absmiddle" width="36" height="36"> Transfer Transforms
 
 <img src="../media/transfer_transforms.jpg" align="right"
      alt="Transfer Transforms GUI">

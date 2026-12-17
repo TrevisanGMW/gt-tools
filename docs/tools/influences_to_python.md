@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_influence_joints.svg" alt="" width="36" height="36"> Influences to Python
+# <img src="../../gt/ui/resources/icons/tool_influence_joints.svg" alt="" align="absmiddle" width="36" height="36"> Influences to Python
 
 <img src="../media/influences_to_python.jpg" align="right"
      alt="GT Influences to Python GUI">

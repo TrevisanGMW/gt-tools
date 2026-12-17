@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_sphere_types.svg" alt="" width="36" height="36"> Mesh Library
+# <img src="../../gt/ui/resources/icons/tool_sphere_types.svg" alt="" align="absmiddle" width="36" height="36"> Mesh Library
 
 <p>Mesh Library is a searchable visual catalog for reusable polygon meshes, parametric meshes, and user-created mesh assets. It helps artists build common geometry into the current scene without repeatedly importing files or recreating the same primitives.</p>
 

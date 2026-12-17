@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_testing_keys.svg" alt="" width="36" height="36"> Create Testing Keys
+# <img src="../../gt/ui/resources/icons/tool_testing_keys.svg" alt="" align="absmiddle" width="36" height="36"> Create Testing Keys
 
 <img src="../media/create_testing_keys.jpg" align="right"
      alt="GT Create Testing Keys GUI">

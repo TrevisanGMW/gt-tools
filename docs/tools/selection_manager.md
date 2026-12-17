@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_selection_manager.svg" alt="" width="36" height="36"> Selection Manager
+# <img src="../../gt/ui/resources/icons/tool_selection_manager.svg" alt="" align="absmiddle" width="36" height="36"> Selection Manager
 
 <img src="../media/selection_manager.jpg" align="right"
      alt="Selection Manager GUI">

@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# <img src="../../gt/ui/resources/icons/tool_fspy_importer.svg" alt="" width="36" height="36"> fSpy Importer
+# <img src="../../gt/ui/resources/icons/tool_fspy_importer.svg" alt="" align="absmiddle" width="36" height="36"> fSpy Importer
 
 <img src="../media/fspy_importer.jpg" align="right"
      alt="GT fSpy Importer GUI">
