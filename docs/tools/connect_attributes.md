@@ -2,32 +2,16 @@
 
 # Connect Attributes
 
-<img src="../media/connect_attributes.jpg" align="right"
-     alt="GT Connect Attributes GUI">
+Connect one source attribute to one or more target attributes.
 
-<p>This script automates the creation of connections between attributes from source (output) and target (input).</p>
+![Connect Attributes with a rotation channel and two targets](../media/connect_attributes.jpg)
 
-<p><b>Use Selection for Source and Target (s): </b>
-<br>When this option is activated, you no longer need to load sources/target (s).
-<br>You can simply select: 1st: source, 2nd, 3rd... : target(s)</p>
-<p><b>Add Reverse Node:  </b><br>Adds a reverse node between connections.</p>
-<p><b>Disconnect: </b><br>Break connections between selected nodes.</p>
-<p><b>Force Connection (Overrides Existing): </b><br>Connects nodes even if they already have a connection.</p>
+1. Choose **Current Selection** and select the source first, followed by the targets. Alternatively, choose **Loaded Objects** and load the source and targets separately.
+2. Enter the source and target attribute names, or use **Browse**. In the example, the root control drives the Y rotation of two controls.
+3. Click **Preview** to check the connections, then **Connect Attributes**.
 
-<p><b>Add Custom Node Between Connection: </b>
-<br>Allows user to create a node between connections. (Excellent for controlling dataflow.)
-<br>-Custom Node: Which node to create
-<br>-Add Input Node: Creates one master control to update all in betweens.</p>
+**Show Advanced** lets you invert the signal, insert a math or logic node, or share a secondary input. Enable **Replace existing incoming connections** only when you intend to replace the current drivers.
 
-<p><b>Load Source/Target Objects: </b>
-<br>Use these buttons to load the objects you want to use as source and target (s).</p>
-
-<p><b>Source Attribute and Target Attributes: </b>
-<br>Name of the attribute you want to connect. <br>Requirement: Use long or short name (no nice names)</p>
-
-<p><b>List All Attributes and List Keyable Attributes: </b>
-<br>Returns a list of attributes that can be used to populate the Source and Target Attributes fields.</p>
-
-<br clear="all">
+To remove drivers, choose **Disconnect incoming** and preview the affected attributes first.
 
 [← All tools](../README.md#tool-documentation)

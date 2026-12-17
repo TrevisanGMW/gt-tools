@@ -2,34 +2,15 @@
 
 # Create FK Driver
 
-<img src="../media/create_fk_driver.jpg" align="right"
-     alt="GT Create FK Driver GUI">
+Create controls and offset groups for a joint chain.
 
-<p>This script generates FK controls for joints while storing their transforms in groups.
-<br>Just select the desired joints and run the script.</p>
+![Create FK Driver with hierarchy and naming options](../media/create_fk_driver.jpg)
 
-<p><b>Colorize Controls: </b>
-<br>Automatically colorize controls according to their names (prefix). It ignores uppercase/lowercase.
-<br>No Prefix = Yellow
-<br>"l_" or "left_" = Blue
-<br>"r_" or "right_" = Red</p>
+1. Select the joints. To start from a root joint, enable **Include Joint Hierarchy**. Use **Ignore joints containing** to exclude names such as `endJnt`.
+2. Enable **Mimic Joint Hierarchy** to parent the controls in the same order as the joints. **Constrain Joints** makes the controls drive the joints.
+3. Choose a shape and radius. For **Custom Python**, use [Curve to Python](curve_to_python.md) to generate its creation code.
+4. Set the joint, control, and group suffixes, then click **Create FK Drivers**.
 
-<p><b>Select Hierarchy:  </b>
-<br>Automatically selects the rest of the hierarchy of the selected object, thus allowing you to only select the root joint before creating controls.</p>
-
-<p><b>(Advanced) Custom Curve: </b>
-<br>You can change the curve used for the creation of the controls. Use the script "GT Generate Python Curve" to generate the code you need to enter here.</p>
-
-<p><b>Joint, Control, and Control Group Tag: </b>
-<br>Used to determine the suffix of the elements.
-<br>Joint Tag is removed from the joint name for the control.
-<br>Control Tag is added to the generated control.
-<br>Control Group Tag is added to the control group.
-<br>(The control group is the transform carrying the transforms of the joint).</p>
-
-<p><b>Ignore Joints Containing These Strings:  </b>
-<br>The script will ignore joints containing these strings. To add multiple strings use commas - ",".</p>
-
-<br clear="all">
+**Colorize Controls** uses blue for left prefixes (`l_`, `left_`), red for right prefixes (`r_`, `right_`), and yellow for center controls.
 
 [← All tools](../README.md#tool-documentation)

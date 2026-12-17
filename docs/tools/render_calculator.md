@@ -5,7 +5,7 @@
 <img src="../media/render_calculator.jpg" align="right"
      alt="GT Render Calculator GUI">
 
-<p>This script helps you calculate the total render time of a task based on how long it takes to render a frame..</p>
+<p>Estimate render time from the average frame duration, frame count, and number of machines. In the example, 1,440 frames at 48 seconds per frame take about 3 hours and 12 minutes on six equally fast machines.</p>
 
 <p><b>Average Time Per Frame: </b>
 <br>Integer describing the average time used to render one frame of your animation.<br>The drop-down menu to the right describes the unit used for the provided number. Seconds, minutes or hours.</p>

@@ -2,27 +2,20 @@
 
 # Color Manager
 
-<img src="../media/color_manager.jpg" align="right"
-     alt="Color Manager GUI">
+Set Outliner and viewport colors for selected objects. Click the mode button in the top-right corner to cycle through **Minimal**, **Default**, and **Complete**.
 
-<p>Script for quickly coloring elements in Maya.<br>Feedback is given through inView messages at the left bottom corner.</p>
-<br>
-<p><b>Modes: </b><br>- Drawing Override: Utilize "Object > Object Display > Drawing Overrides" to set color.<br>- Wireframe Color:  Utilize "Display > Wireframe Color..." to set color.</p>
-<br>
-<p><b>Target: </b><br>- Transform:  Colorize actual selection. Usually a "transform"<br>- Wireframe Color:  Colorize the shape node inside the transform</p>
-<br>
+![Color Manager in Complete mode with saved swatches](../media/color_manager.jpg)
+
+1. Select objects and choose **Outliner**, **Viewport**, or both under **Set Color For**.
+2. Click **Current Color** to choose a color or use **Get** to sample the selection. Adjust brightness with the slider, then click **Apply**. Clicking a preset or saved swatch applies it immediately.
+3. Click **+** beside **Saved Colors** to keep a swatch. In **Complete** mode, use **Import** and **Export** to share palettes.
+
+The viewport preferences control whether to use drawing overrides or wireframe colors and whether to target transforms or shapes. The two direction checkboxes control conversion between Outliner and viewport colors.
 
 <img src="../media/color_manager_sample_b.gif" align="right"
-	 alt="Path Manager Sample B">
+     alt="Color Manager example B">
 <img src="../media/color_manager_sample_a.gif" align="right"
-	 alt="Path Manager Sample A">
-
-<p><b>Current Color: </b><br>The color used in the operation. Click on the color to open Maya's color picker.</p>
-
-<p><b>Color Presets: </b><br>A list of common colors. When clicked it sets the color.</p>
-
-<p><b>Set Color For: </b><br>- Outliner:  Control the outliner color
-<br>- Wireframe Color:  Control the wireframe color seen in the viewport</p>
+     alt="Color Manager example A">
 
 <br clear="all">
 

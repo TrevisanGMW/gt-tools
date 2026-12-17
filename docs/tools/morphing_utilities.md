@@ -19,16 +19,11 @@
 <p><b>Blend Shape Nodes:</b>
 <br>A list of the blend shape nodes found under the selected object.</p>
 
-<p><b>Search and Replace Target Names:</b>
-<br>Allows you to search and replace strings used on blend shape target names (only the selected blend shape target will be affected).
-	<ul>
-		<li><b>Search:</b>  If the string is found in the text, it is replaced. (case sensitive)</li>
-		<li><b>Replace:</b>  If found, the string is replace with the text provided here.</li>
-	</ul>
-</p>
+<p><b>Search and Replace Target Names</b> renames matching targets on the selected blend shape node. Check the search text carefully because it can match multiple names.</p>
 
-<p><b>Search and Replace Target Names:</b>
-<br>Runs search and replace operation.</p>
+<p><b>Duplicating and flipping or mirroring</b> creates copies of matching targets. Use the search and replacement fields to name the copies, then check the symmetry axis and mirror direction.</p>
+
+<p><b>Set All Target Values To</b> changes every weight on the selected node. <b>Extract Targets Current Values</b> creates independent meshes from the current target values.</p>
 
 <br clear="all">
 

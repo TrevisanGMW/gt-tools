@@ -2,23 +2,12 @@
 
 # Add Offset Transform
 
-<img src="../media/add_offset_transform.jpg" align="right"
-     alt="GT Add Offset Transform GUI">
+Insert a group, joint, or locator above each selected object while preserving its world-space pose.
 
-<p>This script creates a inbetween transform for the selected elements.</p>
+![Add Offset Transform settings](../media/add_offset_transform.jpg)
 
-<p><b>Layer Type: </b>
-<br>This pull-down menu determines what type object will be created.</p>
-
-<p><b>Parent Type: </b>
-<br>This pull-down menu determines where the pivot point of the generated element will be extracted from.</p>
-
-<p><b>Outliner Color: </b>
-<br>Determines the outliner color of the generated element.</p>
-
-<p><b>New Transform Suffix: </b>
-<br>Determines the suffix to be added to generated transforms.</p>
-
-<br clear="all">
+1. Select the objects and choose a **Transform Type**.
+2. Set **Match Pivot From** to **Selection** to match each object or **Parent** to match its current parent.
+3. Choose the **New Transform Suffix** and **Outliner Color**, then click **Add Offset Transform**.
 
 [← All tools](../README.md#tool-documentation)

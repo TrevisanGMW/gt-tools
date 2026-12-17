@@ -2,29 +2,42 @@
 
 # Utilities
 
-<img src="../media/utilities.jpg" align="right"
-     alt="GT Utilities Menu">
+<img src="../media/utilities.jpg" align="right" alt="GT Tools Utilities menu with small square option boxes at the right of some commands">
 
-These commands follow the order of the **GT Tools → Utilities** menu. For commands in other menus, see [Curves](#curves), [Modeling](#modeling), and [Rigging](#rigging).
+## Using option boxes
 
-<p><b>Option windows: </b>
-<br>Some menu items have a small option-box button next to them. Click the main menu item to run its default action, or click the option box to open a compact, dockable window with additional settings and related actions. These windows are non-modal, so you can keep working in Maya while they are open.
-<br>For example, the <b>Reload File</b> option window provides force, file-format, previous-file, next-file, and directory-loop controls. The <b>Move Pivot to Base</b> and <b>Move Pivot to Top</b> windows provide anchor grids, while <b>Delete Keyframes</b> provides scope, keyframe-type, and current-frame options.</p>
+In **GT Tools → Utilities**, a small square **□** to the right of a command opens an optional window with extra settings and actions. Maya calls this square the **option box**.
+
+- **Click the name** to run the default action immediately.
+- **Click the square** to open the options without running the action. You can dock the window or leave it open while you work in Maya.
+
+For example, click the square beside [Reload File](#reload-file) to browse neighboring files, [Move Pivot to Base](#move-pivot-to-base) to choose a corner, or [Delete Keyframes](#delete-keyframes) to limit which keys are removed.
+
+Other commands with option boxes include **Convert to Locators**, **Move Pivot to Top**, **Reset Joints Display**, **Delete Namespaces**, and **Delete Display Layers**.
+
+For utility commands in other menus, see [Curves](#curves), [Modeling](#modeling), and [Rigging](#rigging).
 
 <p><b>Standalone use: </b>
 <br>In case you're using the standalone version of GT Utilities, you'll have to uncomment one of the functions at the bottom of the script.</p>
 
-<h3>Reload File</h3>
-<p>This utility reloads the current Maya file (scene).
-<br>Reloading means re-opening it without attempting to save.
-<br>It only works if the file was saved at least once.</p>
+### Reload File
+
+**Clicking the command name discards unsaved changes** and reopens the current scene from disk. The scene must have been saved at least once.
+
+Click the option box to open this window. Leave **Force Operation** off to keep Maya’s save prompt when switching or reloading files.
+
+![Reload File options with Force Operation and Loop Directory unchecked](../media/reload_file_options.png)
+
+Use **Previous** and **Next** to move through files in the same folder. **File Formats** filters the list by extension. Enable **Loop Directory** to wrap from the last matching file to the first, or vice versa.
+
+<br clear="all">
 
 <h3>Open File Directory</h3>
 <p>This utility attempts to open the current Maya file directory.
 <br>In case it fails, the path for the file is printed to the script editor.
 <br>It only works if the file was saved at least once.</p>
 
-<h3>Full HUD Toggle</h3>
+<h3>Complete HUD Toggle</h3>
 <p>Toggles most of the Heads-Up Display (HUD) options according to the state of the majority of them. <br>(Keeps default elements ON when toggling it OFF)</p>
 
 <h3>Select Non-Unique Objects</h3>
@@ -60,11 +73,17 @@ These commands follow the order of the **GT Tools → Utilities** menu. For comm
 <h3>Move Object to Origin</h3>
 <p>Moves the selected objects to the center of the grid (0,0,0) origin point.</p>
 
-<h3>Move Pivot to Base</h3>
-<p>Moves the pivot point of the selected objects to the base of their bounding box.</p>
+### Move Pivot to Base
 
-<h3>Move Pivot to Top</h3>
-<p>Moves the pivot point of the selected objects to the top of their bounding box.</p>
+Click the command name to move the pivot to the base of the selection’s bounding box. Click the option box to choose a specific position on the base.
+
+![Move Pivot to Base options showing nine anchor positions](../media/move_pivot_base_options.png)
+
+For example, click **Front-Left** to place the pivot at the lower front-left corner.
+
+### Move Pivot to Top
+
+The same nine positions are available on the top of the bounding box. Click the option box beside **Move Pivot to Top** to choose one.
 
 <h3>Reset Joints Display</h3>
 <p>Resets the visibility of all joints. It sets the radius of all joints to one. (Unless the channel is locked) and sets the visibility to "On". It also changes the global joint display scale (multiplier) back to one.</p>
@@ -90,8 +109,21 @@ These commands follow the order of the **GT Tools → Utilities** menu. For comm
 <h3>Delete Nucleus Nodes</h3>
 <p>Deletes all nodes related to the nucleus system.</p>
 
-<h3>Delete Keyframes</h3>
-<p>Deletes all keyframes. (It does not affect set driven keys)</p>
+### Delete Keyframes
+
+**Clicking the command name deletes time-based animation keys across the entire scene**, even if you have objects selected. It leaves Set Driven Keys intact.
+
+To limit the operation, click the option box. The window defaults to **All Objects**. The example below shows **Selected Objects**.
+
+![Delete Keyframes options set to Selected Objects and Time (Animation)](../media/delete_keyframes_options.png)
+
+#### Remove keys after a frame on selected controls
+
+1. Set **Scope** to **Selected Objects** and **Keyframe Type** to **Time (Animation)**.
+2. Select the controls in Maya and move the playhead to the last frame you want to keep.
+3. Click **Delete After Current Frame**. The window uses the selection at the moment you click.
+
+Use **Delete Outside Timeline** to keep the animation start-to-end range, or **Delete Outside Playback Range** to keep the playback range. For driven keys, choose **Double (Driven)**. **Both** includes animation and driven keys.
 
 <br clear="all">
 
@@ -110,22 +142,13 @@ These commands follow the order of the **GT Tools → Utilities** menu. For comm
 
 ## Modeling
 
-<img src="../media/utilities_modeling.jpg" align="right"
-     alt="GT Utilities Modeling">
-
 <h3>Preview All UDIMs</h3>
 <p>Generates previews for all file nodes that use UDIM textures.</p>
 
 <h3>Convert Bif to Mesh</h3>
 <p>Converts selected Bifrost meshes into standard Maya meshes.</p>
 
-<h3>Copy Material</h3>
-<p>Copies a material from the selection for later application to another object or component selection.</p>
-
-<h3>Paste Material</h3>
-<p>Applies the material captured by <b>Copy Material</b> to the current selection.</p>
-
-<br clear="all">
+[Copy/Paste Material](copy_paste_material.md) transfers single materials and per-face assignments from one selection to another.
 
 ## Rigging
 

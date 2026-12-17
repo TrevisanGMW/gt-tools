@@ -1,6 +1,6 @@
 [← All tools](../README.md#tool-documentation)
 
-# Animation Clip Tracker
+# Clip Tracker
 
 <p>Animation Clip Tracker stores named animation ranges directly in the Maya scene. It provides a compact clip list and an optional interactive timeline so animators can mark, review, reorder, play, and export clips without maintaining frame notes outside the scene.</p>
 
@@ -16,7 +16,7 @@
   <li><b>Data actions:</b> Synchronize bookmarks, reorder clips, import/export JSON, reset preferences, or delete the scene data node.</li>
 </ul>
 
-<p><b>How to start:</b> Open <b>GT Tools &gt; Animation &gt; Animation Clip Tracker</b>, click the add button or draw a range in <b>Edit</b> mode, give the clip a name, and adjust its start/end frames. Use the timeline to review and edit ranges, then export JSON when the clip list needs to be used by another process.</p>
+<p><b>How to start:</b> Open <b>GT Tools &gt; Animation &gt; Clip Tracker</b>, click the add button or draw a range in <b>Edit</b> mode, give the clip a name, and adjust its start/end frames. Use the timeline to review and edit ranges, then export JSON when the clip list needs to be used by another process.</p>
 
 <br clear="all">
 

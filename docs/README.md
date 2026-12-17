@@ -70,87 +70,87 @@ The three version numbers indicate major changes, new features, and fixes, respe
 
 | Tool | Description |
 | --- | --- |
-| <a name="batch-processor"></a>[Batch Processor](tools/batch_processor.md) | Automate multi-file Maya workflows and monitor workers in the tracker. |
-| <a name="attributes-to-python"></a>[Attributes to Python](tools/attributes_to_python.md) | Turn attribute values and definitions into reusable Python commands. |
-| <a name="color-manager"></a>[Color Manager](tools/color_manager.md) | Set viewport and Outliner colors. |
-| <a name="multi-file-importer"></a>[Multi-File Importer](tools/multi_file_importer.md) | Import multiple files and arrange their contents in a line or grid. |
-| <a name="outliner-sorter"></a>[Outliner Sorter](tools/outliner_sorter.md) | Sort objects in the Outliner. |
-| <a name="path-manager"></a>[Path Manager](tools/path_manager.md) | Inspect and repair file references. |
-| <a name="renamer"></a>[Renamer](tools/renamer.md) | Rename objects with search, replacement, and numbering rules. |
-| <a name="scene-evaluator"></a>[Scene Evaluator](tools/scene_evaluator.md) | Run a checklist of scene or selection checks before delivery. |
-| <a name="selection-manager"></a>[Selection Manager](tools/selection_manager.md) | Save and recall groups of objects. |
-| <a name="script-library"></a>[Script Library](tools/script_library.md) | Organize and run Python scripts. |
-| <a name="transfer-transforms"></a>[Transfer Transforms](tools/transfer_transforms.md) | Copy, paste, and mirror transform values. |
+| <a name="batch-processor"></a><img src="../gt/ui/resources/icons/tool_batch_processor.svg" alt="" width="20" height="20"> [Batch Processor](tools/batch_processor.md) | Automate multi-file Maya workflows and monitor workers in the tracker. |
+| <a name="attributes-to-python"></a><img src="../gt/ui/resources/icons/tool_attributes_to_python.svg" alt="" width="20" height="20"> [Attributes to Python](tools/attributes_to_python.md) | Turn attribute values and definitions into reusable Python commands. |
+| <a name="color-manager"></a><img src="../gt/ui/resources/icons/tool_color_manager_roller.svg" alt="" width="20" height="20"> [Color Manager](tools/color_manager.md) | Set viewport and Outliner colors. |
+| <a name="multi-file-importer"></a><img src="../gt/ui/resources/icons/tool_multi_file_importer.svg" alt="" width="20" height="20"> [Multi-File Importer](tools/multi_file_importer.md) | Import multiple files and arrange their contents in a line or grid. |
+| <a name="outliner-sorter"></a><img src="../gt/ui/resources/icons/tool_outliner_sorter.svg" alt="" width="20" height="20"> [Outliner Sorter](tools/outliner_sorter.md) | Sort objects in the Outliner. |
+| <a name="path-manager"></a><img src="../gt/ui/resources/icons/tool_path_manager.svg" alt="" width="20" height="20"> [Path Manager](tools/path_manager.md) | Inspect and repair file references. |
+| <a name="renamer"></a><img src="../gt/ui/resources/icons/tool_renamer.svg" alt="" width="20" height="20"> [Renamer](tools/renamer.md) | Rename objects with search, replacement, and numbering rules. |
+| <a name="scene-evaluator"></a><img src="../gt/ui/resources/icons/tool_scene_evaluator.svg" alt="" width="20" height="20"> [Scene Evaluator](tools/scene_evaluator.md) | Run a checklist of scene or selection checks before delivery. |
+| <a name="selection-manager"></a><img src="../gt/ui/resources/icons/tool_selection_manager.svg" alt="" width="20" height="20"> [Selection Manager](tools/selection_manager.md) | Save and recall groups of objects. |
+| <a name="script-library"></a><img src="../gt/ui/resources/icons/tool_script_library.svg" alt="" width="20" height="20"> [Script Library](tools/script_library.md) | Organize and run Python scripts. |
+| <a name="transfer-transforms"></a><img src="../gt/ui/resources/icons/tool_transfer_transforms.svg" alt="" width="20" height="20"> [Transfer Transforms](tools/transfer_transforms.md) | Copy, paste, and mirror transform values. |
 
 ### Curves
 
 | Tool | Description |
 | --- | --- |
-| <a name="curve-library"></a>[Curve Library](tools/curve_library.md) | Browse, save, and build control curves. |
-| <a name="curve-to-python"></a>[Curve to Python](tools/curve_to_python.md) | Recreate curves with Python commands. |
-| <a name="generate-text-curve"></a>[Generate Text Curve](tools/shape_text_to_curve.md) | Create curves from text. |
-| <a name="extract-curve-state"></a>[Extract Curve State](tools/extract_curve_state.md) | Record the shape of a curve for reuse. |
-| [Curve utilities](tools/utilities.md#curves) | Combine or separate curve shapes. |
+| <a name="curve-library"></a><img src="../gt/ui/resources/icons/tool_crv_library.svg" alt="" width="20" height="20"> [Curve Library](tools/curve_library.md) | Browse, save, and build control curves. |
+| <a name="curve-to-python"></a><a name="extract-curve-state"></a><img src="../gt/ui/resources/icons/tool_crv_python.svg" alt="" width="20" height="20"> [Curve to Python](tools/curve_to_python.md) | Generate Python to build curves or restore their shape. |
+| <a name="generate-text-curve"></a><a name="text-curve-generator"></a><img src="../gt/ui/resources/icons/tool_crv_text.svg" alt="" width="20" height="20"> [Text Curve Generator](tools/shape_text_to_curve.md) | Create curves from text using **Generate Text Curve**. |
+| <img src="../gt/ui/resources/icons/root_curves.svg" alt="" width="20" height="20"> [Curve utilities](tools/utilities.md#curves) | Combine or separate curve shapes. |
 
 ### Modeling
 
 | Tool | Description |
 | --- | --- |
-| <a name="mesh-morpher"></a>[Mesh Morpher](tools/mesh_morpher.md) | Transfer shape changes to related meshes with RBF caches. |
-| <a name="mesh-library"></a>[Mesh Library](tools/mesh_library.md) | Browse and build reusable polygon meshes. |
-| <a name="transfer-uvs"></a><a name="-gt-transfer-uvs-"></a>[Transfer UVs](tools/transfer_uvs.md) | Copy UVs between meshes. |
-| [Modeling utilities](tools/utilities.md#modeling) | Preview UDIMs, convert Bifrost meshes, and copy materials. |
+| <a name="mesh-morpher"></a><img src="../gt/ui/resources/icons/tool_mesh_morpher.svg" alt="" width="20" height="20"> [Mesh Morpher](tools/mesh_morpher.md) | Transfer shape changes to related meshes with RBF caches. |
+| <a name="mesh-library"></a><img src="../gt/ui/resources/icons/tool_sphere_types.svg" alt="" width="20" height="20"> [Mesh Library](tools/mesh_library.md) | Browse and build reusable polygon meshes. |
+| <a name="transfer-uvs"></a><a name="-gt-transfer-uvs-"></a><img src="../gt/ui/resources/icons/tool_transfer_uvs.svg" alt="" width="20" height="20"> [Transfer UVs](tools/transfer_uvs.md) | Copy UVs between meshes. |
+| <a name="copy-paste-material"></a><img src="../gt/ui/resources/icons/util_mod_copy_material.svg" alt="" width="20" height="20"> [Copy/Paste Material](tools/copy_paste_material.md) | Transfer one material or per-face assignments between meshes. |
+| <img src="../gt/ui/resources/icons/root_modeling.svg" alt="" width="20" height="20"> [Modeling utilities](tools/utilities.md#modeling) | Preview UDIMs and convert Bifrost meshes. |
 
 ### Rigging
 
 | Tool | Description |
 | --- | --- |
-| <a name="auto-rigger"></a>[Auto Rigger](tools/auto_rigger.md) | Build a modular rig from a template or a custom hierarchy. |
-| <a name="add-offset-transform"></a>[Add Offset Transform](tools/add_offset_transform.md) | Insert offset groups above selected objects. |
-| <a name="add-sine-attributes"></a>[Add Sine Attributes](tools/sine_attributes.md) | Drive attributes with a sine wave. |
-| <a name="connect-attributes"></a>[Connect Attributes](tools/connect_attributes.md) | Connect attributes across multiple objects. |
-| <a name="create-fk-driver"></a>[Create FK Driver](tools/create_fk_driver.md) | Create an FK control hierarchy. |
-| <a name="influences-to-python"></a>[Influences to Python](tools/influences_to_python.md) | Generate Python commands for skin influences. |
-| <a name="make-ik-stretchy"></a>[Make IK Stretchy](tools/make_ik_stretchy.md) | Add stretch to an IK chain. |
-| <a name="metahuman-manager"></a>[MetaHuman Manager](tools/metahuman_manager.md) | Build a character package, fit a custom face, and export an Auto Rigger project. |
-| <a name="mirror-cluster-tool"></a>[Mirror Cluster Tool](tools/mirror_cluster_tool.md) | Mirror cluster weights. |
-| <a name="morphing-attributes"></a>[Morphing Attributes](tools/morphing_attributes.md) | Create attributes that drive blend shape weights. |
-| <a name="morphing-utilities"></a><a name="-gt-morphing-utilities-"></a>[Morphing Utilities](tools/morphing_utilities.md) | Manage and edit blend shape targets. |
-| <a name="orient-joints"></a>[Orient Joints](tools/orient_joints.md) | Set joint axes and orient a chain. |
-| <a name="ribbon-tool"></a>[Ribbon Tool](tools/ribbon_tool.md) | Build a ribbon rig. |
-| [Rivet Locator](tools/utilities.md#rigging) | Attach a locator to polygon edges or a surface point. |
+| <a name="auto-rigger"></a><img src="../gt/ui/resources/icons/tool_auto_rigger.svg" alt="" width="20" height="20"> [Auto Rigger](tools/auto_rigger.md) | Build a modular rig from a template or a custom hierarchy. |
+| <a name="add-offset-transform"></a><img src="../gt/ui/resources/icons/tool_add_inbetween.svg" alt="" width="20" height="20"> [Add Offset Transform](tools/add_offset_transform.md) | Insert offset groups above selected objects. |
+| <a name="add-sine-attributes"></a><img src="../gt/ui/resources/icons/tool_sine_attributes.svg" alt="" width="20" height="20"> [Add Sine Attributes](tools/sine_attributes.md) | Drive attributes with a sine wave. |
+| <a name="connect-attributes"></a><img src="../gt/ui/resources/icons/tool_connect_attributes.svg" alt="" width="20" height="20"> [Connect Attributes](tools/connect_attributes.md) | Connect attributes across multiple objects. |
+| <a name="create-fk-driver"></a><img src="../gt/ui/resources/icons/tool_create_fk.svg" alt="" width="20" height="20"> [Create FK Driver](tools/create_fk_driver.md) | Create an FK control hierarchy. |
+| <a name="influences-to-python"></a><img src="../gt/ui/resources/icons/tool_influence_joints.svg" alt="" width="20" height="20"> [Influences to Python](tools/influences_to_python.md) | Generate Python commands for skin influences. |
+| <a name="make-ik-stretchy"></a><img src="../gt/ui/resources/icons/tool_make_ik_stretchy.svg" alt="" width="20" height="20"> [Make IK Stretchy](tools/make_ik_stretchy.md) | Add stretch to an IK chain. |
+| <a name="metahuman-manager"></a><img src="../gt/ui/resources/icons/tool_metahuman_manager.svg" alt="" width="20" height="20"> [MetaHuman Manager](tools/metahuman_manager.md) | Build a character package, fit a custom face, and export an Auto Rigger project. |
+| <a name="mirror-cluster-tool"></a><img src="../gt/ui/resources/icons/tool_mirror_cluster.svg" alt="" width="20" height="20"> [Mirror Cluster Tool](tools/mirror_cluster_tool.md) | Mirror cluster weights. |
+| <a name="morphing-attributes"></a><img src="../gt/ui/resources/icons/tool_morphing_attributes.svg" alt="" width="20" height="20"> [Morphing Attributes](tools/morphing_attributes.md) | Create attributes that drive blend shape weights. |
+| <a name="morphing-utilities"></a><a name="-gt-morphing-utilities-"></a><img src="../gt/ui/resources/icons/tool_morphing_utils.svg" alt="" width="20" height="20"> [Morphing Utilities](tools/morphing_utilities.md) | Manage and edit blend shape targets. |
+| <a name="orient-joints"></a><img src="../gt/ui/resources/icons/tool_orient_joints.svg" alt="" width="20" height="20"> [Orient Joints](tools/orient_joints.md) | Set joint axes and orient a chain. |
+| <a name="ribbon-tool"></a><img src="../gt/ui/resources/icons/tool_ribbon.svg" alt="" width="20" height="20"> [Ribbon Tool](tools/ribbon_tool.md) | Build a ribbon rig. |
+| <img src="../gt/ui/resources/icons/util_rivet.svg" alt="" width="20" height="20"> [Rivet Locator](tools/utilities.md#rigging) | Attach a locator to polygon edges or a surface point. |
 
 ### Animation
 
 | Tool | Description |
 | --- | --- |
-| <a name="anim-hik-utils"></a>[HumanIK Utilities](tools/anim_hik_utils.md) | Manage HumanIK definitions, mirror poses, and bake retargeted motion. |
-| <a name="offset-keyframes"></a>[Offset Keyframes](tools/offset_keyframes.md) | Shift animation timing or stagger controls in selection order. |
-| <a name="retargeter"></a>[Retargeter](tools/retargeter.md) | Map and transfer animation to another rig. |
-| <a name="kimodo-generator"></a>[Kimodo Generator](tools/kimodo_generator.md) | Generate motion from text, poses, and paths. |
-| <a name="animation-clip-tracker"></a>[Animation Clip Tracker](tools/anim_clip_tracker.md) | Organize named clips and play frame ranges. |
-| <a name="annotation-tracker"></a>[Annotation Tracker](tools/annotation_tracker.md) | Label frame ranges and attach structured metadata. |
-| <a name="animation-evaluator"></a>[Animation Evaluator](tools/anim_evaluator.md) | Score motion and inspect animation issues. |
-| <a name="control-picker"></a>[Control Picker](tools/control_picker.md) | Select and drive rig controls from a visual layout. |
-| <a name="anim-copy-paste"></a>[Copy/Paste Animation](tools/anim_copy_paste.md) | Transfer keys between objects and map controls across namespaces. |
-| <a name="create-testing-keys"></a>[Create Testing Keys](tools/create_testing_keys.md) | Generate keys for testing controls. |
-| <a name="world-space-baker"></a>[World Space Baker](tools/world_space_baker.md) | Bake world-space transforms over time. |
+| <a name="animation-evaluator"></a><img src="../gt/ui/resources/icons/tool_anim_evaluator.svg" alt="" width="20" height="20"> [Animation Evaluator](tools/anim_evaluator.md) | Score motion and inspect animation issues. |
+| <a name="annotation-tracker"></a><img src="../gt/ui/resources/icons/tool_annotation_tracker.svg" alt="" width="20" height="20"> [Annotation Tracker](tools/annotation_tracker.md) | Label frame ranges and attach structured metadata. |
+| <a name="animation-clip-tracker"></a><a name="clip-tracker"></a><img src="../gt/ui/resources/icons/tool_clip_tracker.svg" alt="" width="20" height="20"> [Clip Tracker](tools/anim_clip_tracker.md) | Organize named clips and play frame ranges. |
+| <a name="control-picker"></a><img src="../gt/ui/resources/icons/tool_control_picker.svg" alt="" width="20" height="20"> [Control Picker](tools/control_picker.md) | Select and drive rig controls from a visual layout. |
+| <a name="anim-copy-paste"></a><img src="../gt/ui/resources/icons/tool_anim_copy_paste.svg" alt="" width="20" height="20"> [Copy/Paste Animation](tools/anim_copy_paste.md) | Transfer keys between objects and map controls across namespaces. |
+| <a name="create-testing-keys"></a><img src="../gt/ui/resources/icons/tool_testing_keys.svg" alt="" width="20" height="20"> [Create Testing Keys](tools/create_testing_keys.md) | Generate keys for testing controls. |
+| <a name="anim-hik-utils"></a><img src="../gt/ui/resources/icons/tool_anim_hik_utils.svg" alt="" width="20" height="20"> [HumanIK Utilities](tools/anim_hik_utils.md) | Manage HumanIK definitions, mirror poses, and bake retargeted motion. |
+| <a name="offset-keyframes"></a><img src="../gt/ui/resources/icons/tool_offset_keyframes.svg" alt="" width="20" height="20"> [Offset Keyframes](tools/offset_keyframes.md) | Shift animation timing or stagger controls in selection order. |
+| <a name="retargeter"></a><img src="../gt/ui/resources/icons/tool_retarget_animation.svg" alt="" width="20" height="20"> [Retargeter](tools/retargeter.md) | Map and transfer animation to another rig. |
+| <a name="kimodo-generator"></a><img src="../gt/ui/resources/icons/tool_kimodo_generator.svg" alt="" width="20" height="20"> [Kimodo Generator](tools/kimodo_generator.md) | Generate motion from text, poses, and paths. |
+| <a name="world-space-baker"></a><img src="../gt/ui/resources/icons/tool_world_space_baker.svg" alt="" width="20" height="20"> [World Space Baker](tools/world_space_baker.md) | Bake world-space transforms over time. |
 
 ### Miscellaneous
 
 | Tool | Description |
 | --- | --- |
-| <a name="maya-to-discord"></a>[Maya to Discord](tools/maya_to_discord.md) | Display Maya activity in Discord. |
-| <a name="render-calculator"></a>[Render Calculator](tools/render_calculator.md) | Estimate render time and resource needs. |
-| <a name="startup-booster"></a>[Startup Booster](tools/startup_booster.md) | Manage plug-ins that load at startup. |
-| <a name="splash-manager"></a>[Splash Manager](tools/splash_manager.md) | Choose and rotate startup artwork across Maya versions. |
-| <a name="startup-scripts"></a>[Startup Scripts](tools/startup_scripts.md) | Configure Python scripts to run at startup. |
+| <a name="maya-to-discord"></a><img src="../gt/ui/resources/icons/tool_maya_to_discord.svg" alt="" width="20" height="20"> [Maya to Discord](tools/maya_to_discord.md) | Display Maya activity in Discord. |
+| <a name="render-calculator"></a><img src="../gt/ui/resources/icons/tool_render_calculator.svg" alt="" width="20" height="20"> [Render Calculator](tools/render_calculator.md) | Estimate render time and resource needs. |
+| <a name="splash-manager"></a><img src="../gt/ui/resources/icons/tool_splash_manager.svg" alt="" width="20" height="20"> [Splash Manager](tools/splash_manager.md) | Choose and rotate startup artwork across Maya versions. |
+| <a name="startup-scripts"></a><img src="../gt/ui/resources/icons/tool_startup_scripts.svg" alt="" width="20" height="20"> [Startup Scripts](tools/startup_scripts.md) | Configure Python scripts to run at startup. |
+| <a name="startup-booster"></a><img src="../gt/ui/resources/icons/tool_startup_booster.svg" alt="" width="20" height="20"> [Startup Booster](tools/startup_booster.md) | Manage plug-ins that load at startup. |
 
 ### Utilities
 
 | Tool | Description |
 | --- | --- |
-| [Utilities](tools/utilities.md) | Explore shortcuts and commands grouped by menu. |
+| <img src="../gt/ui/resources/icons/root_utilities.svg" alt="" width="20" height="20"> [Utilities](tools/utilities.md) | Explore shortcuts and commands grouped by menu. |
 
 ### Legacy Tools
 
@@ -158,9 +158,9 @@ The three version numbers indicate major changes, new features, and fixes, respe
 
 | Tool | Description |
 | --- | --- |
-| <a name="fspy-importer"></a>[fSpy Importer](tools/legacy_fspy_importer.md) | Recreate a camera from an fSpy project. |
-| <a name="render-checklist"></a>[Render Checklist](tools/legacy_render_checklist.md) | Review scene settings before rendering. |
-| <a name="biped-auto-rigger"></a><a name="-gt-biped-auto-rigger-"></a><a name="-gt-auto-biped-rigger-"></a>[Biped Auto Rigger](tools/biped_auto_rigger.md) | Build a legacy biped rig. |
-| <a name="biped-rig-interface"></a>[Biped Rig Interface](tools/biped_rig_interface.md) | Access controls on a legacy biped rig. |
-| <a name="game-fbx-exporter"></a>[Game FBX Exporter](tools/game_fbx_exporter.md) | Export a legacy character to FBX. |
-| <a name="retarget-assistant"></a>[Retarget Assistant](tools/retarget_assistant.md) | Apply HumanIK retargeting patches to legacy rigs. |
+| <a name="fspy-importer"></a><img src="../gt/ui/resources/icons/tool_fspy_importer.svg" alt="" width="20" height="20"> [fSpy Importer](tools/legacy_fspy_importer.md) | Recreate a camera from an fSpy project. |
+| <a name="render-checklist"></a><img src="../gt/ui/resources/icons/tool_render_checklist.svg" alt="" width="20" height="20"> [Render Checklist](tools/legacy_render_checklist.md) | Review scene settings before rendering. |
+| <a name="biped-auto-rigger"></a><a name="-gt-biped-auto-rigger-"></a><a name="-gt-auto-biped-rigger-"></a><img src="../gt/ui/resources/icons/tool_auto_rigger_legacy.svg" alt="" width="20" height="20"> [Biped Auto Rigger](tools/biped_auto_rigger.md) | Build a legacy biped rig. |
+| <a name="biped-rig-interface"></a><img src="../gt/ui/resources/icons/tool_rig_interface.svg" alt="" width="20" height="20"> [Biped Rig Interface](tools/biped_rig_interface.md) | Access controls on a legacy biped rig. |
+| <a name="game-fbx-exporter"></a><img src="../gt/ui/resources/icons/tool_game_fbx_exporter.svg" alt="" width="20" height="20"> [Game FBX Exporter](tools/game_fbx_exporter.md) | Export a legacy character to FBX. |
+| <a name="retarget-assistant"></a><img src="../gt/ui/resources/icons/tool_retarget_assistant.svg" alt="" width="20" height="20"> [Retarget Assistant](tools/retarget_assistant.md) | Apply HumanIK retargeting patches to legacy rigs. |

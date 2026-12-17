@@ -14,7 +14,7 @@
 
 <p><b>Outliner Color (Transform): </b>Filters the option under Node > Display > Outliner Color. In case you're unsure about the exact color, you can use the "Get" button to automatically copy a color.</p>
 
-<p><b>Store Selection Options: </b><br>Select objects and click on "Store Selection" to store them for later.<br>Use the "-" and "+" buttons to add or remove elements.<br>Use the "Reset" button to clear your selection.</p>
+<p><b>Stored Selections</b><br>Select objects and click <b>Get</b> in an empty row. The button now shows the object count. Click it again to recall those objects. Use <b>+</b> or <b>−</b> to add or remove the current selection. <b>Clear</b> empties one row.</p>
 
 <p><b>You can save your selection in two ways: </b><br>As a set: creates a set containing your selection.<br> As text: creates a txt file containing  the code necessary to recreate selection.</p>
 
