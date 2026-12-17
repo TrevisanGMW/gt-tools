@@ -20,12 +20,13 @@ ABOUT_TEXT = (
 )
 
 
-def build_support_details(tool_name=None, tool_version=None):
+def build_support_details(tool_name=None, tool_version=None, include_tool_versions=True):
     """Collects version and environment details for troubleshooting.
 
     Args:
         tool_name (str, optional): Display name of the tool that opened About.
         tool_version (str, optional): Version of that tool.
+        include_tool_versions (bool): Include the package-wide tool lists.
 
     Returns:
         str: Plain text that can be pasted into a support report.
@@ -53,6 +54,11 @@ def build_support_details(tool_name=None, tool_version=None):
         ]
     )
 
+    if not include_tool_versions:
+        if tool_name and tool_version:
+            details.insert(1, f"{tool_name} version: {tool_version}")
+        return "\n".join(details)
+
     details.extend(["", "Tool Versions:"])
     tool_versions, legacy_versions = get_tool_versions()
     if tool_name and tool_version:
@@ -70,13 +76,17 @@ def build_support_details(tool_name=None, tool_version=None):
     return "\n".join(details)
 
 
-def show_about_window(parent=None, tool_name=None, tool_version=None):
+def show_about_window(
+    parent=None, tool_name=None, tool_version=None, description=ABOUT_TEXT, include_tool_versions=True
+):
     """Shows the copyable About dialog in an existing Qt session.
 
     Args:
         parent (QWidget, optional): Window that owns the dialog.
         tool_name (str, optional): Display name of the tool that opened About.
         tool_version (str, optional): Version of that tool.
+        description (str): Introduction displayed above the version details.
+        include_tool_versions (bool): Include the package-wide tool lists.
 
     Returns:
         QDialog: The open About dialog.
@@ -90,7 +100,9 @@ def show_about_window(parent=None, tool_name=None, tool_version=None):
             window.activateWindow()
             return window
 
-    details = build_support_details(tool_name=tool_name, tool_version=tool_version)
+    details = build_support_details(
+        tool_name=tool_name, tool_version=tool_version, include_tool_versions=include_tool_versions
+    )
     dialog = ui_qt.QtWidgets.QDialog(parent)
     dialog.setObjectName(object_name)
     dialog.setWindowTitle(title)
@@ -98,7 +110,7 @@ def show_about_window(parent=None, tool_name=None, tool_version=None):
     dialog.setAttribute(ui_qt.QtCore.Qt.WA_DeleteOnClose)
     dialog.resize(520, 400)
 
-    about_text = ui_qt.QtWidgets.QPlainTextEdit(f"{ABOUT_TEXT}\n\n{details}", dialog)
+    about_text = ui_qt.QtWidgets.QPlainTextEdit(f"{description}\n\n{details}", dialog)
     about_text.setReadOnly(True)
     about_text.setAccessibleName("About and troubleshooting details")
 

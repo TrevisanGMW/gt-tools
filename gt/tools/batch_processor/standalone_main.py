@@ -26,10 +26,40 @@ def parse_args():
     """
     parser = argparse.ArgumentParser(description="Batch Processor (standalone)")
     parser.add_argument("--project-file", default="", help="Saved .batch project to open.")
+    parser.add_argument("--launch-with", help="Start the Windows editor without a console using this mayapy.")
     parser.add_argument("--recovery-file", default="", help="Hand-off file written by a Maya session.")
     parser.add_argument("--ready-file", default="", help="File written once the project has loaded.")
     parser.add_argument("--hide-console", action="store_true", help="Hide this process's console window.")
     return parser.parse_args()
+
+
+def launch_windowless(interpreter, project_file):
+    """Start the editor without allocating a console or hiding the first Qt window.
+
+    Args:
+        interpreter (str): Registered mayapy executable.
+        project_file (str): Project selected in Explorer.
+
+    Returns:
+        int: Launcher exit code.
+    """
+    import subprocess
+
+    try:
+        subprocess.Popen(
+            [interpreter, os.path.abspath(__file__), "--project-file", project_file],
+            creationflags=subprocess.CREATE_NO_WINDOW,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError as error:
+        import ctypes
+
+        message = f"Unable to start {interpreter}.\n{error}\nRepair the file association in Batch Processor."
+        ctypes.windll.user32.MessageBoxW(None, message, "Batch Processor", 0x10)
+        return 1
+    return 0
 
 
 def hide_console_window():
@@ -116,6 +146,8 @@ def main():
     """Entry point."""
     add_package_root_to_sys_path()
     args = parse_args()
+    if args.launch_with and sys.platform == "win32":
+        sys.exit(launch_windowless(args.launch_with, args.project_file))
     if args.hide_console:
         hide_console_window()
     sys.exit(run(args))

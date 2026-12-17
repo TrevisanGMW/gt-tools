@@ -76,6 +76,23 @@ class TestBatchProcessorUi(unittest.TestCase):
         self.view.close()
         self.application.processEvents()
 
+    def test_about_window_shows_batch_processor_and_system_versions(self):
+        """Checks the tool description and versions without scanning the package."""
+        from gt.tools.batch_processor import __version__
+
+        controller = types.SimpleNamespace(view=self.view)
+        with mock.patch("gt.tools.package_setup.about_window.get_tool_versions") as get_versions:
+            batch_processor_controller.BatchProcessorController.open_about_window(controller)
+        get_versions.assert_not_called()
+        dialog = self.view.findChild(ui_qt.QtWidgets.QDialog, "gt_tools_about_Batch Processor")
+        self.assertEqual("About Batch Processor", dialog.windowTitle())
+        content = dialog.findChild(ui_qt.QtWidgets.QPlainTextEdit).toPlainText()
+        self.assertTrue(content.startswith("Batch Processor"))
+        self.assertIn("System Versions:", content)
+        self.assertIn(f"Batch Processor version: {__version__}", content)
+        self.assertNotIn("Tool Versions:", content)
+        self.assertNotIn("Legacy Tools:", content)
+
     def test_validation_filter_controls_preserve_existing_policy_and_store_templates(self):
         """Enables routing fields only for copying and preserves the old failure setting."""
         from gt.tools.batch_processor.tasks.task_validation_python import TaskValidationPythonScript

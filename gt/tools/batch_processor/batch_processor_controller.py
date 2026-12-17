@@ -811,6 +811,14 @@ class BatchProcessorController:
     def add_menu_help(self):
         """Adds help actions to the view menu bar."""
         menu_help = self.view.add_menu_parent("Help")
+        if sys.platform == "win32":
+            from gt.tools.batch_processor.batch_processor_file_association import ICON
+
+            association_action = self.create_action("File Association...", icon_path=ICON)
+            association_action.triggered.connect(self.open_file_association)
+            self.view.add_menu_action(parent_menu=menu_help, action=association_action)
+            menu_help.addSeparator()
+
         package_docs_url = "https://github.com/TrevisanGMW/gt-tools/tree/release/docs"
         action_open_package_docs = self.create_action(
             "Open GT-Tools Documentation", icon_path=ui_res_lib.Icon.root_help
@@ -822,12 +830,29 @@ class BatchProcessorController:
         action_about.triggered.connect(self.open_about_window)
         self.view.add_menu_action(parent_menu=menu_help, action=action_about)
 
+    def open_file_association(self):
+        """Manage the current user's Windows .batch project registration."""
+        from gt.tools.batch_processor.widgets.file_association_dialog import FileAssociationDialog
+
+        dialog = FileAssociationDialog(parent=self.view)
+        dialog.exec_()
+        dialog.deleteLater()
+
     def open_about_window(self):
         """Shows the Batch Processor version and environment details."""
         from gt.tools.batch_processor import __version__
         from gt.tools.package_setup.about_window import show_about_window
 
-        show_about_window(parent=self.view, tool_name=self.view.TOOL_NAME, tool_version=__version__)
+        show_about_window(
+            parent=self.view,
+            tool_name=self.view.TOOL_NAME,
+            tool_version=__version__,
+            description=(
+                "Batch Processor lets you build reusable sequences of tasks, run them across multiple files, "
+                "and track progress and results for each job."
+            ),
+            include_tool_versions=False,
+        )
 
     def create_action(self, text, icon_path=None):
         """Creates a QAction compatible with PySide2 and PySide6.
