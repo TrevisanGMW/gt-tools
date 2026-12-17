@@ -819,11 +819,11 @@ class BatchProcessorController:
             self.view.add_menu_action(parent_menu=menu_help, action=association_action)
             menu_help.addSeparator()
 
-        package_docs_url = "https://github.com/TrevisanGMW/gt-tools/tree/release/docs"
         action_open_package_docs = self.create_action(
-            "Open GT-Tools Documentation", icon_path=ui_res_lib.Icon.root_help
+            "Open Batch Processor Documentation", icon_path=ui_res_lib.Icon.root_help
         )
-        action_open_package_docs.triggered.connect(partial(utils_request.open_url_in_browser, package_docs_url))
+        open_package_docs = partial(utils_request.open_package_docs_url_in_browser, "batch_processor")
+        action_open_package_docs.triggered.connect(open_package_docs)
         self.view.add_menu_action(parent_menu=menu_help, action=action_open_package_docs)
 
         action_about = self.create_action("About Batch Processor", icon_path=ui_res_lib.Icon.misc_about)

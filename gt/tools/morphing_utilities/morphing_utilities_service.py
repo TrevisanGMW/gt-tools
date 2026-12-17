@@ -521,7 +521,6 @@ class MorphingUtilitiesService:
 
     def open_documentation(self):
         """Opens the Morphing Utilities documentation page."""
-        self._get_cmds().showHelp(
-            "https://github.com/TrevisanGMW/gt-tools/tree/release/docs#-gt-morphing-utilities-",
-            absolute=True,
-        )
+        from gt.utils.request import get_package_docs_url
+
+        self._get_cmds().showHelp(get_package_docs_url("morphing_utilities"), absolute=True)

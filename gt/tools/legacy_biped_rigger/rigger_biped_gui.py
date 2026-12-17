@@ -51,6 +51,7 @@
 
 import gt.ui.qt_import as ui_qt
 from maya import OpenMayaUI
+from gt.utils.request import get_package_docs_url
 from gt.tools.legacy_biped_rigger.rigger_biped_logic import *
 from gt.tools.legacy_biped_rigger.rigger_data import *
 import gt.ui.resource_library as ui_res_lib
@@ -814,7 +815,7 @@ def build_help_gui_auto_biped_rig(script_name):
     cmds.rowColumnLayout(nc=3, cw=[(1, 28)], cs=[(1, 40)], p="main_column")
     cmds.text(l="Click ", hl=True, highlightColor=[1, 1, 1])
     cmds.text(
-        l='<a href="https://github.com/TrevisanGMW/gt-tools/tree/master/docs#-gt-auto-biped-rigger-">Here</a>',
+        l=f'<a href="{get_package_docs_url("biped_auto_rigger")}">Here</a>',
         hl=True,
         highlightColor=[1, 1, 1],
     )

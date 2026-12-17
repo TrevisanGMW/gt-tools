@@ -43,7 +43,7 @@ class InfluencesPythonController:
     def open_help():
         """ Opens package docs """
         from gt.utils.request import open_package_docs_url_in_browser
-        open_package_docs_url_in_browser()
+        open_package_docs_url_in_browser("influences_to_python")
 
     def extract_influence_python(self):
         """

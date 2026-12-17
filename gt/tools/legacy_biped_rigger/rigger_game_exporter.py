@@ -490,9 +490,11 @@ def build_gui_fbx_exporter():
 
 
 def _open_gt_tools_documentation(*args):
-    """Opens a web browser with the auto rigger docs"""
+    """Opens the tool documentation in a web browser."""
     logger.debug(str(args))
-    cmds.showHelp("https://github.com/TrevisanGMW/gt-tools/tree/release/docs", absolute=True)
+    from gt.utils.request import get_package_docs_url
+
+    cmds.showHelp(get_package_docs_url("game_fbx_exporter"), absolute=True)
 
 
 # Tests

@@ -1458,8 +1458,10 @@ def build_gui_custom_rig_interface():
 
 
 def _open_gt_tools_documentation():
-    """Opens a web browser with the auto rigger docs"""
-    cmds.showHelp("https://github.com/TrevisanGMW/gt-tools/tree/release/docs#-gt-biped-auto-rigger-", absolute=True)
+    """Opens the tool documentation in a web browser."""
+    from gt.utils.request import get_package_docs_url
+
+    cmds.showHelp(get_package_docs_url("biped_rig_interface"), absolute=True)
 
 
 def fk_ik_switch(

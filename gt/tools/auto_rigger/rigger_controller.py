@@ -745,12 +745,11 @@ class RiggerController:
         menu_file = self.view.add_menu_parent("Help")
 
         # Open Docs
-        package_docs_url = "https://github.com/TrevisanGMW/gt-tools/tree/release/docs"
         action_open_package_docs = ui_qt.QtLib.QtGui.QAction(
-            "Open GT-Tools Documentation", icon=ui_qt.QtGui.QIcon(ui_res_lib.Icon.root_help)
+            "Open Auto Rigger Documentation", icon=ui_qt.QtGui.QIcon(ui_res_lib.Icon.root_help)
         )
 
-        open_package_docs = partial(utils_request.open_url_in_browser, package_docs_url)
+        open_package_docs = partial(utils_request.open_package_docs_url_in_browser, "auto_rigger")
         action_open_package_docs.triggered.connect(open_package_docs)
         self.view.add_menu_action(parent_menu=menu_file, action=action_open_package_docs)
 
