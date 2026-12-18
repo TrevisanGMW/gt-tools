@@ -698,6 +698,7 @@ class Icon:
     ui_copy_text = get_icon_path(r"ui_copy_text.svg")
     ui_copy_text_bright = get_icon_path(r"ui_copy_text_bright.svg")
     ui_save = get_icon_path(r"ui_save.svg")
+    ui_documentation = get_icon_path(r"ui_documentation.svg")
     ui_env_var = get_icon_path(r"ui_env_var.svg")
     ui_templates = get_icon_path(r"ui_templates.svg")
     ui_templates_package = get_icon_path(r"ui_templates_package.svg")

@@ -56,6 +56,7 @@ class FitTabController:
         view.delete_fit_btn.clicked.connect(self.delete_fit_setup)
         view.landmark_tree.itemSelectionChanged.connect(self.select_landmark_locators)
         view.set_from_selection_btn.clicked.connect(self.set_landmark_from_selection)
+        view.topology_btn.clicked.connect(self.auto_place)
         view.predict_btn.clicked.connect(self.predict_landmarks)
         view.snap_btn.clicked.connect(self.snap_landmarks)
         view.auto_mirror_chk.toggled.connect(lambda value: self.model.set_setting("auto_mirror", value))
@@ -112,7 +113,7 @@ class FitTabController:
         """Renders the landmark pictures for the current package when they are missing or outdated."""
         from gt.core.metahuman import landmark_guides
 
-        if self.guides_dir or self.guides_failed:
+        if not self.model.get_setting("show_guides") or self.guides_dir or self.guides_failed:
             return
         source_dna = self.get_package_source_dna(quiet=True)
         if not source_dna:
@@ -155,7 +156,7 @@ class FitTabController:
         """
         from gt.core.metahuman import landmark_guides
 
-        if not self.guides_dir:
+        if not self.model.get_setting("show_guides") or not self.guides_dir:
             return ""
         return landmark_guides.get_guide_image_path(self.guides_dir, landmark_key)
 
@@ -164,6 +165,67 @@ class FitTabController:
         """Shows the custom mesh list."""
         self.view.target_list.clear()
         self.view.target_list.addItems(self.model.target_meshes)
+        self.check_topology()
+
+    def check_topology(self):
+        """Shows preliminary feedback without creating scene objects."""
+        label = self.view.topology_label
+        targets = self.model.target_meshes
+        if not self.model.get_setting("check_topology") or not targets:
+            label.setText("Topology unchecked")
+            return
+        if len(targets) > 1:
+            label.setText("Topology requires one head mesh")
+            return
+        dna = self.get_package_source_dna(quiet=True)
+        if not dna:
+            label.setText("Topology unavailable. Select a face package.")
+            return
+        try:
+            from gt.core.metahuman import fit_runtime
+
+            reference = fit_runtime.ReferenceData(dna)
+            reference.matching_points(targets[0])
+            label.setText("Compatible head topology")
+        except ValueError as error:
+            label.setText(f"Incompatible. {error}")
+        except Exception as error:
+            label.setText("Topology unavailable")
+            self.main.report_error("Checking topology", error)
+
+    def auto_place(self):
+        """Validates the live session before transferring any locators."""
+        import maya.cmds as cmds
+        from gt.core.metahuman import fit_runtime
+
+        session = self.fit_session
+        if len(self.model.target_meshes) != 1:
+            self.view.set_status("Select a single head mesh for automatic placement.")
+            return
+        if (not session or not cmds.objExists(fit_runtime.LANDMARK_GROUP)
+                or session.target_meshes != self.model.target_meshes
+                or session.reference.dna_path != self.get_package_source_dna(quiet=True)):
+            self.view.set_status("Start Fitting with the current package and head mesh first.")
+            return
+
+        def place(current):
+            """Transfers matching vertices within the fit undo chunk.
+
+            Args:
+                current (FitSession): Active fit.
+
+            Returns:
+                str: Placement summary.
+            """
+            try:
+                summary = current.place_from_topology(self.model.get_setting("preserve_placed"))
+            except ValueError as error:
+                self.view.topology_label.setText(f"Cannot place. {error}")
+                return f"{error} Use manual placement or Predict Unplaced."
+            self.view.topology_label.setText("Compatible head topology")
+            return f"{summary} Use Predict Unplaced for remaining landmarks."
+
+        self.run_fit_action("place from topology", place)
 
     def add_selected_targets(self):
         """Adds the selected meshes as fit targets."""
@@ -198,7 +260,7 @@ class FitTabController:
             self.view.set_status("Add your head mesh(es) first (select them, then 'Add Selected').")
             return
         if not self.main.refresh_dependencies(apply_package=True, quiet=True):
-            self.view.set_status("Finish step 1 (Setup) first: the DNA bindings are needed to read the face.")
+            self.view.set_status("Finish Setup first: the DNA bindings are needed to read the face.")
             return
         saved = character_package.read_fit_data(self.main.get_package_dir()).get("landmarks") or {}
         cmds.undoInfo(openChunk=True, chunkName="gt_metahuman_fit_start")
@@ -213,8 +275,11 @@ class FitTabController:
             cmds.undoInfo(closeChunk=True)
         self.ensure_guides()
         self.refresh_landmark_list()
+        if self.model.get_setting("auto_place") and len(self.model.target_meshes) == 1:
+            self.auto_place()
+            return
         restored = " Restored the landmarks saved in the package." if saved else ""
-        self.view.set_status(f"Fit setup created. Place the starred landmarks first.{restored}")
+        self.view.set_status(f"Fit setup created. Use Auto-Place or place the starred landmarks first.{restored}")
 
     def ensure_fit_session(self):
         """Gets the fit session, creating it when the scene already has a fit setup.
@@ -317,7 +382,8 @@ class FitTabController:
             return f"{landmark['label']} placed." + (" Its other side was mirrored." if mirrored else "")
 
         self.run_fit_action("set landmark", action)
-        self.select_next_landmark(key)
+        if self.model.get_setting("auto_next"):
+            self.select_next_landmark(key)
 
     def select_next_landmark(self, key):
         """Highlights the next landmark that is not placed, to speed up placement.

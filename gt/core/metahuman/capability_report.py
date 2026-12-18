@@ -1,7 +1,7 @@
 """
 MetaHuman Capability Report - Explains what a character package keeps, changes and loses.
 
-Each row has a group ("Face", "Body" or "General"), an item, a status ("kept", "changed" or "lost") and a detail
+Each row has a group ("Face", "Body" or "General"), an item, a status from STATUS_LABELS and a detail
 that explains why. The rows are saved in the package manifest and shown by the MetaHuman Manager tool and the
 auto rigger modules.
 
@@ -13,7 +13,15 @@ from gt.core.metahuman import metahuman_constants as constants
 STATUS_KEPT = "kept"
 STATUS_CHANGED = "changed"
 STATUS_LOST = "lost"
-STATUS_LABELS = {STATUS_KEPT: "Kept", STATUS_CHANGED: "Changed", STATUS_LOST: "Lost"}
+STATUS_NOT_EXPORTED = "not_exported"
+STATUS_LABELS = {
+    STATUS_KEPT: "Kept",
+    STATUS_CHANGED: "Changed",
+    STATUS_LOST: "Lost",
+    STATUS_NOT_EXPORTED: "Not Exported",
+}
+GROOMS_ITEM = "Grooms (hair, brows, beard)"
+GROOMS_DETAIL = "DCC Export excludes groom assets. Hair, brows and beards remain in Unreal."
 
 
 def make_row(item, status, detail, group="General"):
@@ -21,7 +29,7 @@ def make_row(item, status, detail, group="General"):
 
     Args:
         item (str): What the row is about.
-        status (str): STATUS_KEPT, STATUS_CHANGED or STATUS_LOST.
+        status (str): Status key from STATUS_LABELS.
         detail (str): Explanation.
         group (str, optional): "Face", "Body" or "General".
 
@@ -231,13 +239,7 @@ def build_report(manifest):
         rows.append(
             make_row("Shaders and textures", STATUS_LOST, "Not imported (option off). Meshes use the default material.")
         )
-    rows.append(
-        make_row(
-            "Grooms (hair, brows, beard)",
-            STATUS_LOST,
-            "Grooms are not part of the DCC Export assembly. Add hair as regular meshes or curves.",
-        )
-    )
+    rows.append(make_row(GROOMS_ITEM, STATUS_NOT_EXPORTED, GROOMS_DETAIL))
     return rows
 
 
@@ -250,7 +252,7 @@ def count_statuses(rows):
     Returns:
         dict: Status to count. e.g. {"kept": 5, "changed": 0, "lost": 4}.
     """
-    counts = {STATUS_KEPT: 0, STATUS_CHANGED: 0, STATUS_LOST: 0}
+    counts = dict.fromkeys(STATUS_LABELS, 0)
     for row in rows or []:
         status = row.get("status")
         if status in counts:
@@ -268,4 +270,7 @@ def build_summary_text(rows):
         str: Summary. e.g. "5 kept, 3 changed, 4 lost".
     """
     counts = count_statuses(rows)
-    return f"{counts[STATUS_KEPT]} kept, {counts[STATUS_CHANGED]} changed, {counts[STATUS_LOST]} lost"
+    summary = f"{counts[STATUS_KEPT]} kept, {counts[STATUS_CHANGED]} changed, {counts[STATUS_LOST]} lost"
+    if counts[STATUS_NOT_EXPORTED]:
+        summary += f", {counts[STATUS_NOT_EXPORTED]} not exported"
+    return summary

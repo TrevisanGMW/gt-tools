@@ -2,14 +2,16 @@
 MetaHuman Manager View
 
 Widgets only. Five tabs follow the workflow:
-    1. Setup        Get, install and load Epic's MetaHuman for Maya package.
-    2. Character    Turn a DCC Export into a character package (face and body rigs).
-    3. Custom Face Mesh  Optional: fit the face to your own head mesh (landmarks).
-    4. Body Rig     Export an auto rigger biped project aligned to the MetaHuman.
-    5. Report       What the package keeps, changes and loses.
+    Setup        Get, install and load Epic's MetaHuman for Maya package.
+    Character    Turn a DCC Export into a character package (face and body rigs).
+    Custom Face Mesh  Optional: fit the face to your own head mesh (landmarks).
+    Body Rig     Export an auto rigger biped project aligned to the MetaHuman.
+    Report       What the package keeps, changes and loses.
 """
 
+from gt.core.metahuman import capability_report
 from gt.tools.metahuman_manager import metahuman_manager_constants as constants
+from gt.tools.metahuman_manager import metahuman_manager_paths
 import gt.ui.resource_library as ui_res_lib
 import gt.ui.rich_tooltip as ui_rich_tooltip
 import gt.ui.qt_utils as ui_qt_utils
@@ -29,6 +31,7 @@ STATUS_COLORS = {
     "kept": (124, 174, 122),
     "changed": (214, 182, 86),
     "lost": (214, 106, 106),
+    capability_report.STATUS_NOT_EXPORTED: (165, 165, 165),
     "key_landmark": (255, 204, 51),  # Same yellow as the starred landmark names in the outliner.
 }
 LANDMARK_STATE_COLORS = {0: (150, 150, 150), 1: (214, 182, 86), 2: (124, 174, 122)}
@@ -78,7 +81,13 @@ class MetaHumanManagerView(metaclass=ui_qt_utils.MayaWindowMeta):
         self.setMinimumWidth(WINDOW_MINIMUM_WIDTH)
         self.build_widgets()
         stylesheet = ui_res_lib.Stylesheet.scroll_bar_base + ui_res_lib.Stylesheet.maya_dialog_base
-        self.setStyleSheet(stylesheet + get_button_stylesheet())
+        self.setStyleSheet(
+            stylesheet + get_button_stylesheet() + ui_res_lib.Stylesheet.menu_base
+            + ui_res_lib.Stylesheet.tab_widget_base + ui_res_lib.Stylesheet.tree_widget_base
+            + ui_res_lib.Stylesheet.table_widget_base
+            + "QGroupBox, QCheckBox, QListWidget {color: #eeeeee;}"
+            + "QPlainTextEdit {background: #363636; color: #eeeeee;}"
+        )
         for button in (self.build_btn, self.apply_fit_btn, self.export_project_btn):
             self.set_highlighted(button, True)
         self.lock_button_widths()
@@ -188,11 +197,12 @@ class MetaHumanManagerView(metaclass=ui_qt_utils.MayaWindowMeta):
         row_layout.addWidget(label)
         row_layout.addWidget(field, 1)
         buttons = []
-        for button_text, button_tooltip in browse_buttons:
+        for button_text, button_tooltip in browse_buttons[:-1]:
             button = self.create_button(button_text, button_tooltip)
             button.setMinimumWidth(32)
             row_layout.addWidget(button)
             buttons.append(button)
+        buttons.append(metahuman_manager_paths.add_buttons(row_layout, field))
         return row_layout, field, buttons
 
     @staticmethod
@@ -237,12 +247,26 @@ class MetaHumanManagerView(metaclass=ui_qt_utils.MayaWindowMeta):
         main_layout = ui_qt.QtWidgets.QVBoxLayout(self)
         main_layout.setContentsMargins(10, 10, 10, 10)
         main_layout.setSpacing(6)
+        self.menu_bar = ui_qt.QtWidgets.QMenuBar(self)
+        self.menu_bar.setNativeMenuBar(False)
+        self.settings_menu = self.menu_bar.addMenu("Settings")
+        self.preferences_action = self.settings_menu.addAction("Preferences...")
+        self.variables_action = self.settings_menu.addAction("Get Environment Variables...")
+        self.variables_action.setIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.ui_env_var))
+        self.settings_menu.addSeparator()
+        self.reset_action = self.settings_menu.addAction("Reset to Defaults...")
+        self.help_menu = self.menu_bar.addMenu("Help")
+        self.docs_action = self.help_menu.addAction("MetaHuman Manager Documentation")
+        self.preferences_action.setIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.picker_preferences))
+        self.reset_action.setIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.ui_reset))
+        self.docs_action.setIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.ui_documentation))
+        main_layout.setMenuBar(self.menu_bar)
         self.tabs = ui_qt.QtWidgets.QTabWidget()
-        self.tabs.addTab(self.build_setup_tab(), "1. Setup")
-        self.tabs.addTab(self.build_character_tab(), "2. Character")
-        self.tabs.addTab(self.build_fit_tab(), "3. Custom Face Mesh")
-        self.tabs.addTab(self.build_body_tab(), "4. Body Rig")
-        self.tabs.addTab(self.build_report_tab(), "5. Report")
+        self.tabs.addTab(self.build_setup_tab(), "Setup")
+        self.tabs.addTab(self.build_character_tab(), "Character")
+        self.tabs.addTab(self.build_fit_tab(), "Custom Face Mesh")
+        self.tabs.addTab(self.build_body_tab(), "Body Rig")
+        self.tabs.addTab(self.build_report_tab(), "Report")
         tab_tips = {
             constants.TAB_SETUP: "Get, install and load Epic's MetaHuman for Maya package.",
             constants.TAB_CHARACTER: "Turn a MetaHuman Creator DCC Export into a character package (face and body).",
@@ -285,13 +309,15 @@ class MetaHumanManagerView(metaclass=ui_qt_utils.MayaWindowMeta):
             "Open Fab Page", "Opens the MetaHuman for Maya page on Fab in your browser.\nSign in with your Epic "
                              "account, add it to your library and download the zip.")
         self.open_docs_btn = self.create_button("Documentation", "Opens Epic's MetaHuman for Maya documentation.")
+        self.open_fab_btn.setIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.ui_open_external))
+        self.open_docs_btn.setIcon(ui_qt.QtGui.QIcon(ui_res_lib.Icon.ui_documentation))
         self.add_row(layout, [self.open_fab_btn, self.open_docs_btn])
         package_row, self.package_root_field, package_buttons = self.create_path_row(
             "Package:",
             "Downloaded zip or extracted folder (leave empty to use the local cache)",
             "Where to get the MetaHuman for Maya package from.\n"
             "Zip...: picks the downloaded zip and extracts it into the local cache right away.\n"
-            "Folder...: uses an extracted folder (a sub-folder or a parent folder also works). "
+            "Folder icon: uses an extracted folder (a sub-folder or a parent folder also works). "
             "'Copy Package To Local Cache' then copies it.\n"
             "Empty: the copy in the local cache is used. The field is cleared after a copy, so the download can be "
             "deleted.\nTo update, pick the newer zip here: it is added to the local cache and the newest version "
@@ -353,7 +379,7 @@ class MetaHumanManagerView(metaclass=ui_qt_utils.MayaWindowMeta):
         self.checks_tree.setColumnCount(2)
         self.checks_tree.setHeaderLabels(["Check", "Result"])
         self.checks_tree.setRootIsDecorated(False)
-        self.checks_tree.setColumnWidth(0, 220)
+        self.checks_tree.setColumnWidth(0, 280)
         layout.addWidget(self.checks_tree, 1)
         return tab
 
@@ -425,14 +451,14 @@ class MetaHumanManagerView(metaclass=ui_qt_utils.MayaWindowMeta):
         layout.addWidget(self.package_info_label)
         self.use_package_btn = self.create_button(
             "Use In Auto Rigger", "Sends this package's path to the auto rigger module that opened this tool.")
-        self.open_package_btn = self.create_button("Open Folder", "Opens the character package folder.")
+        self.open_package_btn = self.package_dir_field.open_button
         self.preview_face_btn = self.create_button(
             "Import Face", "Imports the face rig into the current scene so you can try the face board. Use a new "
                            "scene; this is not needed to build the rig.")
         self.preview_body_btn = self.create_button(
             "Import Body", "Imports the body rig into the current scene so you can inspect it. Use a new scene; "
                            "this is not needed to build the rig.")
-        self.add_row(layout, [self.open_package_btn, self.use_package_btn])
+        layout.addWidget(self.use_package_btn)
         self.add_row(layout, [self.preview_face_btn, self.preview_body_btn])
         layout.addStretch(1)
         return tab
@@ -492,6 +518,11 @@ class MetaHumanManagerView(metaclass=ui_qt_utils.MayaWindowMeta):
             "Set From Selection", "Moves the landmark highlighted in the list to the selection: the center of the "
                                   "selected vertices, a locator, or a mesh (eyeball landmarks use the mesh's "
                                   "center).")
+        self.topology_btn = self.create_button(
+            "Auto-Place from Topology", "Transfer head vertex landmarks after Start Fitting. Eye centers are skipped.")
+        self.topology_label = ui_qt.QtWidgets.QLabel("Topology unchecked")
+        self.topology_label.setWordWrap(True)
+        self.add_row(layout, [self.topology_btn, self.topology_label])
         self.predict_btn = self.create_button(
             "Predict Unplaced", "Moves every landmark you did not place onto your mesh, guessed from the ones you "
                                 "placed (needs at least 4).\nPredicted landmarks turn yellow; check them.")
@@ -601,7 +632,7 @@ class MetaHumanManagerView(metaclass=ui_qt_utils.MayaWindowMeta):
             "Rig Project:",
             "Auto rigger project file to write (.rig)",
             "The auto rigger project file to create. Keep it in the folder that holds the 'metahuman' package "
-            "folder, so the package path is saved relative to the project ({project-dir}).",
+            "folder, so the package path is saved relative to the project.",
             browse_buttons=(("...", "Choose where to save the project file."),),
         )
         self.project_path_browse_btn = project_buttons[0]
@@ -646,7 +677,7 @@ class MetaHumanManagerView(metaclass=ui_qt_utils.MayaWindowMeta):
         self.report_tree.setHeaderLabels(["Item", "Status", "Details"])
         self.report_tree.setWordWrap(True)
         self.report_tree.setColumnWidth(0, 230)
-        self.report_tree.setColumnWidth(1, 70)
+        self.report_tree.setColumnWidth(1, 105)
         ui_rich_tooltip.set_rich_tooltip_provider(self.report_tree.viewport(), self.get_report_tooltip)
         layout.addWidget(self.report_tree, 1)
         return tab
@@ -797,7 +828,8 @@ class MetaHumanManagerView(metaclass=ui_qt_utils.MayaWindowMeta):
                 self.report_tree.addTopLevelItem(group_item)
                 group_item.setExpanded(True)
                 group_items[group_name] = group_item
-            item = ui_qt.QtWidgets.QTreeWidgetItem([row["item"], row["status"].capitalize(), row["detail"]])
+            status = capability_report.STATUS_LABELS.get(row["status"], row["status"].capitalize())
+            item = ui_qt.QtWidgets.QTreeWidgetItem([row["item"], status, row["detail"]])
             self.color_item(item, 1, row["status"])
             group_items[group_name].addChild(item)
 
@@ -807,9 +839,10 @@ class MetaHumanManagerView(metaclass=ui_qt_utils.MayaWindowMeta):
         Args:
             busy (bool): True while busy.
         """
-        for widget in (self.build_btn, self.apply_fit_btn, self.check_btn, self.install_btn, self.source_zip_btn,
-                       self.package_root_field, self.package_root_browse_btn, self.export_project_btn,
-                       self.remove_cache_btn):
+        for widget in (self.menu_bar, self.build_btn, self.apply_fit_btn, self.check_btn, self.install_btn,
+                       self.source_zip_btn, self.package_root_field, self.package_root_browse_btn,
+                       self.export_project_btn, self.export_field, self.export_browse_btn, self.package_dir_field,
+                       self.package_dir_browse_btn, self.remove_cache_btn):
             widget.setEnabled(not busy)
         self.cancel_btn.setEnabled(busy)
         if not busy:

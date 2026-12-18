@@ -183,6 +183,20 @@ class TestCharacterPackage(TempDirTestCase):
         self.assertEqual("new_meta_human_character", character_package.sanitize_package_name("NewMetaHumanCharacter"))
         self.assertEqual("metahuman_character", character_package.sanitize_package_name(" "))
 
+    def test_legacy_groom_status(self):
+        """Corrects old groom reports in memory and preserves unrelated losses on disk."""
+        manifest = character_package.create_manifest("Sample", "")
+        manifest["report"] = [
+            capability_report.make_row("Grooms (hair, brows, beard)", "lost", "Old description"),
+            capability_report.make_row("Body", "lost", "Body option off"),
+        ]
+        character_package.write_manifest(self.temp_dir, manifest)
+        rows = character_package.read_manifest(self.temp_dir)["report"]
+        self.assertEqual(["not_exported", "lost"], [row["status"] for row in rows])
+        self.assertEqual(capability_report.GROOMS_DETAIL, rows[0]["detail"])
+        with open(character_package.get_manifest_path(self.temp_dir), encoding="utf-8") as stream:
+            self.assertEqual("lost", json.load(stream)["report"][0]["status"])
+
     def test_manifest_round_trip_and_part_issues(self):
         package_dir = os.path.join(self.temp_dir, "metahuman", "sample")
         manifest = character_package.create_manifest("Sample", "C:/exports/sample", "5.8.4", "MH.6")
@@ -246,6 +260,14 @@ class TestCapabilityReport(unittest.TestCase):
         self.assertEqual({"Face", "Body", "General"}, {row["group"] for row in rows})
         self.assertIn("kept", capability_report.build_summary_text(rows))
         self.assertEqual("Changed", capability_report.STATUS_LABELS[capability_report.STATUS_CHANGED])
+
+    def test_grooms_excluded_from_loss_count(self):
+        """Counts the unavailable DCC export feature separately from actual losses."""
+        rows = capability_report.build_report(character_package.create_manifest("Sample", ""))
+        grooms = [row for row in rows if row["item"] == "Grooms (hair, brows, beard)"]
+        self.assertEqual(["not_exported"], [row["status"] for row in grooms])
+        self.assertEqual("Not Exported", capability_report.STATUS_LABELS[grooms[0]["status"]])
+        self.assertEqual("0 kept, 0 changed, 0 lost, 1 not exported", capability_report.build_summary_text(grooms))
 
     def test_wrinkle_map_rows(self):
         group = "Face"

@@ -17,6 +17,7 @@ Keeping the package inside the rig project folder makes rigs portable: paths are
 Pure Python: importable and testable outside Maya.
 """
 
+from gt.core.metahuman import capability_report
 from gt.core.metahuman import metahuman_constants as constants
 import datetime
 import logging
@@ -148,7 +149,16 @@ def read_manifest(package_dir):
         return {}
     try:
         with open(manifest_path, "r", encoding="utf-8") as manifest_file:
-            return json.load(manifest_file)
+            manifest = json.load(manifest_file)
+        # Older packages counted grooms as a loss even though DCC Export never supplied them.
+        if not isinstance(manifest, dict):
+            return {}
+        for row in manifest.get("report") or []:
+            if not isinstance(row, dict) or row.get("item") != capability_report.GROOMS_ITEM:
+                continue
+            if row.get("status") == capability_report.STATUS_LOST:
+                row.update(status=capability_report.STATUS_NOT_EXPORTED, detail=capability_report.GROOMS_DETAIL)
+        return manifest
     except (OSError, ValueError) as error:
         logger.warning(f'Unable to read character package manifest "{manifest_path}": {error}')
         return {}

@@ -11,7 +11,93 @@ TAB_FIT = 2
 TAB_BODY = 3
 TAB_REPORT = 4
 
+TAB_NAMES = ("Setup", "Character", "Custom Face Mesh", "Body Rig", "Report")
+PACKAGE_TEMPLATE = "{export-parent-dir}/{character-name}_package"
+PROJECT_TEMPLATE = "{package-parent-dir}/{character-name}_biped.rig"
+STARTUP_TIPS = {
+    "Automatic": "Open Character if the required Maya plugins and Python modules are ready. Otherwise open Setup.",
+    "Setup": "Check or change the MetaHuman for Maya installation.",
+    "Character": "Choose a DCC export or open an existing character package.",
+    "Custom Face Mesh": "Start on the landmark and face fitting controls.",
+    "Body Rig": "Start on the Auto Rigger project export controls.",
+    "Report": "Review the selected character package and its supported features.",
+    "Last Used": "Return to the tab that was active when you last closed MetaHuman Manager.",
+}
+
+PREFERENCE_TIPS = {
+    "startup_tab": (
+        "Automatic opens Character when the required Maya plugins and Python modules are ready, "
+        "or Setup if anything is missing. Last Used returns to the tab you closed. "
+        "A tab requested by Auto Rigger takes priority."
+    ),
+    "remember_export": "Restore the last DCC Export field when the manager reopens. Turn off to start with it empty.",
+    "remember_package": (
+        "Reopen the last resolved package folder. A package supplied by Auto Rigger takes priority."
+    ),
+    "open_after_build": "Open the character package folder in the file browser after a successful rig build.",
+    "report_errors": "Switch to Report when an operation fails. Read the status line for the error.",
+    "auto_package": (
+        "Suggest a package folder when you choose a DCC export. Manual paths stay in place. "
+        "Right-click the output and choose Restore Default Path to resume suggestions."
+    ),
+    "auto_project": (
+        "Suggest a .rig file when the character package changes. Manual paths stay in place. "
+        "Right-click Rig Project and choose Restore Default Path to resume suggestions."
+    ),
+    "shorten_paths": (
+        "After browsing, replace the folder prefix with a variable when that shortens the path. "
+        "Click the dollar sign to check the resolved location."
+    ),
+    "custom_dir": (
+        "Save a folder as {custom-dir} for use in other paths. For example, choose the folder "
+        "that contains all your character exports and rigs."
+    ),
+    "package_template": (
+        "Default folder for generated Maya rigs. Use {character-name} to give each character its own folder. "
+        "Choose a destination outside the DCC export."
+    ),
+    "project_template": (
+        "Default Auto Rigger project filename, including the .rig extension. "
+        "For example, {package-parent-dir}/{character-name}_biped.rig."
+    ),
+    "auto_next": "After Set From Selection, highlight the next landmark so you can continue placing points.",
+    "show_guides": "Create or load reference pictures for the selected package and show them on landmark hover.",
+    "check_topology": (
+        "Compare the selected head with the package DNA when adding a mesh. "
+        "Auto-Place always checks again before moving landmarks."
+    ),
+    "preserve_placed": (
+        "Keep landmarks marked Placed, including manual edits and previous transfers. "
+        "Turn off to replace those surface positions during Auto-Place."
+    ),
+    "auto_place": (
+        "When Start Fitting creates the locators, transfer surface points from matching vertex IDs "
+        "on a single compatible head. Use Predict Unplaced or place the eye centers manually."
+    ),
+}
+
+PREFERENCES = {
+    "startup_tab": "Automatic",
+    "last_tab": 0,
+    "remember_export": True,
+    "remember_package": False,
+    "saved_package": "",
+    "open_after_build": False,
+    "report_errors": False,
+    "custom_dir": "",
+    "auto_package": True,
+    "auto_project": True,
+    "shorten_paths": True,
+    "package_template": PACKAGE_TEMPLATE,
+    "project_template": PROJECT_TEMPLATE,
+    "auto_next": True,
+    "show_guides": True,
+    "check_topology": True,
+    "preserve_placed": True,
+    "auto_place": False,
+}
 DEFAULT_SETTINGS = {
+    **PREFERENCES,
     "export_dir": "",
     "package_dir": "",
     "build_face": True,
@@ -28,6 +114,7 @@ DEFAULT_SETTINGS = {
     "include_body_module": True,
 }
 PERSISTENT_SETTINGS = (
+    *PREFERENCES,
     "export_dir",
     "build_face",
     "build_body",
@@ -48,28 +135,25 @@ ASSEMBLY_STEP_COUNT = 8
 POLL_INTERVAL_MS = 200
 
 SETUP_HELP = (
-    "MetaHuman Manager uses Epic's free \"MetaHuman for Maya\" package (from Fab). It reads MetaHuman DNA files, "
-    "assembles the rigs and evaluates them with RigLogic.\n"
-    "1. Click 'Open Fab Page' and download the package (sign in with your Epic account).\n"
-    "2. Pick the downloaded zip ('Zip...'): it is extracted into the local cache. An extracted folder "
-    "('Folder...') also works; then 'Copy Package To Local Cache' is recommended.\n"
-    "3. Animators only need 'Load RigLogic On Startup' to open MetaHuman rigs."
+    "Get MetaHuman for Maya from Fab. If installed through Epic Games Launcher, find its ZIP in "
+    "the plugin's Content folder.\n"
+    "Use Zip... to install the plugin archive in the local cache, or browse to an extracted folder. "
+    "Click Check to verify Maya, DNA and RigLogic support.\n"
+    "For step-by-step instructions, open Help > MetaHuman Manager Documentation."
 )
 CHARACTER_HELP = (
-    "In Unreal Engine 5.6 or newer, open your MetaHuman Character, go to the Export tab and run 'DCC Export'. "
-    "Pick the exported folder here.\n"
-    "The export is only read. The face and body rigs are assembled in the background into a character package."
+    "In Unreal Engine 5.6 or newer, open your MetaHuman Character and choose DCC Export under "
+    "Export or Assembly. Extract any ZIP and select the folder containing head.dna and body.dna.\n"
+    "Choose a separate package folder for the assembled Maya rigs. The export is only read."
 )
 FIT_HELP = (
-    "Use this step only when the face should deform your own head mesh (any topology).\n"
-    "1. Select your head mesh(es), click 'Add Selected', then 'Start Fitting'.\n"
-    "2. Place the four starred (★) landmarks first: highlight one in the list, select a vertex on your mesh, click "
-    "'Set From Selection'. Hover a landmark to see where it goes. Their locators are yellow in the Outliner.\n"
-    "3. Click 'Predict Unplaced', fix any yellow landmark that looks wrong, then 'Preview Fit' and 'Apply Fit'.\n"
-    "Right-click the list to mirror landmarks to the other side. 'Save Landmarks...' lets you continue later."
+    "Optional. To fit a custom head, select it, click Add Selected, then Start Fitting.\n"
+    "For matching vertex IDs, use Auto-Place from Topology. Otherwise, place the four starred "
+    "landmarks with Set From Selection. Hover a landmark for a guide.\n"
+    "Use Predict Unplaced for remaining landmarks, including eye centers. Preview before applying."
 )
 BODY_HELP = (
-    "Export an auto rigger biped project that matches this MetaHuman.\n"
+    "Optional. Export an auto rigger biped project that matches this MetaHuman.\n"
     "Every guide is placed on the matching MetaHuman joint. The MetaHuman Body module imports Epic's body and the "
     "rig skeleton drives it, which gives the MetaHuman body FK/IK controls. The MetaHuman Face module adds the face."
 )

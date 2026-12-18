@@ -80,6 +80,7 @@ class ReferenceData:
             dict: Landmark key to position (numpy.ndarray).
         """
         head_points = self.meshes[constants.ASSEMBLED_HEAD_MESH]
+        self.landmark_vertices = {}
         sources = {}
         for landmark in landmarks.LANDMARKS:
             if landmark["source_type"] == landmarks.SOURCE_MESH_CENTER:
@@ -92,8 +93,33 @@ class ReferenceData:
                 continue
             joint_position = self.joint_positions[self.joint_names.index(landmark["source_name"])]
             indices, _ = fit_math.find_nearest_indices([joint_position], head_points)
+            self.landmark_vertices[landmark["key"]] = int(indices[0])
             sources[landmark["key"]] = head_points[indices[0]]
         return sources
+
+    def matching_points(self, mesh):
+        """Checks a live head against the DNA and reads its world positions.
+
+        Args:
+            mesh (str): Target mesh.
+
+        Returns:
+            numpy.ndarray: Validated target points.
+        """
+        from gt.core.metahuman import topology
+
+        head = constants.ASSEMBLED_HEAD_MESH
+        shape = mesh_runtime.get_mesh_shape(mesh)
+        if not shape:
+            raise ValueError("Target mesh is unavailable.")
+        function = mesh_runtime.om.MFnMesh(mesh_runtime.get_dag_path(shape))
+        counts, indices = function.getVertices()
+        topology.validate_topology(len(self.meshes[head]), self.topology[head],
+                                   function.numVertices, (list(counts), list(indices)))
+        points = mesh_runtime.get_points(shape)
+        if not numpy.isfinite(points).all():
+            raise ValueError("Target has invalid vertex coordinates.")
+        return points
 
     def get_fitted_joint_mask(self):
         """Gets which joints the fit moves (neck_01 and everything below it).
@@ -395,6 +421,32 @@ class FitSession:
         states = self.refresh_states()
         return {key: {"position": get_position(get_locator_name(key)).tolist(), "state": state}
                 for key, state in states.items()}
+
+    def place_from_topology(self, preserve=True):
+        """Transfers only landmarks anchored to head vertices.
+
+        Args:
+            preserve (bool): Keep placed and manually moved landmarks.
+
+        Returns:
+            str: Placement summary.
+        """
+        if len(self.target_meshes) != 1:
+            raise ValueError("Select a single target head.")
+        points = self.reference.matching_points(self.target_meshes[0])
+        if any(not cmds.objExists(get_locator_name(key)) for key in self.landmark_sources):
+            raise ValueError("Missing landmark locators. Restart fitting.")
+        states = self.refresh_states()
+        placed = kept = 0
+        for key, vertex in self.reference.landmark_vertices.items():
+            if preserve and states[key] == STATE_PLACED:
+                kept += 1
+                continue
+            self.set_landmark(key, points[vertex], STATE_PLACED)
+            placed += 1
+        remaining = sum(state == STATE_UNPLACED for key, state in states.items()
+                        if key not in self.reference.landmark_vertices)
+        return f"{placed} placed, {kept} preserved, {remaining} still unplaced."
 
     def mirror_landmark(self, key, force=False):
         """Mirrors a landmark to its other side (across X = 0).

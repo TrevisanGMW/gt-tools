@@ -10,6 +10,7 @@ Connects the view and the model, and runs the MetaHuman services:
 
 from gt.tools.metahuman_manager import metahuman_manager_constants as constants
 from gt.tools.metahuman_manager.metahuman_manager_fit import FitTabController
+from gt.tools.metahuman_manager.metahuman_manager_preferences_controller import PreferencesController
 from gt.core.metahuman import metahuman_constants as mh_constants
 from gt.core.metahuman import capability_report
 from gt.core.metahuman import character_package
@@ -62,16 +63,14 @@ class MetaHumanManagerController:
         self.poll_timer.setInterval(constants.POLL_INTERVAL_MS)
         self.poll_timer.timeout.connect(self.poll_job)
         self.load_view_values()
+        self.preferences = PreferencesController(self)
         self.connect_signals()
         self.view.set_close_callback(self.on_close)
         self.view.show()
         self.purge_removed_packages()
-        self.refresh_dependencies(apply_package=True, quiet=True)
+        ready = self.refresh_dependencies(apply_package=True, quiet=True)
         self.refresh_export_info()
-        self.refresh_package_info()
-        self.fit.refresh_landmark_list()
-        if self.get_package_dir() and character_package.read_manifest(self.get_package_dir()):
-            self.view.tabs.setCurrentIndex(constants.TAB_CHARACTER)
+        self.preferences.select_startup(ready)
 
     # ------------------------------------------------------------------ general
     def get_package_dir(self):
@@ -118,14 +117,11 @@ class MetaHumanManagerController:
         view.install_btn.clicked.connect(self.install_package_copy)
         view.open_external_btn.clicked.connect(self.open_external_folder)
         view.remove_cache_btn.clicked.connect(self.remove_cached_package)
-        view.package_root_browse_btn.clicked.connect(self.browse_package_root)
         view.package_root_field.editingFinished.connect(self.on_package_field_edited)
         view.check_btn.clicked.connect(lambda *args: self.refresh_dependencies(apply_package=True))
         view.autoload_chk.toggled.connect(self.set_rig_logic_autoload)
         view.describe_btn.clicked.connect(self.show_what_gets_loaded)
-        view.export_browse_btn.clicked.connect(self.browse_export)
         view.export_field.editingFinished.connect(self.refresh_export_info)
-        view.package_dir_browse_btn.clicked.connect(self.browse_package_dir)
         view.package_dir_field.editingFinished.connect(self.on_package_dir_edited)
         for checkbox, setting_key in (
             (view.trust_chk, "trust_external_dir"),
@@ -142,16 +138,16 @@ class MetaHumanManagerController:
         view.build_btn.clicked.connect(self.build_package)
         view.cancel_btn.clicked.connect(self.cancel_job)
         view.use_package_btn.clicked.connect(self.send_package_to_rigger)
-        view.open_package_btn.clicked.connect(self.open_package_folder)
         view.preview_face_btn.clicked.connect(lambda *args: self.import_package_preview(mh_constants.PART_FACE))
         view.preview_body_btn.clicked.connect(lambda *args: self.import_package_preview(mh_constants.PART_BODY))
-        view.project_path_browse_btn.clicked.connect(self.browse_project_path)
         view.export_project_btn.clicked.connect(self.export_biped_project)
         view.open_rigger_btn.clicked.connect(self.open_in_auto_rigger)
         self.fit.connect_signals()
 
     def on_close(self):
         """Saves settings and stops background work when the window closes."""
+        self.model.set_setting("last_tab", self.view.tabs.currentIndex())
+        self.model.set_setting("saved_package", self.get_package_dir())
         self.model.save_settings()
         self.poll_timer.stop()
         if self.job is not None:
@@ -166,6 +162,8 @@ class MetaHumanManagerController:
         """
         logger.debug(traceback.format_exc())
         logger.warning(f"{action} failed: {error}")
+        if self.model.get_setting("report_errors"):
+            self.view.tabs.setCurrentIndex(constants.TAB_REPORT)
         self.view.set_status(f"{action} failed: {error}")
 
     @staticmethod
@@ -186,8 +184,8 @@ class MetaHumanManagerController:
         Returns:
             str: Package root, or an empty string when none is found.
         """
-        package_input = self.view.package_root_field.text().strip()
-        if not package_input:
+        package_input = self.preferences.rows["setup"].resolved()
+        if not self.view.package_root_field.text().strip():
             return self.get_cached_package_root()
         if not os.path.isdir(package_input):
             return ""
@@ -299,7 +297,7 @@ class MetaHumanManagerController:
 
     def browse_source_zip(self):
         """Picks the downloaded package zip and extracts it into the local cache."""
-        start_dir = os.path.dirname(self.view.package_root_field.text()) or os.path.expanduser("~")
+        start_dir = os.path.dirname(self.preferences.rows["setup"].resolved()) or os.path.expanduser("~")
         file_path, _ = ui_qt.QtWidgets.QFileDialog.getOpenFileName(
             self.view, "MetaHuman for Maya Zip", start_dir, "Zip (*.zip)")
         if file_path:
@@ -307,17 +305,12 @@ class MetaHumanManagerController:
             self.install_package_copy()
 
     def browse_package_root(self):
-        """Picks an extracted package folder and checks it."""
-        current_text = self.view.package_root_field.text()
-        start_dir = current_text if os.path.isdir(current_text) else os.path.expanduser("~")
-        folder = ui_qt.QtWidgets.QFileDialog.getExistingDirectory(self.view, "MetaHuman for Maya Folder", start_dir)
-        if folder:
-            self.view.package_root_field.setText(os.path.normpath(folder))
-            self.on_package_field_edited()
+        """Browses for an extracted MetaHuman for Maya folder."""
+        self.preferences.rows["setup"].browse()
 
     def on_package_field_edited(self):
         """Extracts a typed zip path, or checks a typed folder."""
-        package_input = self.view.package_root_field.text().strip()
+        package_input = self.preferences.rows["setup"].resolved()
         if package_input.lower().endswith(".zip") and os.path.isfile(package_input):
             self.install_package_copy()
             return
@@ -334,7 +327,7 @@ class MetaHumanManagerController:
 
     def install_package_copy(self):
         """Copies the package folder (or extracts the zip) into the local cache in the background."""
-        source_path = self.view.package_root_field.text().strip()
+        source_path = self.preferences.rows["setup"].resolved()
         if not source_path or not os.path.exists(source_path):
             self.view.set_status("Pick the downloaded zip ('Zip...') or an extracted folder ('Folder...') first.")
             return
@@ -427,7 +420,7 @@ class MetaHumanManagerController:
             self.report_error("Removing the local cache copy", error)
             return
         autoload_text = self.disable_autoload_from(folder)
-        if not self.view.package_root_field.text().strip():
+        if not self.preferences.rows["setup"].resolved():
             session_env.set_saved_package_dir("")
         self.refresh_dependencies(apply_package=False, quiet=True)
         leftover_text = (f" {leftover_count} file(s) in use by this Maya session are deleted the next time the "
@@ -469,10 +462,13 @@ class MetaHumanManagerController:
         Returns:
             bool: True when everything needed is available.
         """
-        package_input = self.view.package_root_field.text().strip()
+        package_input = self.preferences.rows["setup"].resolved()
+        if self.view.package_root_field.text().strip() and not package_input:
+            return False
         package_root = self.get_package_root()
         if package_root:
-            self.view.package_root_field.setText(self.get_field_text_for(package_root))
+            if "{" not in self.view.package_root_field.text():
+                self.view.package_root_field.setText(self.get_field_text_for(package_root))
             session_env.set_saved_package_dir(package_root)
         try:
             checks = session_env.get_dependency_report(package_dir=package_root or package_input,
@@ -489,7 +485,7 @@ class MetaHumanManagerController:
         self.view.set_checks(checks)
         runtime_checks = [check for check in checks if check["key"].startswith(("plugin_", "python_"))]
         ready = bool(runtime_checks) and not package_env.has_errors(runtime_checks)
-        self.view.tabs.setTabText(constants.TAB_SETUP, "1. Setup ✔" if ready else "1. Setup ⚠")
+        self.view.tabs.setTabText(constants.TAB_SETUP, "Setup ✔" if ready else "Setup ⚠")
         self.update_setup_actions()
         if not quiet:
             self.view.set_status("MetaHuman for Maya is ready." if ready else
@@ -518,40 +514,39 @@ class MetaHumanManagerController:
 
     # ------------------------------------------------------------------ character tab
     def browse_export(self):
-        """Picks a DCC Export folder."""
-        start_dir = self.view.export_field.text() or os.path.expanduser("~")
-        folder = ui_qt.QtWidgets.QFileDialog.getExistingDirectory(self.view, "DCC Export Folder", start_dir)
-        if folder:
-            self.view.export_field.setText(os.path.normpath(folder))
-            self.refresh_export_info()
+        """Browses for the character DCC export."""
+        self.preferences.rows["export"].browse()
 
     def browse_package_dir(self):
-        """Picks the character package folder."""
-        start_dir = self.view.package_dir_field.text() or self.model.project_dir or os.path.expanduser("~")
-        folder = ui_qt.QtWidgets.QFileDialog.getExistingDirectory(self.view, "Character Package Folder", start_dir)
-        if folder:
-            self.view.package_dir_field.setText(os.path.normpath(folder))
-            self.on_package_dir_edited()
+        """Browses for the character package."""
+        self.preferences.rows["package"].browse()
 
     def on_package_dir_edited(self):
         """Stores the package folder and refreshes everything that depends on it."""
-        self.model.set_setting("package_dir", self.view.package_dir_field.text().strip())
+        previous = self.get_package_dir()
+        self.model.set_setting("package_dir", self.preferences.rows["package"].resolved())
+        if previous != self.get_package_dir():
+            self.fit.fit_session = None
+            self.view.topology_label.setText("Topology unchecked")
+        self.model.set_setting("saved_package", self.get_package_dir())
         self.fit.reset_guides()
         self.refresh_package_info()
         self.fit.refresh_landmark_list()
 
     def refresh_export_info(self):
         """Reads the export folder and shows its information."""
-        export_input = self.view.export_field.text().strip()
-        self.model.set_setting("export_dir", export_input)
+        self.model.set_setting("export_dir", self.view.export_field.text().strip())
+        export_input = self.preferences.rows["export"].resolved()
         if not export_input:
             self.export_info = {}
             self.view.export_info_label.setText("No export selected.")
             self.view.set_thumbnail("")
+            self.on_package_dir_edited()
             return
         self.export_info = export_folder.read_export_info(export_input)
         if self.export_info.get("root") and self.export_info["root"] != export_input:
             self.view.export_field.setText(self.export_info["root"])
+            self.model.set_setting("export_dir", self.export_info["root"])
         lines = []
         if self.export_info.get("root"):
             lines.append(f"<b>{self.export_info['name']}</b>")
@@ -563,11 +558,12 @@ class MetaHumanManagerController:
         self.view.export_info_label.setText("<br>".join(line for line in lines if line))
         self.view.set_thumbnail(self.export_info.get("thumbnail", ""))
         current_package = self.view.package_dir_field.text().strip()
-        if self.export_info.get("root") and (not current_package or current_package == self.last_suggested_package):
-            suggestion = self.model.suggest_package_dir(self.export_info["name"], self.export_info["root"])
+        if self.model.get_setting("auto_package") and (
+                not current_package or current_package == self.last_suggested_package):
+            suggestion = self.preferences.default("package") if self.export_info.get("root") else ""
             self.last_suggested_package = suggestion
             self.view.package_dir_field.setText(suggestion)
-            self.on_package_dir_edited()
+        self.on_package_dir_edited()
 
     def describe_dna_version(self, head_dna):
         """Describes the head DNA version (MH.6, from Unreal Engine 5.6 or newer, is required).
@@ -584,7 +580,7 @@ class MetaHumanManagerController:
             return ""
         db_name = dna_info.read_dna_db_name(head_dna)
         if not db_name:
-            return "DNA version: unknown (finish step 1 so the DNA can be read)."
+            return "DNA version: unknown (finish Setup so the DNA can be read)."
         support = dna_info.get_db_support(db_name)
         color = "rgb(124, 174, 122)" if support["supported"] else "rgb(214, 106, 106)"
         self.export_info["dna_db_name"] = db_name
@@ -598,10 +594,13 @@ class MetaHumanManagerController:
         has_face = character_package.has_part(manifest, mh_constants.PART_FACE)
         has_body = character_package.has_part(manifest, mh_constants.PART_BODY)
         self.view.use_package_btn.setEnabled(bool(manifest))
-        self.view.open_package_btn.setEnabled(bool(manifest))
+        self.preferences.package_name = manifest.get("name", "")
+        for row in self.preferences.rows.values():
+            row.update_hint()
         self.view.preview_face_btn.setEnabled(has_face)
         self.view.preview_body_btn.setEnabled(has_body)
         self.refresh_body_tab(manifest)
+        self.preferences.refresh_viewer()
         if not manifest:
             self.view.package_info_label.setText(
                 "No character package here yet. 'Build Character Package' creates it." if package_dir else "")
@@ -619,6 +618,21 @@ class MetaHumanManagerController:
             self.model.add_target_meshes(fit_entry.get("target_meshes") or [])
             self.fit.refresh_target_list()
 
+    def confirm_replace(self, path, parts=None):
+        """Confirms replacement of an existing output.
+
+        Args:
+            path (str): Concrete destination.
+            parts (list): Package parts being rebuilt, if applicable.
+
+        Returns:
+            bool: Whether replacement was approved.
+        """
+        box = ui_qt.QtWidgets.QMessageBox
+        label = f"Replace the selected package parts ({', '.join(parts)})" if parts else "Replace the rig project"
+        return box.question(self.view, "Replace Existing Output", f"{label}?\n\n{path}",
+                            box.Yes | box.No, box.No) == box.Yes
+
     def build_package(self):
         """Validates the inputs and starts the background assembly."""
         if not self.export_info.get("root"):
@@ -635,13 +649,17 @@ class MetaHumanManagerController:
         if not parts:
             self.view.set_status("Check 'Face', 'Body' or both.")
             return
-        package_dir = self.view.package_dir_field.text().strip()
+        package_dir = self.preferences.rows["package"].resolved()
+        if not package_dir and self.view.package_dir_field.text().strip():
+            return
         problem = self.model.validate_package_dir(package_dir, self.export_info["root"])
         if problem:
             self.view.set_status(problem)
             return
         if not self.refresh_dependencies(apply_package=True, quiet=True):
-            self.view.set_status("Finish step 1 (Setup) first: MetaHuman for Maya is not ready.")
+            self.view.set_status("Finish Setup first: MetaHuman for Maya is not ready.")
+            return
+        if character_package.read_manifest(package_dir) and not self.confirm_replace(package_dir, parts):
             return
         self.model.set_setting("package_dir", package_dir)
         try:
@@ -730,6 +748,8 @@ class MetaHumanManagerController:
         package_dir, manifest, label = self.pending_build
         self.pending_build = None
         if not result.get("success"):
+            if self.model.get_setting("report_errors"):
+                self.view.tabs.setCurrentIndex(constants.TAB_REPORT)
             logger.warning(f"{label} failed:\n{result.get('error')}")
             self.view.set_status(f"{label} failed: {str(result.get('error', '')).splitlines()[0]} (see Script Editor)")
             return
@@ -737,8 +757,11 @@ class MetaHumanManagerController:
         self.fit.reset_guides()
         self.refresh_package_info()
         self.fit.refresh_landmark_list()
+        self.fit.check_topology()
         self.view.tabs.setCurrentIndex(constants.TAB_REPORT)
         self.view.set_status(f"{label}: done. Package: {package_dir}")
+        if self.model.get_setting("open_after_build"):
+            self.open_folder(package_dir)
         if self.on_package_ready:
             self.send_package_to_rigger()
 
@@ -786,7 +809,7 @@ class MetaHumanManagerController:
             self.view.set_status(" ".join(issues))
             return
         if not self.refresh_dependencies(apply_package=True, quiet=True):
-            self.view.set_status("Finish step 1 (Setup) first: the RigLogic plug-in is needed.")
+            self.view.set_status("Finish Setup first: the RigLogic plug-in is needed.")
             return
         manifest = character_package.read_manifest(package_dir)
         cmds.undoInfo(openChunk=True, chunkName=f"gt_metahuman_import_{part}")
@@ -817,7 +840,6 @@ class MetaHumanManagerController:
         Args:
             manifest (dict): Package manifest (may be empty).
         """
-        from gt.tools.metahuman_manager import metahuman_manager_biped
 
         has_body = character_package.has_part(manifest, mh_constants.PART_BODY)
         if has_body:
@@ -831,30 +853,39 @@ class MetaHumanManagerController:
             self.view.body_status_label.setText("Build or pick a character package first (Character tab).")
         self.view.export_project_btn.setEnabled(has_body)
         current_path = self.view.project_path_field.text().strip()
-        if manifest and (not current_path or current_path == self.last_suggested_project):
-            suggestion = metahuman_manager_biped.suggest_project_path(self.get_package_dir(), self.model.project_dir)
+        if self.model.get_setting("auto_project") and (
+                not current_path or current_path == self.last_suggested_project):
+            suggestion = self.preferences.default("project") if self.get_package_dir() else ""
             self.last_suggested_project = suggestion
             self.view.project_path_field.setText(suggestion)
 
     def browse_project_path(self):
-        """Picks where to save the biped project."""
-        start_path = self.view.project_path_field.text() or os.path.expanduser("~")
-        file_path, _ = ui_qt.QtWidgets.QFileDialog.getSaveFileName(
-            self.view, "Biped Rig Project", start_path, "Rig Project (*.rig)")
-        if file_path:
-            self.view.project_path_field.setText(os.path.normpath(file_path))
+        """Browses for a rig project file."""
+        self.preferences.rows["project"].browse()
 
     def export_biped_project(self):
         """Writes the biped project aligned to the MetaHuman skeleton."""
         from gt.tools.metahuman_manager import metahuman_manager_biped
 
-        project_path = self.view.project_path_field.text().strip()
+        project_path = self.preferences.rows["project"].resolved()
+        if not project_path and self.view.project_path_field.text().strip():
+            return
         if not project_path:
             self.view.set_status("Choose where to save the rig project.")
             return
+        if os.path.isdir(project_path):
+            self.view.set_status("Choose a project filename inside the destination folder.")
+            return
         if not project_path.lower().endswith(".rig"):
             project_path += ".rig"
-            self.view.project_path_field.setText(project_path)
+            self.view.project_path_field.setText(f"{self.view.project_path_field.text().strip()}.rig")
+        manifest = character_package.read_manifest(self.get_package_dir())
+        if any(self.model.is_inside_export(project_path, root)
+               for root in (self.export_info.get("root"), manifest.get("source_export"))):
+            self.view.set_status("Choose a rig project outside the source DCC export.")
+            return
+        if os.path.exists(project_path) and not self.confirm_replace(project_path):
+            return
         try:
             summary = metahuman_manager_biped.export_biped_project(
                 self.get_package_dir(),
@@ -875,7 +906,9 @@ class MetaHumanManagerController:
 
     def open_in_auto_rigger(self):
         """Opens the exported project in the auto rigger."""
-        project_path = self.view.project_path_field.text().strip()
+        project_path = self.preferences.rows["project"].resolved()
+        if not project_path and self.view.project_path_field.text().strip():
+            return
         if not project_path or not os.path.isfile(project_path):
             self.view.set_status("Export the biped rig project first.")
             return

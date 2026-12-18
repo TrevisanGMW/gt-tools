@@ -34,6 +34,10 @@ class MetaHumanManagerModel:
         self.target_meshes = []
         self._prefs = prefs
         self.load_settings()
+        if not self.settings["remember_export"]:
+            self.settings["export_dir"] = ""
+        if not package_dir and self.settings["remember_package"]:
+            self.settings["package_dir"] = self.settings["saved_package"]
         if package_dir:
             self.settings["package_dir"] = os.path.normpath(package_dir)
 
@@ -80,6 +84,10 @@ class MetaHumanManagerModel:
         stored = prefs.get_raw_preferences() or {}
         for key in constants.PERSISTENT_SETTINGS:
             stored[key] = self.settings[key]
+        if not self.settings["remember_export"]:
+            stored["export_dir"] = ""
+        if not self.settings["remember_package"]:
+            stored["saved_package"] = ""
         prefs.set_raw_preferences(stored)
         return prefs.save()
 
@@ -149,6 +157,26 @@ class MetaHumanManagerModel:
             return os.path.join(parent_dir, folder_name)
         return ""
 
+    @staticmethod
+    def is_inside_export(path, export_root):
+        """Tests a destination against the source, including directory links.
+
+        Args:
+            path (str): Proposed destination.
+            export_root (str): Selected DCC folder.
+
+        Returns:
+            bool: Whether destination is inside the source.
+        """
+        if not export_root:
+            return False
+        source = os.path.normcase(os.path.realpath(export_root))
+        destination = os.path.normcase(os.path.realpath(path))
+        try:
+            return os.path.commonpath([source, destination]) == source
+        except ValueError:
+            return False
+
     def validate_package_dir(self, package_dir, export_root=""):
         """Checks a package folder before building into it.
 
@@ -163,11 +191,10 @@ class MetaHumanManagerModel:
             return "Choose where to create the character package."
         if not os.path.isabs(package_dir):
             return "Use an absolute folder path for the character package."
-        if export_root:
-            package_path = os.path.normcase(os.path.abspath(package_dir))
-            export_path = os.path.normcase(os.path.abspath(export_root))
-            if package_path == export_path or package_path.startswith(export_path + os.sep):
-                return "The character package can't be inside the export folder. Pick another folder."
+        if self.is_inside_export(package_dir, export_root):
+            return "The character package can't be inside the export folder. Pick another folder."
+        if os.path.exists(package_dir) and not os.path.isdir(package_dir):
+            return "Choose a folder instead of an existing file."
         if os.path.isdir(package_dir) and os.listdir(package_dir) and not character_package.read_manifest(package_dir):
             return "This folder is not empty and is not a character package. Pick an empty or new folder."
         return ""

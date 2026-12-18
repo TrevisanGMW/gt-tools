@@ -117,6 +117,23 @@ class TestMetaHumanManagerModel(unittest.TestCase):
         for key in constants.FIT_SETTINGS:
             self.assertEqual(constants.DEFAULT_SETTINGS[key], model.get_setting(key))
 
+    def test_remember_paths(self):
+        """Respects per-path choices and explicit launcher overrides."""
+        model = metahuman_manager_model.MetaHumanManagerModel(prefs=self.prefs)
+        model.set_setting("remember_export", False)
+        model.set_setting("export_dir", "unused")
+        model.set_setting("remember_package", True)
+        model.set_setting("saved_package", self.temp_dir)
+        model.set_setting("custom_dir", "{home-dir}/characters")
+        model.save_settings()
+        loaded = metahuman_manager_model.MetaHumanManagerModel(prefs=self.prefs)
+        self.assertEqual("", loaded.get_setting("export_dir"))
+        self.assertEqual(self.temp_dir, loaded.get_setting("package_dir"))
+        self.assertEqual("{home-dir}/characters", loaded.get_setting("custom_dir"))
+        explicit = os.path.join(self.temp_dir, "specific")
+        launched = metahuman_manager_model.MetaHumanManagerModel(prefs=self.prefs, package_dir=explicit)
+        self.assertEqual(explicit, launched.get_setting("package_dir"))
+
 
 class TestMetaHumanManagerBiped(unittest.TestCase):
     def setUp(self):
