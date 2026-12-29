@@ -14,3 +14,4 @@ from . import test_module_biped_finger
 from . import test_module_chain
 from . import test_module_ribbon
 from . import test_rigger_environment_references
+from . import test_rigger_geo_preprocessor

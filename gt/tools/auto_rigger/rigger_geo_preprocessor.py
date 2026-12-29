@@ -232,7 +232,7 @@ class GeometryPreprocessor(ui_qt.QtWidgets.QDialog):
         """
 
         # --- 1. Texture Migration Section Widgets ---
-        default_tex_path = f"{project-dir}/textures"
+        default_tex_path = "{project-dir}/textures"
         self.texture_target_path_widget = ProjectContextPathWidget(
             nice_name="Texture Target",
             default_text=default_tex_path,
@@ -269,7 +269,7 @@ class GeometryPreprocessor(ui_qt.QtWidgets.QDialog):
         self.reset_persp_cam_btn = ui_qt.QtWidgets.QPushButton('Reset "persp" Camera')
 
         # --- 4. Save Geometry Section Widgets ---
-        default_geo_path = f"{project-dir}/geo/{project-name}.ma"
+        default_geo_path = "{project-dir}/geo/{project-name}.ma"
         self.geo_target_path_widget = ProjectContextPathWidget(
             nice_name=core_str.snake_to_title("Maya_File_Target"),
             default_text=default_geo_path,

@@ -63,6 +63,7 @@ modules_to_test = [
     test_auto_rigger.test_rig_framework,
     test_auto_rigger.test_rig_constants,
     test_auto_rigger.test_rigger_environment_references,
+    test_auto_rigger.test_rigger_geo_preprocessor,
     test_auto_rigger.test_module_arm,
     test_auto_rigger.test_module_biped_arm,
     test_auto_rigger.test_module_biped_leg,
